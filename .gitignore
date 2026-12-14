@@ -1,0 +1,28 @@
+# Game files and anything extracted from them: never commit (the repository is public)
+gamefiles/
+*.EXE
+*.exe
+*.BBM
+*.LBM
+*.ELV
+*.WAV
+*.wav
+*.BVW
+*.HLP
+*.ESG
+/ENDORFUN.INI
+
+# Build output
+build/
+build-*/
+/out/
+android/.gradle/
+android/app/build/
+android/app/.cxx/
+android/build/
+android/local.properties
+*.apk
+__pycache__/
+*.pyc
+.vs/
+.vscode/
