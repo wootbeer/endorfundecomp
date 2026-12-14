@@ -196,6 +196,51 @@ def protos():
     print('prototypes.h written')
 
 
+SYS = os.path.join(ROOT, 'src', 'sys')
+EXE_VAR = re.compile(r'^/\*\s*0x[0-9a-fA-F]{8}\s*\*/\s*(?:static\s+)?([A-Za-z_][\w ]*?[\s\*]+)([A-Za-z_]\w*)\s*(\[[^\]]*\])*\s*EXE_DATA\((0x[0-9a-fA-F]{8})\)')
+NO_COPY = ('HWND', 'HACCEL', 'HMENU', 'HANDLE', 'HPALETTE', 'HINSTANCE', 'HDC', 'HBITMAP')
+
+
+def port():
+    """the port's generated tables: src/sys/gen_exe_data.c, src/sys/gen_pending.c"""
+    entries = []
+    for path in c_files():
+        for line in open(path, encoding='latin-1'):
+            m = EXE_VAR.match(line)
+            if not m:
+                continue
+            typ, name, addr = m.group(1).strip(), m.group(2), m.group(4)
+            if typ in NO_COPY or '*' in typ:
+                continue
+            entries.append((int(addr, 16), name, os.path.basename(path)))
+    out = ['/* gen_exe_data.c: made by decomp/tools/symbols.py port -- do not edit',
+           ' *',
+           ' * The game\'s initialised data marked EXE_DATA in src/game, filled from the player\'s',
+           ' * ENDORF95.EXE at start-up (exe.c). */',
+           '#include "endorfun.h"', '#include "exe.h"', '',
+           'const ExeDataEntry exe_data_table[] = {']
+    for addr, name, f in sorted(entries):
+        out.append('    {0x%08x, &%s, sizeof %s}, /* %s */' % (addr, name, name, f))
+    out += ['    {0, NULL, 0}', '};', '']
+    open(os.path.join(SYS, 'gen_exe_data.c'), 'w').write('\n'.join(out))
+    used = set()
+    for path in c_files():
+        used |= set(re.findall(r'\b((?:sub|g)_[0-9a-f]{6})\b', open(path, encoding='latin-1').read()))
+    out = ['/* gen_pending.c: made by decomp/tools/symbols.py port -- do not edit',
+           ' *',
+           ' * The functions and globals of the parts of ENDORF95.EXE not decompiled yet, so that the',
+           ' * port links: each function says once that it was called and returns 0. */',
+           '#include "endorfun.h"', '#include "exe.h"', '']
+    for name in sorted(used):
+        if name.startswith('sub_'):
+            out.append('int %s() { return pending_call(0x%s); }' % (name, name[4:]))
+        else:
+            out.append('int %s;' % name)
+    out.append('')
+    open(os.path.join(SYS, 'gen_pending.c'), 'w').write('\n'.join(out))
+    print('%d EXE_DATA tables, %d pending' % (len(entries), len(used)))
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'scan'
     if cmd == 'scan':
@@ -208,6 +253,8 @@ def main():
         missing()
     elif cmd == 'protos':
         protos()
+    elif cmd == 'port':
+        port()
     else:
         print(__doc__)
 

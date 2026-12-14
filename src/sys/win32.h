@@ -359,6 +359,10 @@ typedef struct {
 #define VK_END 0x23
 #define VK_HOME 0x24
 #define VK_LEFT 0x25
+#define VK_NUMPAD2 0x62
+#define VK_NUMPAD4 0x64
+#define VK_NUMPAD6 0x66
+#define VK_NUMPAD8 0x68
 #define VK_UP 0x26
 #define VK_RIGHT 0x27
 #define VK_DOWN 0x28

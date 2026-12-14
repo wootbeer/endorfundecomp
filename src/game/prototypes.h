@@ -616,6 +616,12 @@ void editor_copy_level(HWND h, UINT m, WPARAM w, LPARAM l);
 /* textsize.c */
 void text_size(HWND hwnd, const char *text, int *width, int *height);
 
+/* ui.c */
+extern int key_map[4];
+void keymap_set(int dir, int key);
+int keymap_get(int dir);
+int keymap_direction(int key);
+
 /* view3d.c */
 extern Vec3 view_neg_eye;
 extern Matrix view_rot_z;
