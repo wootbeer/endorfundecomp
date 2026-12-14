@@ -1,153 +1,153 @@
 # Every function of ENDORF95.EXE, found by eftool.py funcs
 # address  size  part  name (from symbols.txt)
 # part: game = the game (src/game), crt = the Microsoft C run-time (LIBC.LIB, not converted)
-004026c0    4f  game
-00402710    2c  game
+004026c0    4f  game  poly_init
+00402710    2c  game  poly_set_clip
 00402740   12e  game
 00402870   360  game
-00402bd0   18e  game
-00402d60    99  game
-00402e00    60  game
+00402bd0   18e  game  poly_scan
+00402d60    99  game  poly_fill
+00402e00    60  game  poly_fill_triangle
 00402e60   27a  game
-004030e0    a7  game
-00403450    1c  game
-00403470    45  game
-004034c0    53  game
-00403560   123  game
-00403690    c6  game
-00403760    c1  game
+004030e0    a7  game  poly_copy
+00403450    1c  game  pal_animate
+00403470    45  game  pal_is_palette_device
+004034c0    53  game  pal_is_16_colours
+00403560   123  game  OpenDIB
+00403690    c6  game  WriteDIB
+00403760    c1  game  CreateDibPalette
 00403830   22a  game
-00403a60   2b6  game
-00403d20    cd  game
+00403a60   2b6  game  DibFromBitmap
+00403d20    cd  game  BitmapFromDib
 00403df0    d3  game
-00403ed0    8e  game
-00403f60    4c  game
-00403fb0   162  game
-00404120    8c  game
-004041b0    22  game
-004041e0    35  game
+00403ed0    8e  game  StretchDibBlt
+00403f60    4c  game  CopyDib
+00403fb0   162  game  CreateDib
+00404120    8c  game  DibToDib
+004041b0    22  game  DibMap8
+004041e0    35  game  DibMap4
 00404220    59  game
-00404280     1  game
-00404290   289  game
+00404280     1  game  DibMapRle4
+00404290   289  game  DibMapToPalette
 00404520   154  game
-00404680    93  game
+00404680    93  game  CopyPalette
 00404b90   134  game
-00404cd0   19f  game
-00404e70    38  game
-00404eb0    a6  game
-00404f60    3a  game
-00404fa0    7f  game
-00405020    71  game
+00404cd0   19f  game  board_cycle_colours
+00404e70    38  game  board_black_palette
+00404eb0    a6  game  board_reset_palette
+00404f60    3a  game  board_palette_tick
+00404fa0    7f  game  board_setup_view
+00405020    71  game  board_face_hidden
 004050a0   694  game
-00405740   163  game
-004058b0    8b  game
+00405740   163  game  board_build
+004058b0    8b  game  cube_reset_points
 00405940   298  game
-00405be0    70  game
-00405c50   164  game
-00405dc0   170  game
-00405f30    8f  game
-00405fc0    86  game
-00406050    3a  game
-00406090   14f  game
-004061e0    3b  game
-00406220    21  game
-00406250    41  game
-004062a0    41  game
-004062f0    2d  game
+00405be0    70  game  board_show
+00405c50   164  game  board_free
+00405dc0   170  game  board_tick
+00405f30    8f  game  cube_update_rect
+00405fc0    86  game  cube_save_area
+00406050    3a  game  board_restore_cube_area
+00406090   14f  game  board_blit_changes
+004061e0    3b  game  board_clear_window
+00406220    21  game  board_project
+00406250    41  game  cube_face_points3d
+004062a0    41  game  cube_face_points2d
+004062f0    2d  game  cube_set_colours
 00406320   2aa  game
-004065d0    93  game
-00406670    40  game
-004066b0    44  game
-00406700    29  game
-00406730   1bc  game
-004068f0     6  game
-00406900     f  game
-00406910    15  game
-00406930     f  game
-00406940   2c3  game
+004065d0    93  game  board_window_resized
+00406670    40  game  board_square_changed
+004066b0    44  game  cube_place
+00406700    29  game  board_start
+00406730   1bc  game  cube_roll
+004068f0     6  game  cube_rolling
+00406900     f  game  cube_colour_set_top
+00406910    15  game  palette_cycling_start
+00406930     f  game  palette_cycling_stop
+00406940   2c3  game  board_load_level_art
 00406c10    a1  game
-00406cc0   154  game
-00406e20     b  game
-00406e30     6  game
-00406e40    40  game
-00406e80    1b  game
-00406ea0    19  game
-00406ec0     6  game
-00406ed0     6  game
-00406ee0    1a  game
+00406cc0   154  game  cube_measure_speed
+00406e20     b  game  cube_measure_later
+00406e30     6  game  cube_get_roll_ms
+00406e40    40  game  cube_set_roll_ms
+00406e80    1b  game  cube_get_frames
+00406ea0    19  game  cube_set_frames
+00406ec0     6  game  board_get_view_count
+00406ed0     6  game  board_get_view
+00406ee0    1a  game  board_get_rot_x
 00406f00    1a  game
 00406f20    1a  game
 00406f40    1a  game
 00406f60    1a  game
-00406f80    14  game
-00406fa0    21  game
-00406fd0     a  game
-00406fe0    20  game
+00406f80    14  game  board_set_view_count
+00406fa0    21  game  board_select_view
+00406fd0     a  game  board_set_view
+00406fe0    20  game  board_set_rot_x
 00407000    20  game
 00407020    20  game
 00407040    20  game
 00407060    20  game
-00407080     6  game
-00407090    12  game
-004070b0     6  game
-004070c0     6  game
-004070d0    5a  game
-00407130     a  game
-00407140    7f  game
-004071c0    12  game
+00407080     6  game  board_get_fit
+00407090    12  game  board_toggle_fit
+004070b0     6  game  board_view_size
+004070c0     6  game  board_get_views
+004070d0    5a  game  board_update_window_origin
+00407130     a  game  board_clear
+00407140    7f  game  board_show_picture
+004071c0    12  game  board_show_again
 004071e0     f  game
-004071f0    13  game
+004071f0    13  game  board_show_level_picture
 00407210    aa  game
-004072c0     6  game
-004072d0     6  game
-004072e0    13  game
-00407300     6  game
-00407310    30  game
-00407340     6  game
-00407350   149  game
-00407ff0   108  game
+004072c0     6  game  board_get_origin_y
+004072d0     6  game  palette_cycling_enabled
+004072e0    13  game  palette_cycling_enable
+00407300     6  game  cube_get_textured
+00407310    30  game  cube_set_textured
+00407340     6  game  board_colour_animation
+00407350   149  game  board_make_textures
+00407ff0   108  game  view_rotate
 00408100   455  game
-00408560    5e  game
-004085c0    66  game
-004087c0     1  game
+00408560    5e  game  view_project_f
+004085c0    66  game  view_project
+004087c0     1  game  m3_nothing
 004087d0    c1  game
-004088a0    27  game
-004088d0    1d  game
-004088f0    37  game
-00408930    34  game
-00408970    34  game
-004089b0    38  game
-004089f0    2b  game
-00408a20    1f  game
-00408a40    1e  game
-00408a60    1e  game
-00408a80    1a  game
-00408aa0    25  game
+004088a0    27  game  m3_copy
+004088d0    1d  game  m3_zero
+004088f0    37  game  m3_rotation_x
+00408930    34  game  m3_rotation_y
+00408970    34  game  m3_rotation_z
+004089b0    38  game  m3_translation
+004089f0    2b  game  m3_scaling
+00408a20    1f  game  m3_set_rotation_x
+00408a40    1e  game  m3_set_rotation_y
+00408a60    1e  game  m3_set_rotation_z
+00408a80    1a  game  m3_set_translation
+00408aa0    25  game  v3_add
 00408ad0    25  game
-00408b00    25  game
-00408b30    1d  game
-00408b50    3d  game
-00408b90    40  game
-00408bd0    6e  game
-00408c40    66  game
-00408cb0    39  game
-00408cf0    bd  game
-00408db0    4f  game
-00408f90    6f  game
+00408b00    25  game  v3_sub
+00408b30    1d  game  v3_dot
+00408b50    3d  game  v3_cross
+00408b90    40  game  v3_length
+00408bd0    6e  game  v3_set_length
+00408c40    66  game  v3_normalise
+00408cb0    39  game  v3_project
+00408cf0    bd  game  v3_to_spherical
+00408db0    4f  game  v3_from_spherical
+00408f90    6f  game  text_size
 00409020    5e  game
 00409080   18e  game
-00409290    3a  game
-004092d0    1d  game
-004092f0    1e  game
-00409310    7a  game
-00409390    3a  game
+00409290    3a  game  ilbm_init
+004092d0    1d  game  ilbm_free
+004092f0    1e  game  ilbm_even
+00409310    7a  game  ilbm_get_long
+00409390    3a  game  ilbm_get_word
 004093d0    76  game
-00409450     8  game
-00409460   146  game
+00409450     8  game  ilbm_skip_id
+00409460   146  game  ilbm_read_body
 004095b0   160  game
-00409710    ad  game
-004097c0    5c  game
-00409820    8e  game
+00409710    ad  game  ilbm_read_bmhd
+004097c0    5c  game  ilbm_skip_chunk
+00409820    8e  game  ilbm_read_cmap
 004098b0    b5  game
 00409970   2b4  game
 00409c30   199  game
@@ -243,78 +243,78 @@
 0040d600     e  game
 0040d610     e  game
 0040e300    4a  game
-0040e370    e8  game
-0040e460    5d  game
-0040e4c0    3f  game
-0040e500    58  game
+0040e370    e8  game  sound_init
+0040e460    5d  game  sound_shutdown
+0040e4c0    3f  game  sound_load_effects
+0040e500    58  game  sound_free_effects
 0040e560   1f1  game
-0040e760    10  game
-0040e770    b3  game
-0040e830    be  game
-0040e8f0    13  game
-0040e910    1f  game
-0040e930     6  game
-0040e940     6  game
-0040e950    78  game
-0040e9d0   129  game
-0040eb00     b  game
-0040eb10   14c  game
-0040ec60    80  game
-0040ef40    88  game
-0040efd0   10b  game
-0040f0e0   1b1  game
-0040f2a0     6  game
-0040f2b0    33  game
+0040e760    10  game  cd_play
+0040e770    b3  game  cd_seconds_left
+0040e830    be  game  cd_stop
+0040e8f0    13  game  cd_resume
+0040e910    1f  game  cd_stop_now
+0040e930     6  game  cd_is_present
+0040e940     6  game  sound_get_mode
+0040e950    78  game  sound_set_mode
+0040e9d0   129  game  sound_play_loop
+0040eb00     b  game  sound_stop
+0040eb10   14c  game  sound_effect
+0040ec60    80  game  wav_load
+0040ef40    88  game  files_init
+0040efd0   10b  game  path_join
+0040f0e0   1b1  game  files_choose_level_set
+0040f2a0     6  game  files_true
+0040f2b0    33  game  files_error
 0040f2f0   233  game
 0040f530    ee  game
-0040f620    28  game
-0040f650    2b  game
-0040f680     6  game
-0040f690    2b  game
-0040f6c0     6  game
-0040f6d0    2b  game
-0040f700     6  game
-0040f710     6  game
-0040f720     6  game
-0040f730     6  game
-0040f740     6  game
-0040f750    2b  game
-0040f780    2b  game
-0040f7b0    2b  game
-0040f7e0    2b  game
-0040f810    2b  game
-0040f840     8  game
-0040f850     8  game
-0040f860     a  game
-0040f870     a  game
-0040f880     e  game
-0040f890    65  game
+0040f620    28  game  level_set_relative_path
+0040f650    2b  game  level_set_set_path
+0040f680     6  game  level_set_get_title
+0040f690    2b  game  level_set_set_title
+0040f6c0     6  game  level_set_get_description
+0040f6d0    2b  game  level_set_set_description
+0040f700     6  game  level_set_get_win_picture
+0040f710     6  game  level_set_get_lose_picture
+0040f720     6  game  level_set_get_win_loop
+0040f730     6  game  level_set_get_lose_loop
+0040f740     6  game  level_set_get_texture
+0040f750    2b  game  level_set_set_win_picture
+0040f780    2b  game  level_set_set_lose_picture
+0040f7b0    2b  game  level_set_set_win_loop
+0040f7e0    2b  game  level_set_set_lose_loop
+0040f810    2b  game  level_set_set_texture
+0040f840     8  game  level_set_get_flag_a
+0040f850     8  game  level_set_get_flag_b
+0040f860     a  game  level_set_set_flag_a
+0040f870     a  game  level_set_set_flag_b
+0040f880     e  game  level_set_reload
+0040f890    65  game  files_ini_path
 0040f900   294  game
 0040fba0   342  game
 0040fef0    f8  game
 0040fff0    d2  game
-004100d0   1a0  game
-00410270   1a0  game
-00410410    1f  game
+004100d0   1a0  game  files_ask_open_name
+00410270   1a0  game  files_ask_save_name
+00410410    1f  game  files_save_as
 00410430   247  game
-00410680    e0  game
-00410760    3d  game
+00410680    e0  game  games_add
+00410760    3d  game  games_free
 004107a0   10f  game
 004108b0    b9  game
-00410970    10  game
-00410980    ae  game
-00410a30    ba  game
-00410af0    51  game
-00410b50    92  game
-00410bf0   10c  game
-00410d00   109  game
+00410970    10  game  games_remember
+00410980    ae  game  games_restore
+00410a30    ba  game  games_select
+00410af0    51  game  games_description
+00410b50    92  game  scores_path
+00410bf0   10c  game  scores_save
+00410d00   109  game  scores_load
 00410e10    8e  game
-00410ea0    f5  game
+00410ea0    f5  game  files_save_window_rect
 00410fa0   1db  game
-00411180    21  game
-004111b0    64  game
-00411220    64  game
-00411290    b8  game
+00411180    21  game  messages_free
+004111b0    64  game  messages_lose
+00411220    64  game  messages_win
+00411290    b8  game  files_random_win_picture
 00411c60    7f  game
 00411ce0     6  game
 00411cf0    d0  game
@@ -502,31 +502,31 @@
 0041aad0    ea  game
 0041abc0   182  game
 0041ad50    b8  game
-0041b850    31  game
-0041b890    1f  game
-0041b8b0    2a  game
-0041b910    2f  game
-0041b940    10  game
-0041b950     6  game
+0041b850    31  game  mem_alloc
+0041b890    1f  game  mem_free
+0041b8b0    2a  game  mem_realloc
+0041b910    2f  game  gdrv_init
+0041b940    10  game  gdrv_set_hwnd
+0041b950     6  game  gdrv_get_hwnd
 0041b960   13a  game
-0041baa0     1  game
-0041bab0     1  game
-0041bac0    13  game
-0041bae0    97  game
-0041bb80    18  game
-0041bba0    58  game
-0041bc00    25  game
-0041bc30    5b  game
-0041bc90    39  game
-0041bcd0    4f  game
-0041bd20    14  game
-0041bd40    66  game
-0041bdb0    81  game
-0041be40    70  game
-0041beb0    7c  game
-0041bf30    7f  game
-0041bfb0    82  game
-0041c040    47  game
+0041baa0     1  game  gdrv_get_focus
+0041bab0     1  game  gdrv_kill_focus
+0041bac0    13  game  gdrv_uninit
+0041bae0    97  game  gdrv_create_bitmap_dib
+0041bb80    18  game  gdrv_create_bitmap
+0041bba0    58  game  gdrv_create_raw_bitmap
+0041bc00    25  game  gdrv_bitmap_palette_changed
+0041bc30    5b  game  gdrv_destroy_bitmap
+0041bc90    39  game  gdrv_start_blit_sequence
+0041bcd0    4f  game  gdrv_blit_sequence
+0041bd20    14  game  gdrv_end_blit_sequence
+0041bd40    66  game  gdrv_blit_dc
+0041bdb0    81  game  gdrv_blit
+0041be40    70  game  gdrv_blat
+0041beb0    7c  game  gdrv_fill_bitmap
+0041bf30    7f  game  gdrv_copy_bitmap
+0041bfb0    82  game  gdrv_copy_bitmap_transparent
+0041c040    47  game  gdrv_flip_bitmap
 0041c270     1  game
 0041c280     1  game
 0041c290     1  game
@@ -547,26 +547,26 @@
 0041c380     1  game
 0041c390     1  game
 0041c3a0     1  game
-0041c400    e7  game
-0041c4f0    4d  game
-0041c540    e3  game
-0041c630     f  game
+0041c400    e7  game  window_paint
+0041c4f0    4d  game  window_clear
+0041c540    e3  game  window_draw_text
+0041c630     f  game  window_show_status
 0041c640    cd  game
-0041c710    17  game
-0041c730    eb  game
-0041c820   180  game
-0041c9a0    2f  game
-0041c9d0     d  game
-0041c9e0     6  game
-0041c9f0    11  game
-0041ca10    cd  game
-0041cae0    19  game
-0041cb00     3  game
-0041cb10    50  game
-0041cb60   184  game
-0041ccf0    5b  game
-0041cd50     6  game
-0041cd60     a  game
+0041c710    17  game  window_size
+0041c730    eb  game  window_check_menu
+0041c820   180  game  window_key_down
+0041c9a0    2f  game  window_key_up
+0041c9d0     d  game  window_focus
+0041c9e0     6  game  window_get_hwnd
+0041c9f0    11  game  window_invalidate
+0041ca10    cd  game  window_start_playing
+0041cae0    19  game  window_toggle_playing
+0041cb00     3  game  window_nothing
+0041cb10    50  game  window_stop_playing
+0041cb60   184  game  window_mouse_move
+0041ccf0    5b  game  window_input_tick
+0041cd50     6  game  window_get_mouse_sensitivity
+0041cd60     a  game  window_set_mouse_sensitivity
 0041cfd0    26  game
 0041d000    3a  game
 0041d040     5  game

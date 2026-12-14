@@ -81,7 +81,9 @@ def load_symbols():
     if os.path.exists(SYMS):
         for line in open(SYMS):
             line = line.split('#')[0].split()
-            if len(line) >= 2:
+            if len(line) >= 3 and line[1] in ('func', 'data'):
+                sym[int(line[0], 16)] = line[2]
+            elif len(line) >= 2:
                 sym[int(line[0], 16)] = line[1]
     return sym
 

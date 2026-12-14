@@ -473,13 +473,13 @@ int board_init(int w, int h)
     clip.h = h;
     err = ilbm_init();
     if (err == 0)
-        err = ilbm_load(&texture_bitmap, sub_40efd0("\\art", "texture.lbm"), w, h);
+        err = ilbm_load(&texture_bitmap, path_join("\\art", "texture.lbm"), w, h);
     if (err != 0) {
         MessageBox(main_hwnd, load_string(err == 2 ? 68 : 67, 0), NULL, MB_ICONHAND);
         return 1;
     }
     strcpy(board_texture_name, "texture.lbm");
-    if (ilbm_load(&background_bitmap, sub_40efd0("\\art", "title.lbm"), w, h) != 0) {
+    if (ilbm_load(&background_bitmap, path_join("\\art", "title.lbm"), w, h) != 0) {
         gdrv_destroy_bitmap(&texture_bitmap);
         MessageBox(main_hwnd, load_string(err == 2 ? 68 : 66, 0), NULL, MB_ICONHAND);
         return 1;
@@ -704,7 +704,7 @@ void board_clear_window(void)
     if (!board_need_full_redraw)
         return;
     sub_415330();
-    sub_41c4f0();
+    window_clear();
     gdrv_copy_bitmap(&background_bitmap, background_bitmap.width, background_bitmap.height, 0, 0,
                      &texture_bitmap, 0, 0);
 }
@@ -944,24 +944,24 @@ void board_load_level_art(void)
 {
     int tex_changed, bg_changed, pal_changed, loaded = 0;
 
-    tex_changed = strcmp(board_texture_name, sub_40f740()) != 0;
+    tex_changed = strcmp(board_texture_name, level_set_get_texture()) != 0;
     bg_changed = strcmp(board_bg_name, sub_41a6c0()) != 0;
     pal_changed = strcmp(board_palette_name, sub_41a6d0()) != 0;
     if (tex_changed || bg_changed || pal_changed) {
         sub_415330();
-        sub_41c4f0();
+        window_clear();
         if (sub_419e40()) {
             if (sub_419de0() || sub_419e60())
-                sub_41c540(load_string(82, 0));     /* "Transcending..." */
+                window_draw_text(load_string(82, 0));     /* "Transcending..." */
             else
-                sub_41c540(load_string(83, 0));     /* "Ascending..." */
+                window_draw_text(load_string(83, 0));     /* "Ascending..." */
         }
     }
     if (tex_changed) {
         gdrv_copy_bitmap(&background_bitmap, background_bitmap.width, background_bitmap.height,
                          0, 0, &texture_bitmap, 0, 0);
-        if (ilbm_load_body(&texture_bitmap, sub_40efd0("\\art", sub_40f740())) == 0) {
-            strcpy(board_texture_name, sub_40f740());
+        if (ilbm_load_body(&texture_bitmap, path_join("\\art", level_set_get_texture())) == 0) {
+            strcpy(board_texture_name, level_set_get_texture());
             loaded = 1;
             board_make_textures();
             board_full_redraw = 1;
@@ -971,7 +971,7 @@ void board_load_level_art(void)
         strcpy(board_bg_name, sub_41a6c0());
         gdrv_copy_bitmap(&background_bitmap, background_bitmap.width, background_bitmap.height,
                          0, 0, &texture_bitmap, 0, 0);
-        if (ilbm_load_body(&background_bitmap, sub_40efd0("\\art", board_bg_name)) != 0)
+        if (ilbm_load_body(&background_bitmap, path_join("\\art", board_bg_name)) != 0)
             gdrv_fill_bitmap(&background_bitmap, screen_w, screen_h, 0, 0, 9);
         gdrv_copy_bitmap(&texture_bitmap, texture_bitmap.width, texture_bitmap.height, 0, 0,
                          &background_bitmap, 0, 0);
@@ -983,7 +983,7 @@ void board_load_level_art(void)
     }
     if (pal_changed) {
         strcpy(board_palette_name, sub_41a6d0());
-        ilbm_load_palette(&background_bitmap, sub_40efd0("\\art", board_palette_name));
+        ilbm_load_palette(&background_bitmap, path_join("\\art", board_palette_name));
     }
 }
 
@@ -1198,7 +1198,7 @@ void board_update_window_origin(void)
 void board_clear(void)
 {
     sub_415330();
-    sub_41c4f0();
+    window_clear();
 }
 
 /* 0x00407140: show a full-screen picture (the win and lose screens) */
@@ -1207,8 +1207,8 @@ void board_show_picture(const char *name)
     board_shown = 0;
     board_full_redraw = 0;
     board_dirty = 0;
-    ilbm_load_body(&background_bitmap, sub_40efd0("\\art", name));
-    ilbm_load_palette(&background_bitmap, sub_40efd0("\\art", name));
+    ilbm_load_body(&background_bitmap, path_join("\\art", name));
+    ilbm_load_palette(&background_bitmap, path_join("\\art", name));
     board_update_window_origin();
     gdrv_blat(&background_bitmap, board_origin_x, board_origin_y);
     palette_cycling_start();
@@ -1226,14 +1226,14 @@ void board_show_again(void)
 /* 0x004071e0: show a random win picture (art\win\*.lbm) */
 void board_show_win_picture(void)
 {
-    board_show_picture(sub_411290());
+    board_show_picture(files_random_win_picture());
 }
 
 /* 0x004071f0 */
 void board_show_level_picture(void)
 {
-    board_show_picture(sub_40f710());
-    sub_41c630();
+    board_show_picture(level_set_get_lose_picture());
+    window_show_status();
 }
 
 /* 0x00407210: a 64 x 64 texture from bmp at (x, y) (y counted from the top), into tex or a new
