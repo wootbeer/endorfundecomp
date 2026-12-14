@@ -7,6 +7,9 @@
 #include <ctype.h>
 #ifdef _MSC_VER
 #include <io.h>
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & _S_IFMT) == _S_IFDIR)
+#endif
 #else
 #include <dirent.h>
 #endif
