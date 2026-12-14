@@ -3,11 +3,16 @@
  * hardware palette (w32_gdi.c); this file shows it.
  *
  *   endorfun [--game DIR] [--headless] [--screenshot FILE.bmp] [--after MS] [--scale N]
+ *            [--press KEY@MS]...
  *
  * DIR holds the game's files (the CD's contents); ENDORFUN_DIR is used when --game is not
  * given, else the current folder. --screenshot saves the screen after MS milliseconds (default
  * 3000) and quits: with --headless no window is opened, for testing without a display.
+ * --press presses a key (F1-F12, LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, or a letter or
+ * digit) MS milliseconds after the start, for tests.
  */
+#include <ctype.h>
+
 #include <SDL.h>
 
 #include "w32_internal.h"
@@ -24,6 +29,38 @@ static const char *shot_file;
 static Uint32 shot_at = 3000, start;
 static int scale = 1;
 static char title[128] = "Endorfun";
+
+#define MAX_PRESSES 32
+static struct { WPARAM vk; Uint32 at; int done; } presses[MAX_PRESSES];
+static int npresses;
+
+static int add_press(const char *arg)
+{
+    static const struct { const char *name; WPARAM vk; } names[] = {
+        {"LEFT", VK_LEFT}, {"RIGHT", VK_RIGHT}, {"UP", VK_UP}, {"DOWN", VK_DOWN},
+        {"RETURN", VK_RETURN}, {"ESCAPE", VK_ESCAPE}, {"SPACE", VK_SPACE}};
+    const char *at = strchr(arg, '@');
+    size_t len, i;
+    WPARAM vk = 0;
+
+    if (!at || npresses == MAX_PRESSES)
+        return 0;
+    len = (size_t)(at - arg);
+    if ((arg[0] == 'F' || arg[0] == 'f') && len >= 2 && len <= 3 && atoi(arg + 1) >= 1 &&
+        atoi(arg + 1) <= 12)
+        vk = VK_F1 + atoi(arg + 1) - 1;
+    else if (len == 1 && isalnum((unsigned char)arg[0]))
+        vk = (WPARAM)toupper((unsigned char)arg[0]);
+    for (i = 0; !vk && i < sizeof names / sizeof names[0]; i++)
+        if (strlen(names[i].name) == len && !strncasecmp(arg, names[i].name, len))
+            vk = names[i].vk;
+    if (!vk)
+        return 0;
+    presses[npresses].vk = vk;
+    presses[npresses].at = (Uint32)atoi(at + 1);
+    npresses++;
+    return 1;
+}
 
 void port_set_title(const char *t)
 {
@@ -100,6 +137,16 @@ void port_present(void)
 void port_check_quit(void)
 {
     static int done;
+    int i;
+
+    for (i = 0; i < npresses; i++)
+        if (!presses[i].done && SDL_GetTicks() - start >= presses[i].at) {
+            HWND to = w32_GetFocus() ? w32_GetFocus() : w32_main_window;
+            presses[i].done = 1;
+            fprintf(stderr, "endorfun: pressing key 0x%02x\n", (unsigned)presses[i].vk);
+            w32_PostMessage(to, WM_KEYDOWN, presses[i].vk, 1);
+            w32_PostMessage(to, WM_KEYUP, presses[i].vk, 0xc0000001);
+        }
 
     if (!shot_file || done || SDL_GetTicks() - start < shot_at)
         return;
@@ -127,11 +174,13 @@ int main(int argc, char **argv)
             shot_file = argv[++i];
         else if (!strcmp(argv[i], "--after") && i + 1 < argc)
             shot_at = (Uint32)atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--press") && i + 1 < argc && add_press(argv[i + 1]))
+            i++;
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc)
             scale = atoi(argv[++i]) > 0 ? atoi(argv[i]) : 1;
         else {
             fprintf(stderr, "usage: %s [--game DIR] [--headless] [--screenshot FILE.bmp] "
-                            "[--after MS] [--scale N]\n", argv[0]);
+                            "[--after MS] [--scale N] [--press KEY@MS]...\n", argv[0]);
             return 2;
         }
     }
