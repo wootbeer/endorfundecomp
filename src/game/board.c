@@ -523,7 +523,7 @@ void board_show(void)
 {
     if (!board_shown) {
         board_update_window_origin();
-        gdrv_blit_bitmap(&background_bitmap, board_origin_x, board_origin_y);
+        gdrv_blat(&background_bitmap, board_origin_x, board_origin_y);
         return;
     }
     board_load_level_art();
@@ -534,7 +534,7 @@ void board_show(void)
     if (board_dirty)
         board_draw();
     board_update_window_origin();
-    gdrv_blit_bitmap(&background_bitmap, board_origin_x, board_origin_y);
+    gdrv_blat(&background_bitmap, board_origin_x, board_origin_y);
 }
 
 /* 0x00405c50: free the textures and bitmaps */
@@ -607,7 +607,7 @@ int board_tick(int ms)
             board_blit_changes();
         } else {
             board_update_window_origin();
-            gdrv_blit_bitmap(&background_bitmap, board_origin_x, board_origin_y);
+            gdrv_blat(&background_bitmap, board_origin_x, board_origin_y);
             board_full_redraw = 0;
         }
         board_dirty = 0;
@@ -677,7 +677,7 @@ void board_blit_changes(void)
             IntersectRect(&r, &board_square_rect, &cube_old_rect);
         }
         if (r.left == 0 && r.right == 0) {
-            gdrv_blit_part(&background_bitmap, board_square_rect.left, board_square_rect.top,
+            gdrv_blit(&background_bitmap, board_square_rect.left, board_square_rect.top,
                            board_square_rect.left + board_origin_x, board_square_rect.top + board_origin_y,
                            board_square_rect.right - board_square_rect.left + 1,
                            board_square_rect.bottom - board_square_rect.top + 1);
@@ -693,7 +693,7 @@ void board_blit_changes(void)
     }
     if (whole || cube_old_rect.top + board_origin_y < 0)
         board_update_window_origin();
-    gdrv_blit_part(&background_bitmap, cube_old_rect.left, cube_old_rect.top,
+    gdrv_blit(&background_bitmap, cube_old_rect.left, cube_old_rect.top,
                    cube_old_rect.left + board_origin_x, cube_old_rect.top + board_origin_y,
                    cube_old_rect.right - cube_old_rect.left + 1, cube_old_rect.bottom - cube_old_rect.top + 1);
 }
@@ -1188,10 +1188,10 @@ void board_update_window_origin(void)
     w = sub_415320();
     if (!w)
         return;
-    old = sub_41b940(w);
+    old = gdrv_set_hwnd(w);
     GetClientRect(w, &r);
-    gdrv_blit_bitmap(&background_bitmap, board_origin_x, board_origin_y + r.bottom - r.top);
-    sub_41b940(old);
+    gdrv_blat(&background_bitmap, board_origin_x, board_origin_y + r.bottom - r.top);
+    gdrv_set_hwnd(old);
 }
 
 /* 0x00407130 */
@@ -1210,7 +1210,7 @@ void board_show_picture(const char *name)
     ilbm_load_body(&background_bitmap, sub_40efd0("\\art", name));
     ilbm_load_palette(&background_bitmap, sub_40efd0("\\art", name));
     board_update_window_origin();
-    gdrv_blit_bitmap(&background_bitmap, board_origin_x, board_origin_y);
+    gdrv_blat(&background_bitmap, board_origin_x, board_origin_y);
     palette_cycling_start();
     board_palette_name[0] = 0;
 }
