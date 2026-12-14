@@ -7,6 +7,7 @@
 #include <SDL.h>
 
 #include "w32_internal.h"
+#include "exe.h"
 
 #define MAX_CLASSES 16
 #define MAX_WINDOWS 64
@@ -502,19 +503,23 @@ LRESULT w32_DispatchMessage(const MSG *m)
 
 int w32_TranslateAccelerator(HWND h, HACCEL a, MSG *m)
 {
-    /* the game's accelerators (resource 2): F2, F5, F3, Ctrl+F4, F1 */
-    static const struct { WPARAM vk; int ctrl; WORD id; } keys[] = {
-        {VK_F1 + 1, 0, 4000}, {VK_F1 + 4, 0, 4001}, {VK_F1 + 2, 0, 4002},
-        {VK_F1 + 3, 1, 4006}, {VK_F1, 0, 4019}};
-    size_t i;
+    const BYTE *e;
+    int i, mods;
 
-    if (!a || m->message != WM_KEYDOWN)
+    if (!a || !a->u.rsrc.data || m->message != WM_KEYDOWN)
         return 0;
-    for (i = 0; i < sizeof keys / sizeof keys[0]; i++)
-        if (m->wParam == keys[i].vk && !!keys[i].ctrl == !!key_down[VK_CONTROL]) {
-            w32_SendMessage(h, WM_COMMAND, keys[i].id | 0x10000, 0);
+    mods = (key_down[VK_SHIFT] ? 0x04 : 0) | (key_down[VK_CONTROL] ? 0x08 : 0) |
+           (key_down[VK_MENU] ? 0x10 : 0);
+    /* ACCELTABLEENTRY: flags (FVIRTKEY 1, FSHIFT 4, FCONTROL 8, FALT 0x10, last 0x80), key, id */
+    for (i = 0; (DWORD)(i + 1) * 8 <= a->u.rsrc.size; i++) {
+        e = (const BYTE *)a->u.rsrc.data + i * 8;
+        if ((e[0] & 1) && (e[2] | e[3] << 8) == m->wParam && (e[0] & 0x1c) == mods) {
+            w32_SendMessage(h, WM_COMMAND, (WPARAM)(e[4] | e[5] << 8) | 0x10000, 0);
             return 1;
         }
+        if (e[0] & 0x80)
+            break;
+    }
     return 0;
 }
 
@@ -616,9 +621,13 @@ BOOL w32_SetMenu(HWND h, HMENU m)
 
 HACCEL w32_LoadAccelerators(HINSTANCE inst, LPCSTR name)
 {
+    HACCEL a = w32_new(OBJ_ACCEL);
+    uint32_t size = 0;
+
     (void)inst;
-    (void)name;
-    return w32_new(OBJ_ACCEL);
+    a->u.rsrc.data = exe_resource(MAKEINTRESOURCE(9), name, &size);
+    a->u.rsrc.size = size;
+    return a;
 }
 
 HICON w32_LoadIcon(HINSTANCE inst, LPCSTR name) { (void)inst; (void)name; return w32_new(OBJ_ICON); }
