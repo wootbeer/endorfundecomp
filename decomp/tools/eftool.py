@@ -3,7 +3,8 @@
 
   eftool.py check              check the game files against the known SHA-1s
   eftool.py funcs              find every function in ENDORF95.EXE -> decomp/functions.txt
-  eftool.py list [ADDR|NAME]   annotated disassembly -> build/endorf95.lst (or one function to stdout)
+  eftool.py list [-b] [ADDR|NAME...]  annotated disassembly -> build/endorf95.lst (or the functions
+                               named to stdout, -b with their bytes)
   eftool.py res                extract the resources -> build/res/
   eftool.py strings            strings in .data and .rdata with their addresses
   eftool.py xref ADDR          every instruction that refers to ADDR (a global or a function)
@@ -238,7 +239,7 @@ def read_functions():
 
 # --- listing ----------------------------------------------------------------------------
 
-def make_lister(pe):
+def make_lister(pe, show_bytes=True):
     sym = load_symbols()
     fs = {a: s for a, s, _ in read_functions()}
 
@@ -279,24 +280,28 @@ def make_lister(pe):
                 s = dstr(v)
                 if s:
                     ann.append(s)
-            yield f'{ins.address:08x}  {ins.bytes.hex():16} {ins.mnemonic:6} {op}' + ('   ; ' + ' '.join(ann) if ann else '')
+            op = op.replace('dword ptr ', 'd ').replace('word ptr ', 'w ').replace('byte ptr ', 'b ').replace('qword ptr ', 'q ')
+            bts = f'{ins.bytes.hex():16} ' if show_bytes else ''
+            yield f'{ins.address:06x}  {bts}{ins.mnemonic:6} {op}' + ('   ; ' + ' '.join(ann) if ann else '')
     return name, lines
 
 
 def cmd_list(args):
     pe = load_pe()
     fs = read_functions()
-    name, lines = make_lister(pe)
     out = sys.stdout
     want = None
+    show = '-b' in args or not [x for x in args if x != '-b']
+    args = [x for x in args if x != '-b']
+    name, lines = make_lister(pe, show)
     if args:
         sym = {v: k for k, v in load_symbols().items()}
-        want = sym.get(args[0]) or int(args[0], 16)
+        want = {sym.get(x) or int(x, 16) for x in args}
     else:
         os.makedirs(BUILD, exist_ok=True)
         out = open(os.path.join(BUILD, 'endorf95.lst'), 'w')
     for a, size, part in fs:
-        if want is not None and want != a:
+        if want is not None and a not in want:
             continue
         out.write(f'\n;================ {name(a)}  ({a:08x}, {size} bytes, {part})\n')
         for line in lines(a, a + size):
