@@ -56,8 +56,7 @@ The game
   (the levels go round).
 - A level can be "continued": when its time is up the next one takes over on the same board.
 - Timing: `game_tick` runs as often as it can and measures the time with `timeGetTime`. The
-  game runs while the window has the focus (`window_focus`), and
-  Space / P pause it.
+  game runs while the window has the focus (`window_focus`), and Space / P pause it.
 
 Bugs of the original
 --------------------

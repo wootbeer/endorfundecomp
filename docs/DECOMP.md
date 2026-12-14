@@ -55,9 +55,9 @@ of `0xCC` padding the incremental linker leaves between them), in address order:
 | 0x00418300 | game.c | 110 | the rules, levels, timing, high scores |
 | 0x0041b850 | memory.c | 3 | allocator (Cinematronics) |
 | 0x0041b910 | gdrv.c | 22 | 8-bit bitmaps, palette (Cinematronics) |
-| 0x0041c270 | (stubs) | 20 | empty WindowsMAKER hooks: not yet |
+| 0x0041c270 | stubs.c | 20 | the level editor's empty hooks |
 | 0x0041c400 | window.c | 20 | painting, keys, mouse |
-| 0x0041cfd0 | (main) | 24 | WinMain, the main window: not yet |
+| 0x0041cfd0 | main.c | 24 | WinMain, the main window, the menu commands |
 | 0x0041e9c0 | | 435 | Microsoft C run-time: not converted |
 
 Each function and global has its address in a comment. Structures have their fields' offsets.

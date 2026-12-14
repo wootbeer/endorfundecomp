@@ -12,17 +12,17 @@ the status.
 - [x] Object file boundaries from the incremental linker's padding (the table in `docs/DECOMP.md`)
 - [x] `decomp/symbols.txt` generated from the C (`symbols.py scan`), names shown in the listings
 
-2. Readable C (in progress: 379 of 590 game functions)
+2. Readable C (in progress: 423 of 590 game functions)
 ------------------------------------------------------
 - [x] polygon.c, palutil.c, dib.c, board.c, view3d.c, math3d.c, textsize.c, matrix.c, ilbm.c
 - [x] strings.c, sound.c, files.c, memory.c, gdrv.c, window.c
 - [x] game.c, 0x00418300-0x0041ae07 (110): rules, levels, bonus levels, timing, high scores,
   the conversion of old .ELV versions
-- [ ] main.c, 0x0041cfd0-0x0041e483 (24): WinMain, the frame window, the menu commands
+- [x] main.c, 0x0041cfd0-0x0041e483 (24): WinMain, the main window, the menu commands
 - [ ] ui.c, 0x00411c60-0x00416e70 (77): child windows, dialogs (options, level-set editor,
   high scores)
 - [ ] wm_runtime.c, 0x0040a2b0-0x0040d620 (90): the WindowsMAKER run-time (`BLD_` functions)
-- [ ] stubs.c, 0x0041c270-0x0041c3a0 (20 empty hooks)
+- [x] stubs.c, 0x0041c270-0x0041c3a0 (20 empty hooks of the level editor)
 - [x] `docs/FORMATS.md`, `docs/DECOMP.md`; `docs/NOTES.md` and `docs/NAMES.md` started
 
 3. The port (not started)
@@ -55,7 +55,8 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 
 Next
 ----
-1. main.c (WinMain, the frame window, the menu commands): with it the game's flow is all in C.
+1. ui.c (0x00411c60-0x00416e70: the status window, the dialogs, the menu command handlers) and
+   the WindowsMAKER run-time (0x0040a2b0-0x0040d620).
 2. `src/sys`: enough of the Win32 layer to draw the board offscreen from the player's files and
    check `board.c`, `ilbm.c` and `polygon.c` against screenshots of the original under Wine.
 3. ui.c and the WindowsMAKER run-time, or the port's own menu and dialogs in their place.

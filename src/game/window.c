@@ -22,7 +22,7 @@
 /* 0x00435f90 */ char window_text_probe[] = "S";
 
 /* 0x0041c400: WM_PAINT */
-int window_paint(HWND hwnd)
+int window_paint(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     RECT wr, cr;
     PAINTSTRUCT ps;
@@ -95,7 +95,7 @@ void window_show_status(void)
 
 /* 0x0041c640: WM_CREATE: size the window for a 496 x 376 board plus the status line and
  * centre it on the desktop */
-int window_create(HWND hwnd)
+int window_create(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     RECT desk, wr, cr;
     int h, status_h, w, ht;
@@ -115,7 +115,7 @@ int window_create(HWND hwnd)
 }
 
 /* 0x0041c710 */
-int window_size(HWND hwnd)
+int window_size(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     sub_4156f0();
     InvalidateRect(hwnd, NULL, TRUE);
@@ -182,7 +182,7 @@ LRESULT window_key_up(HWND hwnd, UINT msg, WPARAM key, LPARAM lparam)
 {
     if (last_key == (int)key)
         key_dir = -1;
-    return wm_default_proc(hwnd, msg, key, lparam);
+    return sub_40d5c0(hwnd, msg, key, lparam);
 }
 
 /* 0x0041c9d0 */
@@ -228,7 +228,7 @@ void window_start_playing(void)
 }
 
 /* 0x0041cae0 */
-int window_toggle_playing(void)
+int window_toggle_playing(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     if (!playing)
         window_start_playing();
@@ -238,7 +238,7 @@ int window_toggle_playing(void)
 }
 
 /* 0x0041cb00 */
-int window_nothing(void)
+int window_nothing(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     return 0;
 }
@@ -307,7 +307,7 @@ LRESULT window_mouse_move(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     } else {
         mouse_pos = pt;
     }
-    return wm_default_proc(hwnd, msg, wparam, lparam);
+    return sub_40d5c0(hwnd, msg, wparam, lparam);
 }
 
 /* 0x0041ccf0: hand a pending move to the game. 1 when a mouse move was taken. */

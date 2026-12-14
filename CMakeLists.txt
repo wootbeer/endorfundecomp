@@ -31,7 +31,9 @@ set(GAME_SOURCES
 	src/game/game.c
 	src/game/memory.c
 	src/game/gdrv.c
-	src/game/window.c)
+	src/game/stubs.c
+	src/game/window.c
+	src/game/main.c)
 
 add_library(endorfun_game STATIC ${GAME_SOURCES})
 target_include_directories(endorfun_game PUBLIC src/game src/sys)

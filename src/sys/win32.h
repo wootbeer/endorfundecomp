@@ -103,6 +103,32 @@ typedef struct {
     LPCSTR lpszClassName;
 } WNDCLASS;
 
+typedef WORD ATOM;
+
+typedef struct {
+    UINT length;
+    UINT flags;
+    UINT showCmd;
+    POINT ptMinPosition;
+    POINT ptMaxPosition;
+    RECT rcNormalPosition;
+} WINDOWPLACEMENT;
+
+typedef struct {
+    POINT ptReserved;
+    POINT ptMaxSize;
+    POINT ptMaxPosition;
+    POINT ptMinTrackSize;
+    POINT ptMaxTrackSize;
+} MINMAXINFO;
+
+typedef struct {
+    LONG lfHeight, lfWidth, lfEscapement, lfOrientation, lfWeight;
+    BYTE lfItalic, lfUnderline, lfStrikeOut, lfCharSet;
+    BYTE lfOutPrecision, lfClipPrecision, lfQuality, lfPitchAndFamily;
+    char lfFaceName[32];
+} LOGFONT;
+
 typedef struct {
     BYTE peRed, peGreen, peBlue, peFlags;
 } PALETTEENTRY;
@@ -463,6 +489,17 @@ typedef struct {
 #define OF_CREATE 0x1000
 #define NUMRESERVED 106
 #define DIB_PAL_INDICES 2
+#define OF_SHARE_DENY_NONE 0x0040
+#define OF_EXIST 0x4000
+#define CS_DBLCLKS 0x0008
+#define CS_HREDRAW 0x0002
+#define CS_VREDRAW 0x0001
+#define MA_ACTIVATEANDEAT 2
+#define MA_ACTIVATE 1
+#define GWL_STYLE (-16)
+#define SW_MAXIMIZE 3
+#define SWP_SHOWWINDOW 0x0040
+#define PM_REMOVE 0x0001
 
 /* --- functions ----------------------------------------------------------------------------- */
 /* Each is a macro for the port's w32_ function, declared below. */
@@ -571,6 +608,35 @@ typedef struct {
 #define UnionRect w32_UnionRect
 #define IntersectRect w32_IntersectRect
 #define _itoa w32_itoa
+#define IsIconic w32_IsIconic
+#define SetForegroundWindow w32_SetForegroundWindow
+#define GetWindowPlacement w32_GetWindowPlacement
+#define PeekMessage w32_PeekMessage
+#define TranslateMessage w32_TranslateMessage
+#define DispatchMessage w32_DispatchMessage
+#define PostQuitMessage w32_PostQuitMessage
+#define FindWindow w32_FindWindow
+#define RegisterWindowMessage w32_RegisterWindowMessage
+#define TranslateAccelerator w32_TranslateAccelerator
+#define IsDialogMessage w32_IsDialogMessage
+#define LoadAccelerators w32_LoadAccelerators
+#define lstrcmpi w32_lstrcmpi
+#define SetMenu w32_SetMenu
+#define DrawMenuBar w32_DrawMenuBar
+#define DestroyMenu w32_DestroyMenu
+#define LoadMenu w32_LoadMenu
+#define OffsetRect w32_OffsetRect
+#define SetWindowPos w32_SetWindowPos
+#define GetWindowLong w32_GetWindowLong
+#define GetParent w32_GetParent
+#define GetFocus w32_GetFocus
+#define PostMessage w32_PostMessage
+#define LoadIcon w32_LoadIcon
+#define RegisterClass w32_RegisterClass
+#define DefWindowProc w32_DefWindowProc
+#define ShowWindow w32_ShowWindow
+#define UpdateWindow w32_UpdateWindow
+#define SetWindowText w32_SetWindowText
 
 BOOL w32_AnimatePalette(HPALETTE, UINT, UINT, const PALETTEENTRY *);
 HDC w32_BeginPaint(HWND, PAINTSTRUCT *);
@@ -675,6 +741,35 @@ HPALETTE w32_CreateHalftonePalette(HDC);
 BOOL w32_UnionRect(RECT *, const RECT *, const RECT *);
 BOOL w32_IntersectRect(RECT *, const RECT *, const RECT *);
 char *w32_itoa(int, char *, int);
+BOOL w32_IsIconic(HWND);
+BOOL w32_SetForegroundWindow(HWND);
+BOOL w32_GetWindowPlacement(HWND, WINDOWPLACEMENT *);
+BOOL w32_PeekMessage(MSG *, HWND, UINT, UINT, UINT);
+BOOL w32_TranslateMessage(const MSG *);
+LRESULT w32_DispatchMessage(const MSG *);
+void w32_PostQuitMessage(int);
+HWND w32_FindWindow(LPCSTR, LPCSTR);
+UINT w32_RegisterWindowMessage(LPCSTR);
+int w32_TranslateAccelerator(HWND, HACCEL, MSG *);
+BOOL w32_IsDialogMessage(HWND, MSG *);
+HACCEL w32_LoadAccelerators(HINSTANCE, LPCSTR);
+int w32_lstrcmpi(LPCSTR, LPCSTR);
+BOOL w32_SetMenu(HWND, HMENU);
+BOOL w32_DrawMenuBar(HWND);
+BOOL w32_DestroyMenu(HMENU);
+HMENU w32_LoadMenu(HINSTANCE, LPCSTR);
+BOOL w32_OffsetRect(RECT *, int, int);
+BOOL w32_SetWindowPos(HWND, HWND, int, int, int, int, UINT);
+LONG w32_GetWindowLong(HWND, int);
+HWND w32_GetParent(HWND);
+HWND w32_GetFocus(void);
+BOOL w32_PostMessage(HWND, UINT, WPARAM, LPARAM);
+HICON w32_LoadIcon(HINSTANCE, LPCSTR);
+ATOM w32_RegisterClass(const WNDCLASS *);
+LRESULT w32_DefWindowProc(HWND, UINT, WPARAM, LPARAM);
+BOOL w32_ShowWindow(HWND, int);
+BOOL w32_UpdateWindow(HWND);
+BOOL w32_SetWindowText(HWND, LPCSTR);
 
 #ifdef __cplusplus
 }

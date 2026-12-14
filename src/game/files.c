@@ -81,7 +81,7 @@ char *path_join(const char *dir, const char *name)
 }
 
 /* 0x0040f0e0: File/Open level set. 1 when one was loaded. */
-int files_choose_level_set(HWND owner)
+int files_choose_level_set(HWND owner, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     OPENFILENAME ofn;
     char filter[256];
@@ -120,7 +120,7 @@ int files_choose_level_set(HWND owner)
 }
 
 /* 0x0040f2a0 */
-int files_true(void)
+int files_true(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     return 1;
 }
@@ -570,7 +570,7 @@ int files_ask_save_name(void)
 }
 
 /* 0x00410410: Save As */
-int files_save_as(void)
+int files_save_as(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     save_as = 1;
     game_save();
