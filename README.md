@@ -9,7 +9,8 @@ and nothing taken from them (art, sounds, levels, code or data bytes) is in this
 need your own copy of the game.
 
 **Status: work in progress.** The original is mapped and part of its game code is in C (see
-[docs/PLAN.md](docs/PLAN.md) for exactly what). The port does not run the game yet.
+[docs/PLAN.md](docs/PLAN.md) for exactly what). The port builds for Linux and Windows and
+runs to the title screen; levels need the rest of the menu code.
 
 ## Features (planned)
 - **Runs natively** on Windows, Linux, Steam Deck and Android, no Windows 95 needed

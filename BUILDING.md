@@ -1,27 +1,35 @@
 # Building
 
-Needs CMake 3.16+ and a C compiler.
+Needs CMake 3.16+, a C compiler and SDL2 (without SDL2 only the game library is built).
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-For now this builds the decompiled game as a library, `endorfun_game`; the playable program
-comes with the Win32 layer on SDL2 (see `docs/PLAN.md`).
+This builds `endorfun`. Run it with your game files (the CD's contents, with `ENDORF95.EXE`):
+```
+build/endorfun --game /path/to/endorfun-cd
+```
+or set `ENDORFUN_DIR`. Settings and saves go to SDL's per-user folder. For tests without a
+display: `--headless --screenshot title.bmp --after 3000`, and `--press KEY@MS` to press keys.
 
 ## Windows
 Visual Studio 2019 or newer (open the folder, or use the commands above), or MinGW.
 
-To cross-build on Linux:
+With Visual Studio, pass SDL2's VC development package: `-DSDL2_DIR=<SDL2>/cmake`, and put
+`SDL2.dll` next to `endorfun.exe`.
+
+To cross-build on Linux (with SDL2's mingw development package unpacked):
 ```
-cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
+cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake \
+  -DCMAKE_PREFIX_PATH=<SDL2>/x86_64-w64-mingw32 -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH
 cmake --build build-win
 ```
 
 ## Linux and the Steam Deck
 ```
-sudo apt install build-essential cmake
+sudo apt install build-essential cmake libsdl2-dev
 ```
 Then the commands above. The CI builds in the Steam Runtime (sniper) so the program will run on
 the Steam Deck.

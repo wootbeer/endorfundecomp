@@ -681,3 +681,30 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
 /* The file dialogs: not yet (cancelled) */
 BOOL w32_GetOpenFileName(OPENFILENAME *o) { (void)o; return FALSE; }
 BOOL w32_GetSaveFileName(OPENFILENAME *o) { (void)o; return FALSE; }
+
+/* --- dialogs: not drawn by the port yet ---------------------------------------------------- */
+
+HWND w32_GetDlgItem(HWND dlg, int id)
+{
+    int i;
+
+    for (i = 0; i < MAX_WINDOWS; i++)
+        if (windows[i] && windows[i]->u.win.parent == dlg && windows[i]->u.win.id == id)
+            return windows[i];
+    return NULL;
+}
+
+int w32_GetDlgCtrlID(HWND h) { return valid(h) ? h->u.win.id : 0; }
+
+/* The port has no dialogs yet: they are logged and cancelled */
+INT_PTR w32_DialogBoxParam(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC proc, LPARAM lp)
+{
+    (void)inst, (void)parent, (void)proc, (void)lp;
+    if ((uintptr_t)name < 0x10000)
+        fprintf(stderr, "dialog #%u: not in the port yet, cancelled\n", (unsigned)(uintptr_t)name);
+    else
+        fprintf(stderr, "dialog %s: not in the port yet, cancelled\n", name);
+    return IDCANCEL;
+}
+
+BOOL w32_EndDialog(HWND h, INT_PTR r) { (void)h, (void)r; return TRUE; }

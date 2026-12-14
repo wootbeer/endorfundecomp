@@ -414,7 +414,12 @@ typedef struct {
 #define WM_INITMENU 0x0116
 #define WM_INITMENUPOPUP 0x0117
 #define WM_MENUSELECT 0x011F
+#define WM_CTLCOLORMSGBOX 0x0132
+#define WM_CTLCOLOREDIT 0x0133
+#define WM_CTLCOLORLISTBOX 0x0134
+#define WM_CTLCOLORBTN 0x0135
 #define WM_CTLCOLORDLG 0x0136
+#define WM_CTLCOLORSCROLLBAR 0x0137
 #define WM_CTLCOLORSTATIC 0x0138
 #define WM_MOUSEMOVE 0x0200
 #define WM_LBUTTONDOWN 0x0201
@@ -451,6 +456,7 @@ typedef struct {
 #define BM_SETCHECK 0x00F1
 
 #define IDC_ARROW MAKEINTRESOURCE(32512)
+#define IDI_APPLICATION MAKEINTRESOURCE(32512)
 #define IDC_WAIT MAKEINTRESOURCE(32514)
 
 #define OFN_READONLY 0x00000001
@@ -530,6 +536,10 @@ typedef struct {
 #define GetClientRect w32_GetClientRect
 #define GetCursorPos w32_GetCursorPos
 #define GetDC w32_GetDC
+#define GetDlgItem w32_GetDlgItem
+#define GetDlgCtrlID w32_GetDlgCtrlID
+#define DialogBoxParam w32_DialogBoxParam
+#define EndDialog w32_EndDialog
 #define GetDesktopWindow w32_GetDesktopWindow
 #define GetDeviceCaps w32_GetDeviceCaps
 #define GetDIBits w32_GetDIBits
@@ -664,6 +674,10 @@ int w32_FillRect(HDC, const RECT *, HBRUSH);
 BOOL w32_GetClientRect(HWND, RECT *);
 BOOL w32_GetCursorPos(POINT *);
 HDC w32_GetDC(HWND);
+HWND w32_GetDlgItem(HWND, int);
+int w32_GetDlgCtrlID(HWND);
+INT_PTR w32_DialogBoxParam(HINSTANCE, LPCSTR, HWND, DLGPROC, LPARAM);
+BOOL w32_EndDialog(HWND, INT_PTR);
 HWND w32_GetDesktopWindow(void);
 int w32_GetDeviceCaps(HDC, int);
 int w32_GetDIBits(HDC, HBITMAP, UINT, UINT, void *, BITMAPINFO *, UINT);

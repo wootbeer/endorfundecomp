@@ -12,7 +12,7 @@ the status.
 - [x] Object file boundaries from the incremental linker's padding (the table in `docs/DECOMP.md`)
 - [x] `decomp/symbols.txt` generated from the C (`symbols.py scan`), names shown in the listings
 
-2. Readable C (in progress: 426 of 590 game functions)
+2. Readable C (in progress: 442 of 590 game functions)
 ------------------------------------------------------
 - [x] polygon.c, palutil.c, dib.c, board.c, view3d.c, math3d.c, textsize.c, matrix.c, ilbm.c
 - [x] strings.c, sound.c, files.c, memory.c, gdrv.c, window.c
@@ -20,7 +20,9 @@ the status.
   the conversion of old .ELV versions
 - [x] main.c, 0x0041cfd0-0x0041e483 (24): WinMain, the main window, the menu commands
 - [ ] ui.c, 0x00411c60-0x00416e70 (77): child windows, dialogs (options, level-set editor,
-  high scores). Done: the keyboard map (3)
+  high scores). Done: 0x00411c60-0x00413bff (the ef_score and overcoat windows' generated parts,
+  the HIGH_SCORES, SEL_GAME_EXP, MOUSE_SENSITIVITY and EF_ABOUT dialogs' generated parts) and
+  the keyboard map (19 of 77). Next: 0x00413c00 on (the hand-written procedures they call)
 - [ ] wm_runtime.c, 0x0040a2b0-0x0040d620 (90): the WindowsMAKER run-time (`BLD_` functions)
 - [x] stubs.c, 0x0041c270-0x0041c3a0 (20 empty hooks of the level editor)
 - [x] `docs/FORMATS.md`, `docs/DECOMP.md`; `docs/NOTES.md` and `docs/NAMES.md` started
@@ -43,7 +45,8 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 - [x] headless run with screenshots: `--headless --screenshot F.bmp --after MS --press KEY@MS`;
   the title screen draws as on Windows
 - [ ] text: `DrawText` and `TextOut` need a built-in font (they only measure and log now)
-- [ ] the menu and dialogs, drawn by the port from the EXE's resources
+- [ ] the menu and dialogs, drawn by the port from the EXE's resources (`DialogBoxParam` logs
+  and cancels for now)
 - [ ] CD audio from the player's ripped tracks; MCI fails now, so there is no music
 - [ ] gamepad; relative mouse for the mouse steering
 - [ ] Android (SDL2's project, the player picks the game files, as in micromandecomp)
@@ -62,7 +65,8 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 
 Next
 ----
-1. ui.c (0x00411c60-0x00416e70): the menu command handlers first (New Game is 0x00415ef0), so a
-   level runs in the port; then the status window and the dialogs.
+1. ui.c from 0x00413c00: the menu command handlers first (F2, New Game, is 0x004157e0, which
+   runs SEL_GAME_EXP), so a level runs in the port; then the status window and the dialogs.
+   On the title screen the game holds the mouse: Escape first, then F2 (as in the original).
 2. The WindowsMAKER run-time (0x0040a2b0-0x0040d620): dialogs from the EXE's templates.
 3. A built-in font for `DrawText`/`TextOut`; the menu bar; then Android.
