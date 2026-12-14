@@ -1,0 +1,46 @@
+# Builds every push and pull request. While the port is being written this compiles the
+# decompiled game C with each compiler the port will use and checks the generated files are
+# up to date; the program and the Android APK come with the Win32 layer (docs/PLAN.md).
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    # The Steam Runtime (sniper), so the port will run on the Steam Deck and desktop Linux
+    runs-on: ubuntu-latest
+    container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the game C
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j4
+      - name: symbols.txt and prototypes.h are up to date
+        run: |
+          python3 decomp/tools/symbols.py scan
+          python3 decomp/tools/symbols.py protos
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git diff --exit-code decomp/symbols.txt src/game/prototypes.h
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the game C with Visual Studio
+        run: |
+          cmake -S . -B build
+          cmake --build build --config Release -j 4
+
+  mingw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y mingw-w64
+      - name: Cross-compile the game C for Windows
+        run: |
+          cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
+          cmake --build build-win -j4
