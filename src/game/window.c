@@ -18,7 +18,7 @@
 /* 0x0042bc8c */ int mouse_centre_x;          /* screen coordinates */
 /* 0x0042bc90 */ int mouse_centre_y;
 /* 0x00435f80 */ int key_dir = -1;            /* direction of the key held down */
-/* 0x00435f84 */ int mouse_sensitivity;
+/* 0x00435f84 */ int mouse_sensitivity EXE_DATA(0x00435f84);
 /* 0x00435f90 */ char window_text_probe[] = "S";
 
 /* 0x0041c400: WM_PAINT */

@@ -362,6 +362,7 @@
 00434138 data cube_points_screen                   board.c
 00434198 data square_colours                       board.c
 004341b0 data cube_textured                        board.c
+004341b8 data cube_colour_sets                     board.c
 00434578 data roll_steps                           board.c
 00434580 data roll_frames_x                        board.c
 00434584 data roll_frames_y                        board.c

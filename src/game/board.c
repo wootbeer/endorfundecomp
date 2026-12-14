@@ -14,7 +14,6 @@
 
 /* --- data ---------------------------------------------------------------------------------- */
 
-/* 0x0042d020 */ extern Matrix view_matrix;          /* view3d.c: the view transform */
 /* 0x0042d104 */ int cube_step_timer;                 /* ms left to the next roll step */
 /* 0x0042d108 */ int board_offset_y;                  /* screen offset of the projected board */
 /* 0x0042d110 */ GBitmap cube_bitmap;                 /* 150 x 150 work bitmap */
@@ -71,29 +70,29 @@
 /* 0x00430db0 */ Texture *cube_textures[6];
 /* 0x00430dd0 */ RECT cube_screen_rect;
 /* 0x00430de0 */ RECT board_window_rect;
-/* 0x00434000 */ CubeFace cube_faces[6];
-/* 0x00434078 */ Vec3 cube_points[8];
-/* 0x004340d8 */ Vec3 cube_points_view[8];
-/* 0x00434138 */ POINT3_I cube_points_screen[8];
-/* 0x00434198 */ extern BYTE square_colours[];        /* the colour of each kind of square */
-/* 0x004341b0 */ int cube_textured;                   /* Options > Display > Textured Cube */
-/* 0x004341b8 */ CubeColourSet cube_colour_sets[];    /* (data, in another file's range) */
-/* 0x00434578 */ int roll_steps;                      /* steps a roll takes */
-/* 0x0043457c */ float roll_step_angle;               /* (pi/2) / roll_steps */
-/* 0x00434580 */ int roll_frames_x;
-/* 0x00434584 */ int roll_frames_y;
-/* 0x00434588 */ int roll_ms;                         /* time for the cube to roll a square */
-/* 0x0043458c */ int roll_step_ms;
-/* 0x00434590 */ int roll_measure_wanted;
-/* 0x00434594 */ int board_shown;
-/* 0x00434598 */ int board_full_redraw;
-/* 0x004345a0 */ RECT board_square_rect;
-/* 0x004345b0 */ int board_fit_to_window;
-/* 0x004345b4 */ int board_view_count;
-/* 0x004345b8 */ int board_view;
-/* 0x004345c0 */ int palette_timer;
-/* 0x004345c4 */ int palette_cycling_on;
-/* 0x004345c8 */ BoardFitPoint board_fit_points[12];
+/* 0x00434000 */ CubeFace cube_faces[6] EXE_DATA(0x00434000);
+/* 0x00434078 */ Vec3 cube_points[8] EXE_DATA(0x00434078);
+/* 0x004340d8 */ Vec3 cube_points_view[8] EXE_DATA(0x004340d8);
+/* 0x00434138 */ POINT3_I cube_points_screen[8] EXE_DATA(0x00434138);
+/* 0x00434198 */ BYTE square_colours[24] EXE_DATA(0x00434198);               /* the colour of each kind of square */
+/* 0x004341b0 */ int cube_textured EXE_DATA(0x004341b0);                   /* Options > Display > Textured Cube */
+/* 0x004341b8 */ CubeColourSet cube_colour_sets[24] EXE_DATA(0x004341b8);
+/* 0x00434578 */ int roll_steps EXE_DATA(0x00434578);                      /* steps a roll takes */
+/* 0x0043457c */ float roll_step_angle EXE_DATA(0x0043457c);               /* (pi/2) / roll_steps */
+/* 0x00434580 */ int roll_frames_x EXE_DATA(0x00434580);
+/* 0x00434584 */ int roll_frames_y EXE_DATA(0x00434584);
+/* 0x00434588 */ int roll_ms EXE_DATA(0x00434588);                         /* time for the cube to roll a square */
+/* 0x0043458c */ int roll_step_ms EXE_DATA(0x0043458c);
+/* 0x00434590 */ int roll_measure_wanted EXE_DATA(0x00434590);
+/* 0x00434594 */ int board_shown EXE_DATA(0x00434594);
+/* 0x00434598 */ int board_full_redraw EXE_DATA(0x00434598);
+/* 0x004345a0 */ RECT board_square_rect EXE_DATA(0x004345a0);
+/* 0x004345b0 */ int board_fit_to_window EXE_DATA(0x004345b0);
+/* 0x004345b4 */ int board_view_count EXE_DATA(0x004345b4);
+/* 0x004345b8 */ int board_view EXE_DATA(0x004345b8);
+/* 0x004345c0 */ int palette_timer EXE_DATA(0x004345c0);
+/* 0x004345c4 */ int palette_cycling_on EXE_DATA(0x004345c4);
+/* 0x004345c8 */ BoardFitPoint board_fit_points[12] EXE_DATA(0x004345c8);
 
 /* 0x00404b90: take an ILBM's palette (6 bits a component), keep it as the base, and make it
  * the display's (the second argument is not used). On a 16-colour display, entries 204 on get the 6 primary colours and, from
@@ -922,7 +921,7 @@ int cube_rolling(void)
 /* 0x00406900 */
 int cube_colour_set_top(int n)
 {
-    return cube_colour_sets[n].top;
+    return cube_colour_sets[n].face[2]; /* the top face */
 }
 
 /* 0x00406910 */

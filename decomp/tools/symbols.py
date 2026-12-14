@@ -6,6 +6,8 @@
     symbols.py rename   replace sub_XXXXXX / g_XXXXXX placeholders in src/game with the
                         names in decomp/symbols.txt
     symbols.py missing  list the game functions of decomp/functions.txt not yet in C
+    symbols.py protos   write src/game/prototypes.h: the functions and data each file
+                        defines (non-static)
 
 eftool.py reads symbols.txt too, so listings show the names.
 """
@@ -36,7 +38,7 @@ def scan():
         for i, line in enumerate(lines):
             for m in ADDR.finditer(line):
                 addr = int(m.group(1), 16)
-                rest = line[m.end():].strip()
+                rest = re.sub(r'\s*EXE_DATA\([^)]*\)', '', line[m.end():]).strip()
                 kind = None
                 if rest:
                     v = VAR.match(rest)
@@ -115,6 +117,59 @@ def missing():
     print('# %d of %d game functions in C' % (done, n), file=sys.stderr)
 
 
+DEF = re.compile(r'^(?!static\b)([A-Za-z_][\w \t\*]*?\b[A-Za-z_]\w*\s*\([^;{]*\))\s*$')
+GLOBAL = re.compile(r'^/\*\s*0x[0-9a-fA-F]{8}\s*\*/(?!\s*extern\b|\s*static\b)\s*(.*?)\s*(=.*|;.*)$')
+
+
+def protos():
+    out = ['/* prototypes.h: made by decomp/tools/symbols.py protos -- do not edit */',
+           '#ifndef PROTOTYPES_H', '#define PROTOTYPES_H', '']
+    for path in c_files():
+        lines = open(path, encoding='latin-1').read().split('\n')
+        decls = []
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            g = GLOBAL.match(re.sub(r'\s*EXE_DATA\([^)]*\)', '', line))
+            if g and '(' not in g.group(1):
+                decls.append('extern %s;' % g.group(1))
+            m = DEF.match(line)
+            if m and i + 1 < len(lines) and lines[i + 1].startswith('{'):
+                decls.append('%s;' % m.group(1))
+            elif line and not line.startswith((' ', '\t', '/', '#', '}', '{')) and \
+                    '(' in line and '{' not in line and not line.rstrip().endswith((';', ')')) and \
+                    not line.startswith('static') and i + 1 < len(lines):
+                # a definition whose parameters go on over more lines
+                j = i
+                text = line
+                while j + 1 < len(lines) and not lines[j].rstrip().endswith(')'):
+                    j += 1
+                    text += ' ' + lines[j].strip()
+                if j + 1 < len(lines) and lines[j + 1].startswith('{'):
+                    decls.append('%s;' % re.sub(r'\s+', ' ', text))
+                    i = j
+            i += 1
+        if decls:
+            out.append('/* %s */' % os.path.basename(path))
+            out.extend(decls)
+            out.append('')
+    # functions and data of files not decompiled yet, by address
+    used = set()
+    for path in c_files():
+        used |= set(re.findall(r'\b((?:sub|g)_[0-9a-f]{6})\b', open(path, encoding='latin-1').read()))
+    if used:
+        out.append('/* not decompiled yet: unprototyped until they are */')
+        for name in sorted(used):
+            if name.startswith('sub_'):
+                out.append('int %s();' % name)
+            else:
+                out.append('extern int %s;' % name)
+        out.append('')
+    out.append('#endif')
+    open(os.path.join(GAME, 'prototypes.h'), 'w').write('\n'.join(out) + '\n')
+    print('prototypes.h written')
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'scan'
     if cmd == 'scan':
@@ -125,6 +180,8 @@ def main():
         rename()
     elif cmd == 'missing':
         missing()
+    elif cmd == 'protos':
+        protos()
     else:
         print(__doc__)
 

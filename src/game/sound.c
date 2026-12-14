@@ -7,12 +7,6 @@
  */
 #include "endorfun.h"
 
-typedef struct SoundEffect {
-    const char *name;      /* +0 */
-    int preload;           /* +4: load into memory with sound_load_effects */
-    void *data;            /* +8: the whole WAV file, or NULL */
-} SoundEffect;
-
 /* 0x0042cd90 */ char loops_dir[32];
 /* 0x0042cdb0 */ char mci_error[80];
 /* 0x0042ce08 */ DWORD effect_time;           /* when effect 1 last played */

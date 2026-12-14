@@ -13,7 +13,7 @@
 /* 0x0042bca8 */ HPALETTE gdrv_palette;
 /* 0x0042bcac */ HWND gdrv_hwnd;
 /* 0x00435aa8 */ GdrvLogPalette gdrv_current_palette = { 0x300, 256 };
-/* 0x00435eac */ int gdrv_use_wing;
+/* 0x00435eac */ int gdrv_use_wing EXE_DATA(0x00435eac);
 
 /* 0x0041b910 */
 int gdrv_init(HINSTANCE hinst, HWND hwnd)
