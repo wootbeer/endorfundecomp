@@ -12,8 +12,8 @@ the status.
 - [x] Object file boundaries from the incremental linker's padding (the table in `docs/DECOMP.md`)
 - [x] `decomp/symbols.txt` generated from the C (`symbols.py scan`), names shown in the listings
 
-2. Readable C (in progress: 221 of 590 game functions)
-------------------------------------------------------
+2. Readable C (in progress: 256 of 590 game functions)
+--------------------------------------------------------
 - [x] polygon.c, palutil.c, dib.c, board.c, view3d.c, math3d.c, textsize.c, matrix.c, ilbm.c
 - [x] strings.c, sound.c, files.c, memory.c, gdrv.c, window.c
 - [ ] game.c, 0x00418300-0x0041ae10 (110): rules, timing, scores, the cube's moves. Started:

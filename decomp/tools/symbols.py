@@ -21,6 +21,7 @@ SYMBOLS = os.path.join(ROOT, 'decomp', 'symbols.txt')
 FUNCTIONS = os.path.join(ROOT, 'decomp', 'functions.txt')
 
 ADDR = re.compile(r'/\*\s*0x([0-9a-fA-F]{8})\b[^*]*\*/')
+ADDR_OPEN = re.compile(r'^\s*/\*\s*0x([0-9a-fA-F]{8})\b(?!.*\*/)')
 FUNC = re.compile(r'^[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\(')
 VAR = re.compile(r'^\s*(?:extern\s+|static\s+|const\s+)*[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])*\s*(?:=|;)')
 
@@ -36,6 +37,21 @@ def scan():
     for path in c_files():
         lines = open(path, encoding='latin-1').read().split('\n')
         for i, line in enumerate(lines):
+            o = ADDR_OPEN.match(line)
+            if o:
+                # a comment over several lines: the function follows its end
+                j = i
+                while j < len(lines) and '*/' not in lines[j]:
+                    j += 1
+                for nxt in lines[j + 1:j + 6]:
+                    s = nxt.strip()
+                    if not s or s.startswith('/*') or s.startswith('*'):
+                        continue
+                    f = FUNC.match(s)
+                    if f:
+                        syms[int(o.group(1), 16)] = (f.group(1), 'func', os.path.basename(path))
+                    break
+                continue
             for m in ADDR.finditer(line):
                 addr = int(m.group(1), 16)
                 rest = re.sub(r'\s*EXE_DATA\([^)]*\)', '', line[m.end():]).strip()
