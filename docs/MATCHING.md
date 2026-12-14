@@ -32,7 +32,8 @@ What is known
   `/Oy`), register variables everywhere, x87 floats; a few functions keep an `ebp` frame and
   `rep movs`/`stos` from inline `memcpy`/`memset`/`strcpy`/`strlen` (`/Oi`).
 - Functions are aligned to 16 bytes with `lea`/`mov` filler, as `cl` 9 does with `/O2`.
-- Structures are packed to 4 bytes except the file records (`#pragma pack(1)` in the C).
+- The game state (0x79b bytes, ints at offsets of 2 mod 4) shows that structures were packed
+  to 1 byte, by `/Zp1` or a `#pragma pack`; the C packs the file records and the game state.
 - The flags still have to be found: start with `cl /c /O2 /Gz-`, then `/Ox /Oy /Ob1 /G4`,
   `/G5`, and compare.
 

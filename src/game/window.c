@@ -41,7 +41,7 @@ int window_paint(HWND hwnd)
     board_window_resized(&cr, pt.y - wr.top);
     if (!g_435f8c) {
         board_show();
-        if (sub_419e70())
+        if (game_get_lost())
             window_show_status();
         sub_415390();
     } else {
@@ -90,7 +90,7 @@ void window_draw_text(const char *text)
 /* 0x0041c630 */
 void window_show_status(void)
 {
-    window_draw_text(sub_41aa70());
+    window_draw_text(level_message());
 }
 
 /* 0x0041c640: WM_CREATE: size the window for a 496 x 376 board plus the status line and
@@ -105,8 +105,8 @@ int window_create(HWND hwnd)
     GetWindowRect(hwnd, &wr);
     GetClientRect(hwnd, &cr);
     text_size(hwnd, window_text_probe, NULL, &h);
-    sub_41a0b0(h * 5 / 2);
-    status_h = sub_41a0c0();
+    game_set_ui_c(h * 5 / 2);
+    status_h = game_get_ui_c();
     ht = status_h - cr.bottom - wr.top + cr.top + wr.bottom + 396 - 20;
     w = cr.left - cr.right + wr.right - wr.left + 496;
     MoveWindow(hwnd, (desk.right - desk.left - w) / 2, (desk.bottom - desk.top - ht) / 2, w, ht,
@@ -132,8 +132,8 @@ void window_check_menu(void)
     CheckMenuItem(menu, 4009, sound_get_mode() == 1 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 4008, sound_get_mode() == 2 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 4007, sound_get_mode() == 0 ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 4012, sub_41aa30() ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 4013, sub_41aa50() ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 4012, game_get_show_status() ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 4013, game_get_save_alert() ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 4014, sub_416480() ? MF_CHECKED : MF_UNCHECKED);
 }
 
@@ -146,8 +146,8 @@ int window_key_down(HWND hwnd, UINT msg, WPARAM key, LPARAM lparam)
         dir = -1;
     else
         dir = keymap_direction(key);
-    if (dir >= 0 && (sub_419e00() || sub_419e20())) {
-        if (!playing && sub_419e20())
+    if (dir >= 0 && (game_playing() || game_paused())) {
+        if (!playing && game_paused())
             window_start_playing();
         last_key = key;
         key_dir = dir;
@@ -211,7 +211,7 @@ void window_start_playing(void)
 
     GetCursorPos(&saved_cursor);
     old = SetCursor(LoadCursor(NULL, IDC_WAIT));
-    sub_419940(0);
+    game_resume(0);
     SetCursor(old);
     while (ShowCursor(FALSE) >= 0)
         ;
@@ -252,7 +252,7 @@ void window_stop_playing(void)
         while (ShowCursor(TRUE) < 0)
             ;
         playing = 0;
-        sub_4198a0(0);
+        game_pause(0);
         sub_4152d0();
     }
 }
@@ -265,7 +265,7 @@ LRESULT window_mouse_move(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 
     pt.x = LOWORD(lparam);
     pt.y = HIWORD(lparam);
-    if (playing && sub_419e00()) {
+    if (playing && game_playing()) {
         ClientToScreen(hwnd, &pt);
         dx = pt.x - mouse_centre_x;
         dy = pt.y - mouse_centre_y;

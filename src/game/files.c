@@ -165,19 +165,19 @@ int files_load_level_set(const char *name)
      * the levels whatever it is. */
     if (err == 1 && strncmp(ck.id, "LVDS", 4) != 0)
         goto bad;
-    if ((unsigned)(sub_41a650() * 140) < ck.size)
+    if ((unsigned)(level_size() * 140) < ck.size)
         goto bad;
     size = ck.size;
-    if ((unsigned)_lread(f, sub_41a660(size), size) != size)
+    if ((unsigned)_lread(f, levels_buffer(size), size) != size)
         goto bad;
     err = 0;
-    sub_41a670(hdr.levels);
+    set_level_count(hdr.levels);
     level_set_set_path(name);
     if (_lread(f, &ck, 6) == 6 && strncmp(ck.id, "LVBN", 4) == 0 &&
-        (unsigned)(sub_41a650() * 140) >= ck.size) {
+        (unsigned)(level_size() * 140) >= ck.size) {
         size = ck.size;
-        if ((unsigned)_lread(f, sub_41a680(size), size) == size)
-            sub_41a690(hdr.bonus_levels);
+        if ((unsigned)_lread(f, bonus_levels_buffer(size), size) == size)
+            set_bonus_level_count(hdr.bonus_levels);
     }
     goto done;
 bad:
@@ -186,15 +186,15 @@ done:
     _lclose(f);
     if (!err && hdr.version < 8) {
         if (hdr.version == 5) {
-            sub_41aad0();
+            levels_from_v5();
             hdr.version = 6;
         }
         if (hdr.version == 6) {
-            sub_41abc0();
+            levels_from_v6();
             hdr.version = 7;
         }
         if (hdr.version == 7)
-            sub_41ad50();
+            levels_from_v7();
     }
     return err;
 }
@@ -378,12 +378,12 @@ static void write_int(const char *key, int v)
 int files_save_options(void)
 {
     files_ini_path(path_buffer);
-    write_int("Show Game Status", sub_41aa30());
-    write_int("Save Game Alert", sub_41aa50());
+    write_int("Show Game Status", game_get_show_status());
+    write_int("Save Game Alert", game_get_save_alert());
     write_int("Sound Status", sound_get_mode());
     write_int("Color Animation", palette_cycling_enabled());
     write_int("Textured Cube", cube_get_textured());
-    write_int("Record Winning Times", sub_41a7f0());
+    write_int("Record Winning Times", scores_get_record());
     write_int("Mouse Sensitivity", window_get_mouse_sensitivity());
     write_int("Play Mode Showing", sub_415730());
     write_int("Quick Play Buttons", sub_416480());
@@ -414,10 +414,10 @@ int files_load_options(void)
 
     files_ini_path(ini);
     if ((int)GetPrivateProfileInt("Endorfun Options", "Record Winning Times", 1, ini) !=
-        sub_41a7f0())
-        sub_41a800();
-    sub_41aa40(GetPrivateProfileInt("Endorfun Options", "Show Game Status", 1, ini));
-    sub_41aa60(GetPrivateProfileInt("Endorfun Options", "Save Game Alert", 1, ini));
+        scores_get_record())
+        scores_toggle_record();
+    game_set_show_status(GetPrivateProfileInt("Endorfun Options", "Show Game Status", 1, ini));
+    game_set_save_alert(GetPrivateProfileInt("Endorfun Options", "Save Game Alert", 1, ini));
     sound_set_mode(GetPrivateProfileInt("Endorfun Options", "Sound Status", 0, ini));
     palette_cycling_enable(GetPrivateProfileInt("Endorfun Options", "Color Animation", 1, ini));
     cube_set_textured(GetPrivateProfileInt("Endorfun Options", "Textured Cube", 1, ini));
@@ -479,8 +479,8 @@ int files_save_game(void)
     strncpy(hdr.id, "ESVG", 4);
     hdr.version = 9;
     strncpy(ck.id, "EGST", 4);
-    ck.size = (WORD)sub_41a630();
-    data = sub_41a640();
+    ck.size = (WORD)game_state_size();
+    data = game_state();
     if (_lwrite(f, (LPCSTR)&hdr, 6) == 6 && _lwrite(f, (LPCSTR)&ck, 6) == 6 &&
         _lwrite(f, (LPCSTR)data, ck.size) == ck.size) {
         _lclose(f);
@@ -510,7 +510,7 @@ int files_load_game(void)
     err = 1;
     if (_lread(f, &hdr, 6) == 6 && hdr.version == 9 && _lread(f, &ck, 6) == 6 &&
         strncmp(hdr.id, "ESVG", 4) == 0 && strncmp(ck.id, "EGST", 4) == 0 &&
-        _lread(f, sub_41a640(), ck.size) == (UINT)ck.size)
+        _lread(f, game_state(), ck.size) == (UINT)ck.size)
         err = 0;
     if (err)
         sub_416330();
@@ -573,7 +573,7 @@ int files_ask_save_name(void)
 int files_save_as(void)
 {
     save_as = 1;
-    sub_419a10();
+    game_save();
     save_as = 0;
     return 1;
 }
@@ -615,7 +615,7 @@ void games_init(void)
     current_game = NULL;
     if (best) {
         if (found)
-            sub_419c00();
+            game_set_started();
         games_select(best->title);
     }
     SendMessage(lb, LB_RESETCONTENT, 0, 0);
@@ -790,7 +790,7 @@ int scores_save(void)
     ElvChunk ck;
     UINT size;
 
-    if (sub_41aa10() || current_game == NULL || install_dir[0] == 0)
+    if (scores_get_saved() || current_game == NULL || install_dir[0] == 0)
         return 0;
     scores_path(path_buffer);
     f = _lcreat(path_buffer, 0);
@@ -799,12 +799,12 @@ int scores_save(void)
     strncpy(hdr.id, "EHSC", 4);
     hdr.version = 1;
     strncpy(ck.id, "HISC", 4);
-    ck.size = (WORD)sub_41a9f0();
+    ck.size = (WORD)scores_size();
     if (_lwrite(f, (LPCSTR)&hdr, 6) == 6 && _lwrite(f, (LPCSTR)&ck, 6) == 6) {
         size = ck.size;
-        if (_lwrite(f, (LPCSTR)sub_41aa00(size), size) == size) {
+        if (_lwrite(f, (LPCSTR)scores_buffer(size), size) == size) {
             _lclose(f);
-            sub_41aa20();
+            scores_set_saved();
             return 0;
         }
     }
@@ -823,29 +823,29 @@ int scores_load(void)
     UINT size;
 
     if (current_game == NULL || install_dir[0] == 0) {
-        sub_41a860();
-        sub_41aa20();
+        scores_clear();
+        scores_set_saved();
         return 1;
     }
     scores_path(path_buffer);
     f = _lopen(path_buffer, OF_READ);
     if (f < 0) {
-        sub_41a860();
-        sub_41aa20();
+        scores_clear();
+        scores_set_saved();
         return 1;
     }
     if (_lread(f, &hdr, 6) == 6 && strncmp(hdr.id, "EHSC", 4) == 0 && hdr.version == 1 &&
         _lread(f, &ck, 6) == 6 && strncmp(ck.id, "HISC", 4) == 0) {
         size = ck.size;
-        if (_lread(f, sub_41aa00(size), size) == size)
+        if (_lread(f, scores_buffer(size), size) == size)
             err = 0;
     }
     if (err) {
-        sub_41a860();
-        sub_41aa20();
+        scores_clear();
+        scores_set_saved();
     }
     _lclose(f);
-    sub_41aa20();
+    scores_set_saved();
     return err;
 }
 

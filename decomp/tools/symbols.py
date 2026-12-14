@@ -20,7 +20,7 @@ GAME = os.path.join(ROOT, 'src', 'game')
 SYMBOLS = os.path.join(ROOT, 'decomp', 'symbols.txt')
 FUNCTIONS = os.path.join(ROOT, 'decomp', 'functions.txt')
 
-ADDR = re.compile(r'/\*\s*0x([0-9a-fA-F]{8})\b[^*]*\*/')
+ADDR = re.compile(r'/\*\s*0x([0-9a-fA-F]{8})\b.*?\*/')
 ADDR_OPEN = re.compile(r'^\s*/\*\s*0x([0-9a-fA-F]{8})\b(?!.*\*/)')
 FUNC = re.compile(r'^[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\(')
 VAR = re.compile(r'^\s*(?:extern\s+|static\s+|const\s+)*[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])*\s*(?:=|;)')
@@ -62,6 +62,10 @@ def scan():
                         syms[addr] = (v.group(1), 'data', os.path.basename(path))
                     continue
                 if line.strip() != m.group(0) and not line.strip().startswith('/*'):
+                    # a one-line function with its address after it
+                    f = FUNC.match(line[:m.start()].strip())
+                    if f and '{' in line:
+                        syms[addr] = (f.group(1), 'func', os.path.basename(path))
                     continue
                 # a function: the next line that is not a comment
                 for nxt in lines[i + 1:i + 6]:
@@ -134,6 +138,7 @@ def missing():
 
 
 DEF = re.compile(r'^(?!static\b)([A-Za-z_][\w \t\*]*?\b[A-Za-z_]\w*\s*\([^;{]*\))\s*$')
+ONELINE = re.compile(r'^(?!static\b)([A-Za-z_][\w \t\*]*?\b[A-Za-z_]\w*\s*\([^;{]*\))\s*\{.*\}\s*(/\*.*\*/)?\s*$')
 GLOBAL = re.compile(r'^/\*\s*0x[0-9a-fA-F]{8}\s*\*/(?!\s*extern\b|\s*static\b)\s*(.*?)\s*(=.*|;.*)$')
 
 
@@ -149,8 +154,13 @@ def protos():
             g = GLOBAL.match(re.sub(r'\s*EXE_DATA\([^)]*\)', '', line))
             if g and '(' not in g.group(1):
                 decls.append('extern %s;' % g.group(1))
+            o = ONELINE.match(line)
+            if o:
+                decls.append('%s;' % o.group(1))
             m = DEF.match(line)
-            if m and i + 1 < len(lines) and lines[i + 1].startswith('{'):
+            if o:
+                pass
+            elif m and i + 1 < len(lines) and lines[i + 1].startswith('{'):
                 decls.append('%s;' % m.group(1))
             elif line and not line.startswith((' ', '\t', '/', '#', '}', '{')) and \
                     '(' in line and '{' not in line and not line.rstrip().endswith((';', ')')) and \

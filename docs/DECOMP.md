@@ -52,7 +52,7 @@ of `0xCC` padding the incremental linker leaves between them), in address order:
 | 0x0040e370 | sound.c | 17 | music loops, effects, CD |
 | 0x0040ef40 | files.c | 55 | level sets, options, saves, scores, messages |
 | 0x00411c60 | (ui) | 77 | child windows, dialogs: not yet |
-| 0x00418300 | (game) | 110 | the game's rules and timing: not yet |
+| 0x00418300 | game.c | 110 | the rules, levels, timing, high scores |
 | 0x0041b850 | memory.c | 3 | allocator (Cinematronics) |
 | 0x0041b910 | gdrv.c | 22 | 8-bit bitmaps, palette (Cinematronics) |
 | 0x0041c270 | (stubs) | 20 | empty WindowsMAKER hooks: not yet |

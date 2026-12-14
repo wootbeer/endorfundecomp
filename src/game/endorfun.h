@@ -177,6 +177,136 @@ typedef struct SoundEffect {
 extern HINSTANCE main_hinstance;     /* 0x00435f98 */
 extern HWND main_hwnd;               /* 0x00435f9c */
 
+/* The game (game.c). The level records and the game state are read and written whole (the .ELV
+ * level sets and the saved games), so they are packed as in the files. */
+#pragma pack(push, 1)
+typedef struct Square {            /* 0xa: one of the board's 11 x 11 squares */
+    char kind;                     /* +0 SQ_ */
+    char colour;                   /* +1 0..5, the cube's face colour it wants */
+    short points;                  /* +2 */
+    int time;                      /* +4 ms left, for the squares that go away */
+    short count;                   /* +8 SQ_MULTI: the multiplier */
+} Square;
+
+enum {
+    SQ_EMPTY = 0,
+    SQ_CUBE = 1,                   /* under the cube */
+    SQ_PLAIN = 2,                  /* points when the cube lands on it with that colour on top */
+    SQ_MULTI = 3,                  /* points times count, for a while */
+    SQ_BOMB = 4,                   /* takes every square of its colour */
+    SQ_TIME = 5,                   /* adds seconds, slows the speeding up */
+    SQ_TARGET = 6,                 /* bonus levels: the square to reach */
+    SQ_WALL = 7
+};
+
+typedef struct LevelStage {        /* 8: a bonus level's target */
+    short points;                  /* +0 */
+    short pos;                     /* +2 where it goes; -1 anywhere */
+    char sound;                    /* +4 the variant of the effect when it is reached */
+    char distance;                 /* +5 how far the next one is from it; -1 anywhere */
+    short time;                    /* +6 tenths of a second before it moves */
+} LevelStage;
+
+typedef struct LevelSpecial {      /* 0xc: when special squares come */
+    short on;                      /* +0 */
+    short delay;                   /* +2 the first one after delay seconds ... */
+    short min, max;                /* +4 ... plus min..max tenths, and again every min..max */
+    short life_min, life_max;      /* +8 how long one stays, tenths */
+} LevelSpecial;
+
+typedef struct Level {             /* 0x1cf: an .ELV file's LVDS (and LVBN) record */
+    char solid;                    /* +0x00 squares drawn without gaps */
+    char continued;                /* +0x01 goes on from the level before when its time is up */
+    short time;                    /* +0x02 seconds */
+    short roll_ms;                 /* +0x04 */
+    short start;                   /* +0x06 the cube's square; -1 anywhere */
+    short new_min, new_max;        /* +0x08 a new square every min..max tenths */
+    short points;                  /* +0x0c a square's points */
+    short keep_percent;            /* +0x0e of the squares left from the level before */
+    short ramp_delay;              /* +0x10 seconds before the squares come faster */
+    short ramp_time;               /* +0x12 seconds to get to ... */
+    short ramp_fastest;            /* +0x14 ... a new square every ramp_fastest tenths */
+    LevelSpecial multi;            /* +0x16 SQ_MULTI */
+    LevelSpecial bomb;             /* +0x22 SQ_BOMB */
+    LevelSpecial timesq;           /* +0x2e SQ_TIME */
+    short bonus_on;                /* +0x3a */
+    short bonus_needed;            /* +0x3c */
+    short bonus_level;             /* +0x3e */
+    short view;                    /* +0x40 */
+    char background[13];           /* +0x42 */
+    char palette[13];              /* +0x4f */
+    char texture[13];              /* +0x5c */
+    char loop[13];                 /* +0x69 music */
+    short cd_track;                /* +0x76 */
+    char message[40];              /* +0x78 */
+    BYTE walls[61];                /* +0xa0 four bits a square */
+    short stage_count;             /* +0xdd */
+    LevelStage stages[30];         /* +0xdf */
+} Level;
+
+typedef struct GameState {         /* 0x79b at 0x0042bce0: what a saved game holds */
+    short state;                   /* +0x000 GS_ */
+    char title[30];                /* +0x002 the level set's */
+    short frame_a, frame_b;        /* +0x020 the cube's (cube_get_frames) */
+    short lost;                    /* +0x024 */
+    short in_bonus;                /* +0x026 */
+    short music_mode;              /* +0x028 0 CD, 1 loops */
+    short level;                   /* +0x02a */
+    short levels_played;           /* +0x02c */
+    short level_count;             /* +0x02e not counting the continued ones */
+    int score;                     /* +0x030 */
+    int level_points;              /* +0x034 */
+    short seconds;                 /* +0x038 played */
+    short time_left;               /* +0x03a */
+    short level_time;              /* +0x03c */
+    short bonus_countdown;         /* +0x03e */
+    int second_timer;              /* +0x040 ms */
+    int new_square_timer;          /* +0x044 ms */
+    int unused48;                  /* +0x048 */
+    short square_points;           /* +0x04c */
+    short ramp_on;                 /* +0x04e */
+    short ramp_time;               /* +0x050 */
+    short ramp_fastest;            /* +0x052 */
+    int ramp_delay;                /* +0x054 ms */
+    int ramp_ms;                   /* +0x058 */
+    short timed[120];              /* +0x05c the squares that go away; -1 free */
+    short timed_count;             /* +0x14c */
+    int special_timer[3];          /* +0x14e SQ_MULTI (in bonus levels the target), SQ_BOMB, SQ_TIME */
+    int paused_at;                 /* +0x15a ms into the tick */
+    int cd_pos;                    /* +0x15e */
+    short stages_left;             /* +0x162 */
+    short cube_pos;                /* +0x164 */
+    short target_pos;              /* +0x166 */
+    short ui[3];                   /* +0x168 kept for the windows (game_get_ui_a..c) */
+    Square squares[121];           /* +0x16e */
+    short unused628;               /* +0x628 */
+    short cube_top;                /* +0x62a */
+    short cube_set;                /* +0x62c */
+    short saved_valid;             /* +0x62e */
+    char saved_kinds[121];         /* +0x630 the board before a bonus level */
+    short stage_count;             /* +0x6a9 */
+    LevelStage stages[30];         /* +0x6ab */
+} GameState;
+
+typedef struct HighScore {         /* 0x1a */
+    char name[20];                 /* +0x00 */
+    int value;                     /* +0x14 points, or seconds */
+    short levels;                  /* +0x18 */
+} HighScore;
+
+typedef struct HighScores {        /* 0x106: an .EHS file's HISC chunk */
+    short count;
+    HighScore entry[10];
+} HighScores;
+
+typedef struct CubeRoll {          /* 0xa: the cube's colours after a roll */
+    short top;
+    short next[4];                 /* the set after rolling left, right, up, down */
+} CubeRoll;
+#pragma pack(pop)
+
+enum { GS_IDLE = 0, GS_STARTING = 1, GS_PLAYING = 2, GS_PAUSED = 3, GS_INACTIVE = 4 };
+
 #include "prototypes.h"
 
 #endif

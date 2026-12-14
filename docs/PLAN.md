@@ -12,13 +12,12 @@ the status.
 - [x] Object file boundaries from the incremental linker's padding (the table in `docs/DECOMP.md`)
 - [x] `decomp/symbols.txt` generated from the C (`symbols.py scan`), names shown in the listings
 
-2. Readable C (in progress: 256 of 590 game functions)
---------------------------------------------------------
+2. Readable C (in progress: 379 of 590 game functions)
+------------------------------------------------------
 - [x] polygon.c, palutil.c, dib.c, board.c, view3d.c, math3d.c, textsize.c, matrix.c, ilbm.c
 - [x] strings.c, sound.c, files.c, memory.c, gdrv.c, window.c
-- [ ] game.c, 0x00418300-0x0041ae10 (110): rules, timing, scores, the cube's moves. Started:
-  `game_init`, `game_move`, `rand_range`, `random_empty_square` understood (see the comments in
-  the listing notes in docs/NOTES.md), not written yet
+- [x] game.c, 0x00418300-0x0041ae07 (110): rules, levels, bonus levels, timing, high scores,
+  the conversion of old .ELV versions
 - [ ] main.c, 0x0041cfd0-0x0041e483 (24): WinMain, the frame window, the menu commands
 - [ ] ui.c, 0x00411c60-0x00416e70 (77): child windows, dialogs (options, level-set editor,
   high scores)
@@ -56,7 +55,7 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 
 Next
 ----
-1. game.c (the rules), then main.c: with these the game's flow is all in C.
+1. main.c (WinMain, the frame window, the menu commands): with it the game's flow is all in C.
 2. `src/sys`: enough of the Win32 layer to draw the board offscreen from the player's files and
    check `board.c`, `ilbm.c` and `polygon.c` against screenshots of the original under Wine.
 3. ui.c and the WindowsMAKER run-time, or the port's own menu and dialogs in their place.

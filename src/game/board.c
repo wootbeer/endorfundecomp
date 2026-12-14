@@ -264,8 +264,8 @@ static void draw_square_kind(int i, int kind, BoardSquare *sq, POINT3_I *pts, in
 {
     int colour, t;
 
-    colour = square_colours[sub_419f40(i)];
-    t = sub_419f50(kind, i);
+    colour = square_colours[game_square_colour(i)];
+    t = game_square_frame(kind, i);
     switch (kind) {
     case 0:
     case 1:
@@ -290,7 +290,7 @@ static void draw_square_kind(int i, int kind, BoardSquare *sq, POINT3_I *pts, in
         poly_texture(pts, block_textures[t]);
         break;
     case 6:
-        poly_texture(pts, special_textures[sub_419f40(i)]);
+        poly_texture(pts, special_textures[game_square_colour(i)]);
         break;
     }
 }
@@ -305,10 +305,10 @@ void board_draw(void)
     int solid, i, kind, k;
     BoardSquare *sq;
 
-    solid = sub_41aaa0();
+    solid = level_solid();
     if (board_full_redraw) {
         for (i = 0, sq = board_squares; i < 121; i++, sq++) {
-            kind = sub_41a010(i);
+            kind = game_square_kind(i);
             if (kind == 7)
                 continue;
             if (!solid) {
@@ -325,7 +325,7 @@ void board_draw(void)
         board_restore_cube_area();
     }
     if (board_square_dirty) {
-        kind = sub_41a010(board_redraw_square);
+        kind = game_square_kind(board_redraw_square);
         sq = &board_squares[board_redraw_square];
         board_square_rect.right = 0;
         board_square_rect.left = screen_w;
@@ -413,7 +413,7 @@ void board_build(int n, float size)
     BoardSquare *sq = board_squares;
 
     start = (float)(n / 2) * size;
-    if (sub_41aaa0()) {        /* solid squares: a 1-unit gap, no inset */
+    if (level_solid()) {        /* solid squares: a 1-unit gap, no inset */
         gap = 1;
         inset = 0;
     } else {
@@ -613,7 +613,7 @@ int board_tick(int ms)
     }
     cube_moved = 0;
     if (landed != -1)
-        sub_4186f0(landed, cube_colours);
+        cube_landed(landed, cube_colours);
     board_palette_tick(ms);
     return 1;
 }
@@ -944,13 +944,13 @@ void board_load_level_art(void)
     int tex_changed, bg_changed, pal_changed, loaded = 0;
 
     tex_changed = strcmp(board_texture_name, level_set_get_texture()) != 0;
-    bg_changed = strcmp(board_bg_name, sub_41a6c0()) != 0;
-    pal_changed = strcmp(board_palette_name, sub_41a6d0()) != 0;
+    bg_changed = strcmp(board_bg_name, level_background()) != 0;
+    pal_changed = strcmp(board_palette_name, level_palette()) != 0;
     if (tex_changed || bg_changed || pal_changed) {
         sub_415330();
         window_clear();
-        if (sub_419e40()) {
-            if (sub_419de0() || sub_419e60())
+        if (game_running()) {
+            if (game_levels_played() || game_in_bonus())
                 window_draw_text(load_string(82, 0));     /* "Transcending..." */
             else
                 window_draw_text(load_string(83, 0));     /* "Ascending..." */
@@ -967,7 +967,7 @@ void board_load_level_art(void)
         }
     }
     if (bg_changed) {
-        strcpy(board_bg_name, sub_41a6c0());
+        strcpy(board_bg_name, level_background());
         gdrv_copy_bitmap(&background_bitmap, background_bitmap.width, background_bitmap.height,
                          0, 0, &texture_bitmap, 0, 0);
         if (ilbm_load_body(&background_bitmap, path_join("\\art", board_bg_name)) != 0)
@@ -981,7 +981,7 @@ void board_load_level_art(void)
                          &background_bitmap, 0, 0);
     }
     if (pal_changed) {
-        strcpy(board_palette_name, sub_41a6d0());
+        strcpy(board_palette_name, level_palette());
         ilbm_load_palette(&background_bitmap, path_join("\\art", board_palette_name));
     }
 }

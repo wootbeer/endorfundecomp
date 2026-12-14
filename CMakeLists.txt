@@ -28,6 +28,7 @@ set(GAME_SOURCES
 	src/game/strings.c
 	src/game/sound.c
 	src/game/files.c
+	src/game/game.c
 	src/game/memory.c
 	src/game/gdrv.c
 	src/game/window.c)

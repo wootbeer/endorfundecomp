@@ -46,7 +46,17 @@ The game
   bonus levels; the current level is at 0x0042bcd0.
 - High scores: 0x106 bytes, a count then ten 26-byte entries (name, score), one file per level
   set.
-- Timing: a Windows timer; the game runs while the window has the focus (`window_focus`), and
+- The squares (`SQ_` in endorfun.h): empty, the cube's, plain (points when the cube lands on
+  it with the same colour on top), multiplier (points x 2..9, for a while), bomb (takes every
+  square of its colour), time (10 to 50 seconds more, and slows the speeding up), the bonus
+  level's target, wall. New squares come every `new_min..new_max` tenths of a second, going down
+  to `ramp_fastest` over `ramp_time` seconds after `ramp_delay`.
+- Level sets have three kinds (the LVTL chunk's flag a, `level_set_get_flag_a`): 0 timed (the
+  score is the time taken, a lost game counts as 7200 seconds), 1 scored (points), 2 endless
+  (the levels go round).
+- A level can be "continued": when its time is up the next one takes over on the same board.
+- Timing: `game_tick` runs as often as it can and measures the time with `timeGetTime`. The
+  game runs while the window has the focus (`window_focus`), and
   Space / P pause it.
 
 Bugs of the original
@@ -63,4 +73,9 @@ Kept in the C, marked `BUG:`:
 - `sound_effect`: allows one variant past a kind's effects
 - `wav_load`: leaves the file open on an error
 - `view_look_at`: a NULL eye would be read (never called so)
-- `random_empty_square` (game, to be written): skips square 0 when it wraps around
+- `random_empty_square` and `next_level`: skip square 0 when they wrap around (`next_level` can
+  hang on it)
+- `target_choose_next`: the target can't jump to the left edge
+- `square_land`: a bomb takes the squares of its colour off the board but not off the list of
+  squares that go away
+- `levels_from_v5`: each converted level runs over the start of the next one
