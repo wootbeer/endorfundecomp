@@ -14,7 +14,7 @@
 
 /* --- data ---------------------------------------------------------------------------------- */
 
-/* 0x0042d020 */ extern Matrix board_matrix;          /* math3d.c: the view transform */
+/* 0x0042d020 */ extern Matrix view_matrix;          /* view3d.c: the view transform */
 /* 0x0042d104 */ int cube_step_timer;                 /* ms left to the next roll step */
 /* 0x0042d108 */ int board_offset_y;                  /* screen offset of the projected board */
 /* 0x0042d110 */ GBitmap cube_bitmap;                 /* 150 x 150 work bitmap */
@@ -96,9 +96,9 @@
 /* 0x004345c8 */ BoardFitPoint board_fit_points[12];
 
 /* 0x00404b90: take an ILBM's palette (6 bits a component), keep it as the base, and make it
- * the display's. On a 16-colour display, entries 204 on get the 6 primary colours and, from
+ * the display's (the second argument is not used). On a 16-colour display, entries 204 on get the 6 primary colours and, from
  * 210, 6 entries for each of them (the colour, its light and grey shades). */
-int board_set_palette(const BYTE *rgb)
+int board_set_palette(const BYTE *rgb, int unused)
 {
     RGBQUAD q[256];
     int i, k;
@@ -229,9 +229,9 @@ void board_setup_view(void)
     board_eye.x = 0;
     board_eye.y = -0.01f;
     board_eye.z = v->distance;
-    m3_look_at(&board_eye, &board_target, 1, 0, (float)(v->fov * 3.14159265359 * (1.0 / 180.0)),
+    view_look_at(&board_eye, &board_target, 1, 0, (float)(v->fov * 3.14159265359 * (1.0 / 180.0)),
                screen_w, screen_h);
-    m3_rotate_view(v->rot_x, v->rot_y, v->rot_z);
+    view_rotate(v->rot_x, v->rot_y, v->rot_z);
 }
 
 /* 0x00405020: the three points' triple product is negative: the face is turned away */
@@ -252,7 +252,7 @@ static void project_quad(const Vec3 *src, POINT3_I *pts)
     int k;
 
     for (k = 0; k < 4; k++) {
-        m3_transform(&board_matrix, &src[k], &v);
+        m3_transform(&view_matrix, &src[k], &v);
         board_project(&v, &pts[k]);
         pts[k].x += board_offset_x;
         pts[k].y += board_offset_y;
@@ -333,7 +333,7 @@ void board_draw(void)
         board_square_rect.bottom = 0;
         board_square_rect.top = screen_h;
         for (k = 0; k < 4; k++) {
-            m3_transform(&board_matrix, &sq->top[k], &v[k]);
+            m3_transform(&view_matrix, &sq->top[k], &v[k]);
             board_project(&v[k], &pts[k]);
             pts[k].x += board_offset_x;
             pts[k].y += board_offset_y;
@@ -385,8 +385,8 @@ void board_draw(void)
         off.y = (float)((board_centre_row - cube_row) * 10.0);
         off.z = 0;
         for (k = 0; k < 8; k++) {
-            m3_translate(&off, &cube_points[k], &cube_points[k]);
-            m3_transform(&board_matrix, &cube_points[k], &cube_points_view[k]);
+            v3_add(&off, &cube_points[k], &cube_points[k]);
+            m3_transform(&view_matrix, &cube_points[k], &cube_points_view[k]);
             board_project(&cube_points_view[k], &cube_points_screen[k]);
             cube_points_screen[k].x += board_offset_x;
             cube_points_screen[k].y += board_offset_y;
@@ -471,7 +471,7 @@ int board_init(int w, int h)
     clip.w = w;
     screen_h = h;
     clip.h = h;
-    err = sub_409290();
+    err = ilbm_init();
     if (err == 0)
         err = ilbm_load(&texture_bitmap, sub_40efd0("\\art", "texture.lbm"), w, h);
     if (err != 0) {
@@ -564,7 +564,7 @@ void board_free(void)
     gdrv_destroy_bitmap(&cube_bitmap);
     gdrv_destroy_bitmap(&texture_bitmap);
     gdrv_destroy_bitmap(&background_bitmap);
-    sub_4092d0();
+    ilbm_free();
 }
 
 /* 0x00405dc0: the game's tick for the board: step the cube's roll, redraw what changed */
@@ -712,7 +712,7 @@ void board_clear_window(void)
 /* 0x00406220: project a view-space point to the screen, rows counted from the top */
 void board_project(const Vec3 *v, POINT3_I *p)
 {
-    m3_project(v, p);
+    view_project(v, p);
     p->y = screen_h - p->y - 1;
 }
 
@@ -783,8 +783,8 @@ void board_fit(void)
                 Vec3 *p = &cube_points[k];
                 if (rotated)
                     m3_transform(&rm, p, p);
-                m3_translate(&off, p, p);
-                m3_transform(&board_matrix, p, &cube_points_view[k]);
+                v3_add(&off, p, p);
+                m3_transform(&view_matrix, p, &cube_points_view[k]);
                 board_project(&cube_points_view[k], &cube_points_screen[k]);
                 if (i == 0 && k == 0) {
                     xmin = xmax = cube_points_screen[0].x;
