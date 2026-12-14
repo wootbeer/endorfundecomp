@@ -5,7 +5,11 @@
  * writes under C: goes to the user's folder instead, and is read from there afterwards.
  */
 #include <ctype.h>
+#ifdef _MSC_VER
+#include <io.h>
+#else
 #include <dirent.h>
+#endif
 #include <stdarg.h>
 #include <sys/stat.h>
 
@@ -13,6 +17,56 @@
 
 #include "w32_internal.h"
 #include "exe.h"
+
+#ifdef _MSC_VER
+/* the little of dirent.h used here, on the C library's _findfirst */
+struct dirent {
+    char d_name[260];
+};
+typedef struct {
+    intptr_t h;
+    int first;
+    struct _finddata_t fd;
+    struct dirent e;
+} DIR;
+
+static DIR *opendir(const char *dir)
+{
+    char pat[1100];
+    DIR *d = (DIR *)calloc(1, sizeof *d);
+
+    snprintf(pat, sizeof pat, "%s/*", dir);
+    d->h = _findfirst(pat, &d->fd);
+    if (d->h == -1) {
+        free(d);
+        return NULL;
+    }
+    d->first = 1;
+    return d;
+}
+
+static struct dirent *readdir(DIR *d)
+{
+    if (!d->first && _findnext(d->h, &d->fd) != 0)
+        return NULL;
+    d->first = 0;
+    snprintf(d->e.d_name, sizeof d->e.d_name, "%s", d->fd.name);
+    return &d->e;
+}
+
+static void closedir(DIR *d)
+{
+    _findclose(d->h);
+    free(d);
+}
+#endif
+
+#ifdef _WIN32
+#include <direct.h>
+#define make_dir(d) _mkdir(d)
+#else
+#define make_dir(d) mkdir(d, 0755)
+#endif
 
 static char game_dir[1024] = ".";
 static char user_dir[1024] = ".";
@@ -228,10 +282,10 @@ HFILE w32__lcreat(LPCSTR name, int attr)
         for (s = dir + 1; *s; s++)
             if (*s == '/') {
                 *s = 0;
-                mkdir(dir, 0755);
+                make_dir(dir);
                 *s = '/';
             }
-        mkdir(dir, 0755);
+        make_dir(dir);
     }
     return add_file(fopen(p, "w+b"));
 }

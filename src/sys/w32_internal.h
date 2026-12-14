@@ -8,6 +8,14 @@
 
 #include "win32.h"
 
+#ifdef _MSC_VER
+#define strcasecmp _stricmp
+#define strncasecmp _strnicmp
+#define strdup _strdup
+#else
+#include <strings.h>
+#endif
+
 enum {
     OBJ_WINDOW = 1, OBJ_DC, OBJ_PALETTE, OBJ_BITMAP, OBJ_BRUSH, OBJ_MENU, OBJ_ACCEL,
     OBJ_CURSOR, OBJ_ICON, OBJ_FONT, OBJ_RSRC, OBJ_INSTANCE, OBJ_MMIO

@@ -49,9 +49,15 @@ typedef uintptr_t UINT_PTR;
 typedef void (*TIMERPROC)(HWND, UINT, UINT_PTR, DWORD);
 typedef void *FARPROC;
 
+#ifndef CALLBACK
 #define CALLBACK
+#endif
+#ifndef WINAPI
 #define WINAPI
+#endif
+#ifndef APIENTRY
 #define APIENTRY
+#endif
 #define FAR
 #define NEAR
 #define TRUE 1
