@@ -25,18 +25,38 @@ Then chunks:
 - `LVDS`: the levels, 463 (0x1cf) bytes each.
 - `LVBN`: the bonus levels, the same records.
 
-A level record (463 bytes), as far as known:
+A level record (463 bytes, `Level` in `src/game/endorfun.h`; times in tenths of a second
+unless said otherwise):
 
 | Offset | Size | |
 |---|---|---|
-| 0x00 | 1 | ? |
-| 0x01 | 1 | nonzero: uses the art of the level before |
-| 0x3a | 2 | ? (checked by the game's goals) |
+| 0x00 | 1 | nonzero: the squares are drawn without gaps |
+| 0x01 | 1 | nonzero: "continued", it goes on from the level before on the same board, their times pooled |
+| 0x02 | 2 | the level's time, seconds |
+| 0x04 | 2 | the cube's roll time, ms |
+| 0x06 | 2 | the Light Body's start square (-1: anywhere) |
+| 0x08 | 2+2 | a new Simple Block every min..max tenths |
+| 0x0c | 2 | a Simple Block's points |
+| 0x0e | 2 | percent of the blocks kept from the level before |
+| 0x10 | 2 | seconds before the blocks come faster |
+| 0x12 | 2 | seconds to get to the fastest ... |
+| 0x14 | 2 | ... a new block every this many tenths |
+| 0x16 | 12 | Multiplier Blocks: on, delay (s), min, max, life min, life max (`LevelSpecial`) |
+| 0x22 | 12 | Global Blocks, the same |
+| 0x2e | 12 | Timer Blocks, the same |
+| 0x3a | 2 | nonzero: a Bonus Level (Abundance) or Challenge Level (otherwise) can follow |
+| 0x3c | 2 | what earns it: points / 10 (Abundance), or seconds to finish in |
+| 0x3e | 2 | which LVBN record it is |
+| 0x40 | 2 | the board view (`ENDORFUN.BVW`) |
 | 0x42 | 13 | background picture (`ART`) |
 | 0x4f | 13 | palette picture (`ART`) |
-| 0x5c | 13 | texture / music name |
+| 0x5c | 13 | texture picture (`ART`) |
+| 0x69 | 13 | music loop (`RLOOPS`) |
+| 0x76 | 2 | CD track |
 | 0x78 | 40 | message shown when the level starts (empty: a random one from ENDOISMS.TXT) |
-| 0xa0 | 61 | the 121 squares, 4 bits each, low nibble first |
+| 0xa0 | 61 | the 121 squares, 4 bits each, low nibble first: the walls |
+| 0xdd | 2 | the number of Life Force |
+| 0xdf | 30 x 8 | the Life Force (`LifeForce`): points, square (-1: anywhere), sound variant, distance to the next (-1: anywhere), time before it moves (Bonus and Challenge Levels) |
 
 The reader checks the LVDS ID only after an error, so in a good file the chunk after LVTL is
 taken as the levels whatever its ID (kept as in the original).

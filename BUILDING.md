@@ -11,8 +11,30 @@ This builds `endorfun`. Run it with your game files (the CD's contents, with `EN
 ```
 build/endorfun --game /path/to/endorfun-cd
 ```
-or set `ENDORFUN_DIR`. Settings and saves go to SDL's per-user folder. For tests without a
-display: `--headless --screenshot title.bmp --after 3000`, and `--press KEY@MS` to press keys.
+or set `ENDORFUN_DIR`. Settings and saves go to SDL's per-user folder.
+
+### Scripted tests
+
+`--headless` runs without a window. These options script a run; MS is milliseconds after the
+start, and screen coordinates are the game's (800 x 600 by default):
+
+| Option | |
+|---|---|
+| `--screenshot FILE.bmp --after MS` | save the screen at MS and quit (default 3000) |
+| `--shot FILE.bmp@MS` | save the screen and go on (any number) |
+| `--press KEY@MS` | a key: F1-F12, LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, a letter or digit |
+| `--click X,Y@MS`, `--rclick X,Y@MS` | a left or right click |
+| `--move X,Y@MS` | move the pointer (steers the cube while playing) |
+| `--type TEXT@MS` | type characters (names in dialogs) |
+| `--menu ID@MS` | a menu command, by its `IDM_` number (`src/game/endorfun.h`: 4000 Select New Game, 4004 Save Game As, 4005 Play Saved Game...) |
+| `--size WxH@MS` | resize the game's window |
+| `--quit MS` | quit |
+
+For example, the title, then the first level of the game selected (Beginner1 at first):
+```
+build/endorfun --game DIR --headless --shot title.bmp@3000 --press ESCAPE@3500 \
+    --press F2@4000 --press RETURN@5000 --shot level.bmp@9000 --quit 9500
+```
 
 ## Windows
 Visual Studio 2019 or newer (open the folder, or use the commands above), or MinGW.
