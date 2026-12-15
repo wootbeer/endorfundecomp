@@ -403,6 +403,12 @@ main.c, wm_runtime.c):
   - `gdrv_copy_bitmap` / `gdrv_copy_bitmap_transparent`: the EXE keeps the row count in
     `ecx` and reads `src` from the stack in each row; CL keeps both pointers' bitmaps in
     registers whatever the order of the declarations, the statements or the row step.
+  - `random_empty_square`: the EXE keeps the walk's result in another register
+    (`mov ecx, -1` / `mov ecx, eax` / `mov eax, ecx`) and loads the 0 for the first loop's test
+    after the `pos < 0` check; no form of the `?:` or of the returns gives either.
+  - `board_update_window_origin`: the EXE computes `r.bottom - r.top` before loading
+    `board_origin_y`; every grouping of the sum, and a field reused for it, gives the other
+    order.
   - `games_fill_listbox` matches with 18 pads (the count loop's `cmp` direction).
   - `gdrv_flip_bitmap`: the EXE loads the stride, the height and the bits into `esi`, `edi`
     and `ebp` and turns the height into the high row's pointer in place; CL keeps the height in

@@ -166,11 +166,10 @@ int random_empty_square(int pos)
     Square *sq;
 
     for (i = 0; pos < 0 && i < 500; i++) {
-
-            pos = RAND(121);
-            if (game.squares[pos].kind != SQ_EMPTY)
-                pos = -1;
-        }
+        pos = RAND(121);
+        if (game.squares[pos].kind != SQ_EMPTY)
+            pos = -1;
+    }
     if (pos < 0) {
         /* from a random square on */
         i = 0;
@@ -187,7 +186,6 @@ int random_empty_square(int pos)
             i++;
         }
         pos = i < 121 ? pos : -1;
-
     }
     if (pos < 0 || game.squares[pos].kind != SQ_EMPTY)
         return -1;
