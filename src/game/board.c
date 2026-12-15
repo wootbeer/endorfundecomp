@@ -424,11 +424,13 @@ void board_draw(void)
 /* 0x00405740: lay out the n x n squares, size apart, centred on 0 */
 void board_build(int n, float size)
 {
-    float start, gap, inset, inner, x, y, y_in, y_inner, x2;
+    float start, inner, x, y, y_in, y_inner, x2, y2;
     int i, j;
+    int gap, inset;
     BoardSquare *sq = board_squares;
 
-    start = (float)(n / 2) * size;
+    y = (float)(n / 2) * size;
+    start = -y;
     if (level_solid()) {        /* solid squares: a 1-unit gap, no inset */
         gap = 1;
         inset = 0;
@@ -437,17 +439,17 @@ void board_build(int n, float size)
         inset = 1;
     }
     inner = size - inset - gap;
-    y = start;
     for (i = 0; i < 11; i++) {
+        y2 = y - gap + size;
         y_in = y + inset;
         y_inner = y + inner;
-        x = -start;
+        x = start;
         for (j = 0; j < 11; j++, sq++) {
             x2 = x - gap + size;
             sq->top[0].x = x;  sq->top[0].y = y;       sq->top[0].z = 0;
             sq->top[1].x = x2; sq->top[1].y = y;       sq->top[1].z = 0;
-            sq->top[2].x = x2; sq->top[2].y = y - gap + size; sq->top[2].z = 0;
-            sq->top[3].x = x;  sq->top[3].y = y - gap + size; sq->top[3].z = 0;
+            sq->top[2].x = x2; sq->top[2].y = y2; sq->top[2].z = 0;
+            sq->top[3].x = x;  sq->top[3].y = y2; sq->top[3].z = 0;
             sq->inner[0].x = x + inset; sq->inner[0].y = y_in;    sq->inner[0].z = 0;
             sq->inner[1].x = x + inner; sq->inner[1].y = y_in;    sq->inner[1].z = 0;
             sq->inner[2].x = x + inner; sq->inner[2].y = y_inner; sq->inner[2].z = 0;
