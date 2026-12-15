@@ -1350,7 +1350,7 @@ int wm_add_modeless(HWND hwnd, DLGPROC proc)
 
     if (!modeless_list)
         modeless_list = GlobalAlloc(GMEM_MOVEABLE, 1);
-    modeless_list = GlobalReAlloc(modeless_list, modeless_count * 8 + 16, GMEM_MOVEABLE);
+    modeless_list = GlobalReAlloc(modeless_list, (modeless_count + 2) * sizeof(ModelessEntry), GMEM_MOVEABLE);
     if (!modeless_list)
         return 0;
     list = (ModelessEntry *)GlobalLock(modeless_list);
@@ -1385,7 +1385,7 @@ int wm_remove_modeless(HWND hwnd)
         list[i - 1] = list[i];
     GlobalUnlock(modeless_list);
     if (--modeless_count)
-        modeless_list = GlobalReAlloc(modeless_list, modeless_count * 8, GMEM_MOVEABLE);
+        modeless_list = GlobalReAlloc(modeless_list, modeless_count * sizeof(ModelessEntry), GMEM_MOVEABLE);
     else {
         GlobalFree(modeless_list);
         modeless_list = 0;
