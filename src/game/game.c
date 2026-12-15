@@ -577,34 +577,38 @@ int next_level_continues(void)
 void next_level(int continuing)
 {
     int mode = level_set_get_experience();
-    int i, n, pos;
+    int i;
+    int n;
+    int pos;
+    Square *sq;
 
     if (continuing != 1 && game.level != -1 && current_level->bonus_on &&
         ((mode != EXP_ABUNDANCE && game.bonus_countdown > 0) ||
          (mode == EXP_ABUNDANCE && game.level_points / 10 >= game.bonus_countdown))) {
         /* the Bonus or Challenge Level */
         if (!game.in_bonus) {
-            for (i = 0; i < 121; i++)
-                game.saved_kinds[i] = game.squares[i].kind;
+            for (i = 0, sq = game.squares; i < 121; sq++)
+                game.saved_kinds[i++] = sq->kind;
             game.saved_valid = game.in_bonus = 1;
         }
-        n = bonus_level_count > current_level->bonus_level ? current_level->bonus_level : 0;
+        n = current_level->bonus_level < bonus_level_count ? current_level->bonus_level : 0;
         current_level = &bonus_levels[n];
         srand(current_level->bonus_level);
     } else {
         if (game.saved_valid)
-            for (i = 0; i < 121; i++)
-                game.squares[i].kind = game.saved_kinds[i];
+            for (i = 0, sq = game.squares; i < 121; sq++)
+                sq->kind = game.saved_kinds[i++];
         game.in_bonus = game.saved_valid = 0;
         do
             game.level++;
         while (game.level < level_count && !continuing && levels[game.level].continued);
         if (game.level == level_count) {
-            if (level_set_get_experience() != EXP_LONGEVITY) {
+            if (level_set_get_experience() == EXP_LONGEVITY)
+                game.level = 0;
+            else {
                 game_won();
                 return;
             }
-            game.level = 0;
         }
         current_level = &levels[game.level];
         srand(timeGetTime());
@@ -627,26 +631,30 @@ void next_level(int continuing)
         if (!game.in_bonus && game.levels_played && current_level->keep_percent) {
             /* keep keep_percent of the Simple Blocks */
             n = 0;
-            for (i = 0; i < 121; i++) {
+            for (i = 0, sq = game.squares; i < 121; i++, sq++) {
                 if (level_wall(current_level, i))
-                    game.squares[i].kind = SQ_WALL;
-                else if (game.squares[i].kind == SQ_SIMPLE)
+                    sq->kind = SQ_WALL;
+                else if (sq->kind == SQ_SIMPLE)
                     n++;
                 else
-                    game.squares[i].kind = SQ_EMPTY;
+                    sq->kind = SQ_EMPTY;
             }
             n = (100 - current_level->keep_percent) * n / 100;
             while (n) {
                 pos = RAND(121);
                 /* BUG: as in random_empty_square, square 0 is skipped when this wraps; it
                  * never ends if square 0 is the only Simple Block left */
-                while (game.squares[pos].kind != SQ_SIMPLE) {
-                    if (pos == 120)
+                sq = &game.squares[pos];
+                while (sq->kind != SQ_SIMPLE) {
+                    if (pos == 120) {
                         pos = 0;
+                        sq = game.squares;
+                    }
                     pos++;
+                    sq++;
                 }
                 n--;
-                game.squares[pos].kind = SQ_EMPTY;
+                sq->kind = SQ_EMPTY;
             }
         } else {
             for (i = 0; i < 121; i++)
@@ -663,40 +671,41 @@ void next_level(int continuing)
             game.ramp_on = 1;
             game.ramp_time = current_level->ramp_time;
             game.ramp_fastest = current_level->ramp_fastest;
-            game.ramp_ms = 0;
             game.ramp_delay = current_level->ramp_delay * 1000;
+            game.ramp_ms = 0;
+
         } else
             game.ramp_on = 0;
     }
     game.square_points = current_level->points;
-    game.new_square_timer = scale_time(rand_range(current_level->new_min, current_level->new_max),
-                                       game.ramp_fastest);
+    n = rand_range(current_level->new_min, current_level->new_max);
+    game.new_square_timer = scale_time(n, game.ramp_fastest);
     if (!continuing) {
         memset(game.timed, 0xff, sizeof game.timed);
         game.timed_count = 0;
     }
     if (game.in_bonus)
         game.special_timer[0] = game.life_forces[0].time * 100;
-    else if (current_level->multiplier.on)
+    else if (current_level->multiplier.on) {
+        n = rand_range(current_level->multiplier.min, current_level->multiplier.max) +
+            current_level->multiplier.delay * 10;
         game.special_timer[0] = scale_time(
-            rand_range(current_level->multiplier.min, current_level->multiplier.max) +
-                current_level->multiplier.delay * 10,
-            current_level->multiplier.min * game.ramp_fastest / current_level->new_min);
-    else
+            n, current_level->multiplier.min * game.ramp_fastest / current_level->new_min);
+    } else
         game.special_timer[0] = 0x7fffffff;
-    if (current_level->global.on)
+    if (current_level->global.on) {
+        n = rand_range(current_level->global.min, current_level->global.max) +
+            current_level->global.delay * 10;
         game.special_timer[1] = scale_time(
-            rand_range(current_level->global.min, current_level->global.max) +
-                current_level->global.delay * 10,
-            current_level->global.min * game.ramp_fastest / current_level->new_min);
-    else
+            n, current_level->global.min * game.ramp_fastest / current_level->new_min);
+    } else
         game.special_timer[1] = 0x7fffffff;
-    if (current_level->timer.on)
+    if (current_level->timer.on) {
+        n = rand_range(current_level->timer.min, current_level->timer.max) +
+            current_level->timer.delay * 10;
         game.special_timer[2] = scale_time(
-            rand_range(current_level->timer.min, current_level->timer.max) +
-                current_level->timer.delay * 10,
-            current_level->timer.min * game.ramp_fastest / current_level->new_min);
-    else
+            n, current_level->timer.min * game.ramp_fastest / current_level->new_min);
+    } else
         game.special_timer[2] = 0x7fffffff;
 
     if (game.music_mode == 1) {
