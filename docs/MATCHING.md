@@ -210,7 +210,7 @@ main.c, wm_runtime.c):
   each with its own `SetBkMode` and `return bld_control_brush` (`about_bld_proc`,
   `status_bld_proc`, `keymap_bld_proc`). In `select_game_bld_proc` the frame 0x7d has its own
   jump-table entry that goes to the common exit: `case 0x7d: break;` gives one entry fewer
-  (CL merges it with the default), 32 bytes of the table differ.
+  (CL merges it with the default), and the table's entries after it differ.
 - Static helpers the original doesn't have are written out at each call site
   (`project_quad` / `draw_square_kind` in `board_draw`, `keymap_add` / `keymap_show` in
   `keymap_proc`): the code at each place is the same as the helper's, but the registers and the
@@ -261,9 +261,9 @@ with the original at its address from `decomp/symbols.txt`:
   `symbols.txt` plus the same offset (a call may go through the incremental linker's `jmp`
   thunk), or the same import (checked by name in the EXE's import table). Fields whose target
   the tool cannot know (static data, string literals, the C library) are counted and shown.
-  A `switch`'s jump table is static data: its entries are not checked, so a `MATCH` with a
-  `switch` says nothing about which `case` goes where. Check that by hand (a `case` that falls
-  into the next one instead of `break`ing can match).
+  A `switch`'s jump table (and the `jmp [table + reg*4]` into it) points at labels inside the
+  function: those fields must point at the same place in the EXE's copy, so a `MATCH` also says
+  that every `case` goes where the EXE's does.
 
 With a function name it prints `MATCH` or both listings side by side, differing lines marked
 `*`; a `DIFFER` line ends in `same instructions` when the two have the same mnemonics in

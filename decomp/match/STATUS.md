@@ -151,7 +151,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040aff0 | `wm_children_extent` | 121 |  |
 | 0x0040b070 | `wm_scroll_range` | 108 |  |
 | 0x0040b480 | `wm_show_modeless` | 64 |  |
-| 0x0040bbd0 | `wm_toolbar_margins` | 248 | 5 |
+| 0x0040bbd0 | `wm_toolbar_margins` | 248 |  |
 | 0x0040c520 | `wm_set_brush` | 52 | 1 |
 | 0x0040c560 | `wm_set_pattern_brush` | 91 | 1 |
 | 0x0040c5c0 | `wm_free_brush` | 59 | 2 |
@@ -266,7 +266,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00411c60 | `score_register_class` | 127 | 1 |
 | 0x00411ce0 | `score_init` | 6 |  |
 | 0x00411cf0 | `score_create` | 208 | 3 |
-| 0x00411dc0 | `score_bld_proc` | 281 | 8 |
+| 0x00411dc0 | `score_bld_proc` | 281 |  |
 | 0x00411ee0 | `overcoat_register_class` | 127 | 1 |
 | 0x00411f60 | `overcoat_init` | 6 |  |
 | 0x00411f70 | `overcoat_create` | 214 | 3 |
@@ -275,10 +275,10 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00412b70 | `select_game_dialog` | 82 | 2 |
 | 0x004130c0 | `mouse_sensitivity_dialog` | 82 | 2 |
 | 0x004132e0 | `about_dialog` | 82 | 2 |
-| 0x00413340 | `about_bld_proc` | 2232 | 37 |
-| 0x00413ca0 | `status_bld_proc` | 844 | 15 |
+| 0x00413340 | `about_bld_proc` | 2232 | 5 |
+| 0x00413ca0 | `status_bld_proc` | 844 |  |
 | 0x00413ff0 | `keymap_dialog` | 82 | 2 |
-| 0x00414050 | `keymap_bld_proc` | 656 | 14 |
+| 0x00414050 | `keymap_bld_proc` | 656 |  |
 | 0x004142e0 | `ui_send_destroy` | 25 |  |
 | 0x00414300 | `status_create` | 77 | 2 |
 | 0x00414610 | `score_register` | 16 |  |
@@ -312,7 +312,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00416390 | `ui_about` | 16 |  |
 | 0x00416480 | `quick_buttons_get` | 6 |  |
 | 0x00416490 | `quick_buttons_set` | 10 |  |
-| 0x00416560 | `keymap_set` | 72 | 5 |
+| 0x00416560 | `keymap_set` | 72 |  |
 | 0x004165b0 | `keymap_get` | 42 |  |
 | 0x00416650 | `ui_keymap` | 16 |  |
 | 0x00416660 | `key_name` | 73 |  |
@@ -325,13 +325,13 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00418630 | `timed_remove` | 52 |  |
 | 0x00418670 | `clear_around` | 121 |  |
 | 0x00418870 | `target_place` | 233 | 2 |
-| 0x00418960 | `target_choose_next` | 324 | 6 |
+| 0x00418960 | `target_choose_next` | 324 | 1 |
 | 0x00418ab0 | `add_plain_square` | 99 | 1 |
 | 0x00418b20 | `add_multi_square` | 149 | 2 |
 | 0x00418bc0 | `add_bomb_square` | 115 | 1 |
 | 0x00418c40 | `add_time_square` | 134 | 2 |
 | 0x00418e40 | `square_accepts` | 52 |  |
-| 0x00418e80 | `square_land` | 436 | 8 |
+| 0x00418e80 | `square_land` | 436 |  |
 | 0x00419040 | `scale_time` | 105 |  |
 | 0x004190b0 | `next_level_continues` | 67 |  |
 | 0x004198a0 | `game_pause` | 153 |  |
@@ -455,7 +455,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041c630 | `window_show_status` | 15 |  |
 | 0x0041c710 | `window_size` | 25 |  |
 | 0x0041c730 | `window_check_menu` | 235 |  |
-| 0x0041c820 | `window_key_down` | 374 | 9 |
+| 0x0041c820 | `window_key_down` | 374 |  |
 | 0x0041c9d0 | `window_focus` | 13 |  |
 | 0x0041c9e0 | `window_get_hwnd` | 6 |  |
 | 0x0041c9f0 | `window_invalidate` | 17 |  |
@@ -473,8 +473,8 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041d0f0 | `bld_register_main_class` | 128 | 2 |
 | 0x0041d170 | `bld_exit_hook` | 6 |  |
 | 0x0041d180 | `bld_create_window` | 53 | 2 |
-| 0x0041d1c0 | `bld_default_proc` | 432 | 8 |
-| 0x0041d370 | `bld_command` | 1292 | 38 |
+| 0x0041d1c0 | `bld_default_proc` | 432 |  |
+| 0x0041d370 | `bld_command` | 1292 |  |
 | 0x0041d880 | `bld_post_help` | 24 |  |
 | 0x0041d8a0 | `bld_user_proc` | 41 |  |
 | 0x0041d8d0 | `bld_dialog_user_proc` | 102 |  |

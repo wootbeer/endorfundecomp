@@ -77,6 +77,17 @@ def symbols(all_kinds=False):
     return out
 
 
+def own_label(by_number, si, sec, value, end):
+    """A relocation to a label inside the function itself (a switch's jump-table entries, and
+    the jump through the table): ('+', offset from the function's start), else None."""
+    if si not in by_number:
+        return None
+    lname, lvalue, lsec, ltyp, lcls, _ = by_number[si]
+    if lcls == 6 and lsec == sec and value <= lvalue < end:
+        return ('+', lvalue - value)
+    return None
+
+
 def coff_functions(obj):
     """Every function in a COFF object: name -> (bytes, relocation offsets)."""
     d = open(obj, 'rb').read()
@@ -103,19 +114,21 @@ def coff_functions(obj):
         else:
             sname = raw.rstrip(b'\0').decode()
         value, sec, typ, cls = struct.unpack_from('<IhHB', d, o + 8)
-        syms.append((sname, value, sec, typ, cls))
+        syms.append((sname, value, sec, typ, cls, i))
         # external symbols by their C names; statics and sections stay unresolved (None)
         by_index[i] = sname if cls == 2 else None
         i += 1 + d[o + 17]
+    by_number = {s_[5]: s_ for s_ in syms}
     out = {}
-    for sname, value, sec, typ, cls in syms:
+    for sname, value, sec, typ, cls, _ in syms:
         if sec <= 0 or typ != 0x20 or not sects[sec - 1][2] & 0x20:
             continue
         code, rels, _ = sects[sec - 1]
-        ends = sorted(v for s_, v, k, t, c in syms if k == sec and v > value and t == 0x20)
+        ends = sorted(v for s_, v, k, t, c, _ in syms if k == sec and v > value and t == 0x20)
         end = ends[0] if ends else len(code)
         name = (sname[1:] if sname.startswith('_') else sname).split('@')[0]   # stdcall: _name@n
-        out[name] = (code[value:end], [(r - value, by_index.get(si), t) for r, si, t in rels
+        out[name] = (code[value:end], [(r - value, own_label(by_number, si, sec, value, end)
+                                        or by_index.get(si), t) for r, si, t in rels
                                        if value <= r < end])
     return out
 
@@ -191,6 +204,10 @@ def check_reloc(exe, syms, addr, mine, off, sym, typ):
     when the target cannot be known (statics, string literals, the C library)."""
     if sym is None:
         return None
+    if isinstance(sym, tuple):   # a label in the function: the same place in the EXE's copy
+        target = sym[1] + struct.unpack_from('<i', mine, off)[0]
+        have, = struct.unpack('<I', exe.read(addr + off, 4))
+        return have == (addr + target) & 0xffffffff if typ == 6 else None
     name, imp = c_name(sym)
     addend, = struct.unpack_from('<i', mine, off)
     have, = struct.unpack('<I', exe.read(addr + off, 4))
