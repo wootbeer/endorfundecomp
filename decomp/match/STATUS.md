@@ -7,14 +7,14 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**424 of 590 functions match.**
+**426 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
 | board.c | 54 | 74 |
 | dib.c | 2 | 18 |
 | files.c | 40 | 55 |
-| game.c | 91 | 110 |
+| game.c | 93 | 110 |
 | gdrv.c | 13 | 22 |
 | ilbm.c | 7 | 16 |
 | main.c | 20 | 24 |
@@ -310,6 +310,8 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00418b20 | `add_multi_square` | 149 | 2 |
 | 0x00418bc0 | `add_bomb_square` | 115 | 1 |
 | 0x00418c40 | `add_time_square` | 134 | 2 |
+| 0x00418e40 | `square_accepts` | 52 |  |
+| 0x00418e80 | `square_land` | 436 | 8 |
 | 0x004190b0 | `next_level_continues` | 67 |  |
 | 0x004198a0 | `game_pause` | 153 |  |
 | 0x00419940 | `game_resume` | 130 |  |
@@ -337,6 +339,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00419eb0 | `game_bonus_reached` | 81 |  |
 | 0x00419f10 | `game_bonus_possible` | 48 |  |
 | 0x00419f40 | `game_square_colour` | 16 |  |
+| 0x00419f50 | `game_square_frame` | 70 |  |
 | 0x00419fa0 | `game_target_pos` | 8 |  |
 | 0x00419fb0 | `game_cube_pos` | 8 |  |
 | 0x00419fc0 | `game_cube_top` | 8 |  |
@@ -367,7 +370,6 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041a6c0 | `level_background` | 9 |  |
 | 0x0041a6d0 | `level_palette` | 9 |  |
 | 0x0041a6e0 | `level_texture` | 9 |  |
-| 0x0041a720 | `level_set_wall` | 67 |  |
 | 0x0041a770 | `scores_count` | 8 |  |
 | 0x0041a780 | `scores_new_index` | 6 |  |
 | 0x0041a790 | `scores_name` | 18 |  |

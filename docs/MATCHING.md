@@ -183,6 +183,18 @@ main.c, wm_runtime.c):
   `keymap_proc`): the code at each place is the same as the helper's, but the registers and the
   frame are the caller's. `keymap_proc` is `switch (msg)`, and its `WM_COMMAND` cases `break` to
   one `return 1`; with a `return 1` in each case CL writes the epilogue out each time.
+- `game.squares[pos].kind` written out each time, not through a `Square *sq` taken first: the
+  EXE keeps `pos * 10` in a register and adds the array's address to each access
+  (`square_accepts`, `square_land`).
+- A `char` field compared with `movsx` + `cmp eax, n` is a `switch`; an `if` gives
+  `cmp byte ptr [...], n` (`gdrv_bitmap_palette_changed`, `gdrv_destroy_bitmap`). Short
+  `if (x == 0) return a; if (x == 1) return b; ...` chains whose returns come after the tests
+  are a `switch` too (`keymap_get`). A value computed into a variable and returned once is
+  duplicated at each return (`game_square_frame`: `n = count - 2` then `return n * 2 + base`).
+- Each `switch` adds symbols of its own, so it moves the register ties of the functions after
+  it like a declaration does: writing `gdrv_destroy_bitmap` as a `switch` loses
+  `gdrv_blit_sequence` and `gdrv_blit`, and `square_land`'s locals decide whether
+  `level_set_wall` matches.
 - Element types show in the loads: `square_colours` is read as dwords (`[eax*4 + ...]`), so it
   is `int[6]`, not `BYTE[24]`; `key_name`'s callers push the key without `and 0xffff`, so it
   takes a `WORD`.

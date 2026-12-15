@@ -476,11 +476,9 @@ int can_move(void)
  * there */
 int square_accepts(int pos, int colour)
 {
-    Square *sq = &game.squares[pos];
-
-    if (sq->kind == SQ_EMPTY)
+    if (game.squares[pos].kind == SQ_EMPTY)
         return 0;
-    if (sq->kind != SQ_WALL && sq->colour == colour)
+    if (game.squares[pos].kind != SQ_WALL && game.squares[pos].colour == colour)
         return 1;
     return -1;
 }
@@ -488,11 +486,13 @@ int square_accepts(int pos, int colour)
 /* 0x00418e80: the cube lands on pos: the square's effect, and its points */
 int square_land(int pos)
 {
-    Square *sq = &game.squares[pos];
+    int colour;
+    int i;
+    int points;
     Square *p;
-    int colour, points, i, n;
+    int n;
 
-    switch (sq->kind) {
+    switch (game.squares[pos].kind) {
     case SQ_EMPTY:
         sound_effect(0, -1);
         return 0;
@@ -507,7 +507,7 @@ int square_land(int pos)
         break;
     case SQ_BOMB:
         sound_effect(4, -1);
-        colour = sq->colour;
+        colour = game.squares[pos].colour;
         points = 0;
         for (i = 0, p = game.squares; i < 121; i++, p++)
             if ((p->kind == SQ_PLAIN || p->kind == SQ_MULTI || p->kind == SQ_BOMB ||
@@ -521,7 +521,7 @@ int square_land(int pos)
         return points;
     case SQ_TIME:
         sound_effect(5, -1);
-        n = sq->points;
+        n = game.squares[pos].points;
         if (game.ramp_on && game.ramp_delay <= 0) {
             game.ramp_ms -= n * 1000;
             if (game.ramp_ms < 0)
@@ -539,7 +539,7 @@ int square_land(int pos)
         status_show_level(1);
         break;
     }
-    return sq->points;
+    return game.squares[pos].points;
 }
 
 /* 0x00419040: ms for a wait of t tenths of a second, going down to `fastest` tenths while the
@@ -1043,8 +1043,8 @@ int game_square_frame(int kind, int pos)
     int n = 0;
 
     if (kind == SQ_MULTI)
-        return (sq->count - 2) * 2 + square_frame_base;
-    if (kind == SQ_TIME)
+        n = sq->count - 2;
+    else if (kind == SQ_TIME)
         n = (sq->points - 10) / 5;
     return n * 2 + square_frame_base;
 }
@@ -1358,7 +1358,6 @@ int level_wall(Level *lv, int i)
     if (i & 1)
         return b->odd;
     return b->even;
-
 }
 
 /* 0x0041a720 */
@@ -1369,8 +1368,7 @@ void level_set_wall(Level *lv, int i, int v)
     if (i & 1)
         b->odd = v;
     else
-        *(BYTE *)b = (BYTE)((v << 4) | (*(BYTE *)b & 15)); /* by hand, as the EXE has it */
-
+        b->even = v;
 }
 
 /* 0x0041a770 */
