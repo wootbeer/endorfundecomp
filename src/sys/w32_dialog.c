@@ -504,7 +504,24 @@ static LRESULT static_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
                 fmt |= DT_NOPREFIX;
             if (h->u.win.disabled)
                 w32_SetTextColor(dc, SHADOW);
-            text_in(dc, h->u.win.text ? h->u.win.text : "", &r, fmt);
+            {
+                /* the port's font is wider than Windows' dialog fonts: text that would not fit
+                 * the control is drawn in the small font instead of being cut off */
+                static HFONT small;
+                RECT need = r;
+                HFONT old = NULL;
+                w32_DrawText(dc, h->u.win.text ? h->u.win.text : "", -1, &need,
+                             fmt | DT_CALCRECT);
+                if (need.bottom > r.bottom && !(fmt & DT_SINGLELINE)) {
+                    if (!small)
+                        small = w32_CreateFont(-10, 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0,
+                                               "");
+                    old = (HFONT)w32_SelectObject(dc, small);
+                }
+                text_in(dc, h->u.win.text ? h->u.win.text : "", &r, fmt);
+                if (old)
+                    w32_SelectObject(dc, old);
+            }
             break;
         }
         w32_ReleaseDC(h, dc);
