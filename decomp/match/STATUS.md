@@ -7,11 +7,11 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**466 of 590 functions match.**
+**467 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
-| board.c | 59 | 74 |
+| board.c | 60 | 74 |
 | dib.c | 4 | 18 |
 | files.c | 45 | 55 |
 | game.c | 95 | 110 |
@@ -80,6 +80,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00406f40 | `board_get_fov` | 26 | 2 |
 | 0x00406f60 | `board_get_distance` | 26 | 2 |
 | 0x00406f80 | `board_set_view_count` | 20 |  |
+| 0x00406fa0 | `board_select_view` | 33 |  |
 | 0x00406fd0 | `board_set_view` | 10 |  |
 | 0x00406fe0 | `board_set_rot_x` | 32 | 1 |
 | 0x00407000 | `board_set_rot_y` | 32 | 1 |

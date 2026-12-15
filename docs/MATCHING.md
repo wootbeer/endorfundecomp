@@ -286,6 +286,32 @@ main.c, wm_runtime.c):
 - `WinMain` passes `&show, cmdline` to `bld_init_app` (`lea ecx, [esp+0x74]`), so its parameters
   are `(hinst, prev, int *show, LPSTR cmdline)`; and an accelerator `continue`s the message loop
   (the cursor check and `game_tick` are skipped for that message).
+- The menu toggles (`ui_toggle_option`, `ui_toggle_textured_cube`,
+  `ui_toggle_colour_animation`) are an `if`/`else` that sets `check` and `on` in both arms,
+  with `int on; UINT check; UINT id = LOWORD(wparam);` declared in that order; starting from
+  `check = MF_UNCHECKED, on = 0` and an `if` gives a `mov reg, 0` in the wrong place.
+- Arguments the callee never reads are still pushed: `select_fill` passes `select_unused` to
+  `games_fill_listbox` (a fourth parameter, unused), and `scores_save` / `scores_load` push
+  nothing for `scores_buffer` (no parameter). A parameter's name in `prototypes.h` is a
+  symbol, so adding or removing a named parameter moves ties in every file after it; an
+  unnamed one or `...` does not. Here one is added and one removed, so the count is the same.
+- `strcpy(text, "")` is inlined as a one-byte copy of the literal (`mov al, [lit]` /
+  `mov [text], al`); `text[0] = 0` is `mov byte ptr [text], 0` (`scores_fill`).
+- A loop's condition is tested in the order written after the first pass: `i < 6 && ok` tests
+  `ok` at the top and the count at the bottom; `ok && i < 6` does the reverse
+  (`board_make_textures`). Where a texture's x is `i * 0x40` the C has no separate `x`; the
+  loops with a row break have one, and the order of `x += 0x40, i++` is the order of the adds.
+- `if ((err = f()) == 0 && (err = g()) == 0)` and the same as two statements give the same
+  code but different registers for the parameters (`board_init`); the error messages there
+  are chosen by `if`/`else` into a local before `MessageBox` (the `load_string` call comes
+  before `MessageBox`'s other arguments are pushed).
+- A byte loop `*p++ = colour` is compiled as `rep stosd` / `rep stosb`, with `p` moved past
+  the row afterwards; `gdrv_fill_bitmap` is such a loop followed by `p += stride - width`
+  (`add esi, edx` / `sub esi, edx`), not `memset` and `p += stride`.
+- A walk down a list that frees as it goes reads the global head each time (`games_free`:
+  `while (games) { next = games->next; mem_free(games); games = next; }`), and a backward scan
+  with the work inside the loop is `while (p > start) { if (...) { ...; break; } p--; }`
+  (`files_init`).
 - Fixes the port needs where the EXE's code is wrong on a 64-bit host or with host paths are
   under `#ifndef MATCHING` (the matching build defines `MATCHING`), or written so that the
   matching build's code does not change: `level_set_set_path` copies with `memmove` (it is
@@ -308,6 +334,20 @@ main.c, wm_runtime.c):
     there, so `last` goes to the frame and every offset after it differs.
   - `game_tick`: the EXE loads `title_countdown` into `eax`, subtracts and stores it; the C's
     `title_countdown -= ms` is `sub [mem], esi` with any form tried (a local copy too).
+  - `mouse_sensitivity_bld_proc` (`hwnd` and `lparam` swap `esi` and `edi`; no pad, local
+    order or cast form moves them), `select_game_bld_proc`, `high_scores_bld_proc`.
+  - `cube_roll`: in each case the EXE loads the global it changes (`cube_col`, `cube_row`)
+    into `ecx` and `roll_steps` into `eax`; CL takes `eax` for the first. The order of the
+    globals in `prototypes.h`, pads and statement orders do not change it.
+  - `board_build`: the EXE keeps both loop counters counting up (`inc` / `cmp 11`) beside the
+    square pointer; CL turns them into down-counters whatever the loop form (`int`,
+    `unsigned`, `while`, an index into `board_squares`). `gap` and `inset` are ints there
+    (`fild`), and each row's `y - gap + size` is computed once.
+  - `board_set_palette`: the EXE loads `rgb` before `sub esp, 0x400`; otherwise the 16-colour
+    loop now has the EXE's shape (pointers beside `k`, `k` tested).
+  - `gdrv_fill_bitmap`: the EXE keeps `colour` in `ebx` (a dword load, then `movsx eax, bl`)
+    and saves the row's count in a frame slot for `rep stosb`; the C's `char colour` is read
+    from the stack each row.
   - (`board_black_palette`, which animates 491 entries from 10 as the EXE does, matches since
     the port's `AnimatePalette` changes only the `PC_RESERVED` entries, as Windows does.)
 

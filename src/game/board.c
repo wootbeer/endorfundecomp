@@ -1160,7 +1160,7 @@ void board_set_view_count(int n)
     board_view_count = n;
 }
 
-MATCH_PAD(board_select_view, 15)
+MATCH_PAD(board_select_view, 11)
 /* 0x00406fa0 */
 void board_select_view(int n)
 {
