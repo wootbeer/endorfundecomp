@@ -74,7 +74,7 @@
 /* 0x00434078 */ Vec3 cube_points[8] EXE_DATA(0x00434078);
 /* 0x004340d8 */ Vec3 cube_points_view[8] EXE_DATA(0x004340d8);
 /* 0x00434138 */ POINT3_I cube_points_screen[8] EXE_DATA(0x00434138);
-/* 0x00434198 */ BYTE square_colours[24] EXE_DATA(0x00434198);               /* the colour of each kind of square */
+/* 0x00434198 */ int square_colours[6] EXE_DATA(0x00434198);                 /* the colour of each kind of square */
 /* 0x004341b0 */ int cube_textured EXE_DATA(0x004341b0);                   /* Options > Display > Textured Cube */
 /* 0x004341b8 */ CubeColourSet cube_colour_sets[24] EXE_DATA(0x004341b8);
 /* 0x00434578 */ int roll_steps EXE_DATA(0x00434578);                      /* steps a roll takes */
@@ -244,57 +244,6 @@ int board_face_hidden(const Vec3 *p)
     return d < 0.0f;
 }
 
-/* project a square's 4 points (top or inner quad) into pts */
-static void project_quad(const Vec3 *src, POINT3_I *pts)
-{
-    Vec3 v;
-    int k;
-
-    for (k = 0; k < 4; k++) {
-        m3_transform(&view_matrix, &src[k], &v);
-        board_project(&v, &pts[k]);
-        pts[k].x += board_offset_x;
-        pts[k].y += board_offset_y;
-    }
-}
-
-/* draw one square's inner quad by its kind (written out twice in the original, in each of
- * board_draw's loops) */
-static void draw_square_kind(int i, int kind, BoardSquare *sq, POINT3_I *pts, int solid)
-{
-    int colour, t;
-
-    colour = square_colours[game_square_colour(i)];
-    t = game_square_frame(kind, i);
-    switch (kind) {
-    case 0:
-    case 1:
-    case 2:
-        if (kind == 2)
-            poly_fill(4, pts, (BYTE)colour);
-        else if (solid)
-            poly_fill(4, pts, (BYTE)sq->colour);
-        else
-            poly_copy(4, pts, texture_bitmap.bits);
-        break;
-    case 3:
-        square_textures[t]->zero_color = (BYTE)colour;
-        poly_texture(pts, square_textures[t]);
-        break;
-    case 4:
-        bonus_textures[t]->zero_color = (BYTE)colour;
-        poly_texture(pts, bonus_textures[t]);
-        break;
-    case 5:
-        block_textures[t]->zero_color = (BYTE)colour;
-        poly_texture(pts, block_textures[t]);
-        break;
-    case 6:
-        poly_texture(pts, special_textures[game_square_colour(i)]);
-        break;
-    }
-}
-
 /* 0x004050a0: draw the board: every square on a full redraw, else the one square that
  * changed; then the cube, if it moved */
 void board_draw(void)
@@ -302,8 +251,10 @@ void board_draw(void)
     POINT3_I pts[4];
     Vec3 v[4];
     RECT r;
-    int solid, i, kind, k;
+    Matrix rm;
+    int solid, i, kind, k, colour, t;
     BoardSquare *sq;
+    Vec3 off;
 
     solid = level_solid();
     if (board_full_redraw) {
@@ -312,11 +263,49 @@ void board_draw(void)
             if (kind == 7)
                 continue;
             if (!solid) {
-                project_quad(sq->top, pts);
+                for (k = 0; k < 4; k++) {
+                    m3_transform(&view_matrix, &sq->top[k], &v[k]);
+                    board_project(&v[k], &pts[k]);
+                    pts[k].x += board_offset_x;
+                    pts[k].y += board_offset_y;
+                }
                 poly_fill(4, pts, (BYTE)sq->colour);
             }
-            project_quad(sq->inner, pts);
-            draw_square_kind(i, kind, sq, pts, solid);
+            for (k = 0; k < 4; k++) {
+                m3_transform(&view_matrix, &sq->inner[k], &v[k]);
+                board_project(&v[k], &pts[k]);
+                pts[k].x += board_offset_x;
+                pts[k].y += board_offset_y;
+            }
+            colour = square_colours[game_square_colour(i)];
+            t = game_square_frame(kind, i);
+            switch (kind) {
+            case 0:
+            case 1:
+            case 2:
+                if (kind == 2)
+                    poly_fill(4, pts, (BYTE)colour);
+                else if (solid)
+                    poly_fill(4, pts, (BYTE)sq->colour);
+                else
+                    poly_copy(4, pts, texture_bitmap.bits);
+                break;
+            case 3:
+                square_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, square_textures[t]);
+                break;
+            case 4:
+                bonus_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, bonus_textures[t]);
+                break;
+            case 5:
+                block_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, block_textures[t]);
+                break;
+            case 6:
+                poly_texture(pts, special_textures[game_square_colour(i)]);
+                break;
+            }
         }
         board_square_dirty = 0;
         board_need_full_redraw = 1;
@@ -346,9 +335,9 @@ void board_draw(void)
                 board_square_rect.bottom = pts[k].y;
         }
         /* flip to window rows */
-        k = board_square_rect.top;
+        k = screen_h - board_square_rect.top - 1;
         board_square_rect.top = screen_h - board_square_rect.bottom - 1;
-        board_square_rect.bottom = screen_h - k - 1;
+        board_square_rect.bottom = k;
         if (!cube_moved && IntersectRect(&r, &cube_screen_rect, &board_square_rect)) {
             board_restore_cube_area();
             cube_moved = 1;
@@ -358,8 +347,41 @@ void board_draw(void)
         } else {
             if (!solid)
                 poly_fill(4, pts, (BYTE)sq->colour);
-            project_quad(sq->inner, pts);
-            draw_square_kind(board_redraw_square, kind, sq, pts, solid);
+            for (k = 0; k < 4; k++) {
+                m3_transform(&view_matrix, &sq->inner[k], &v[k]);
+                board_project(&v[k], &pts[k]);
+                pts[k].x += board_offset_x;
+                pts[k].y += board_offset_y;
+            }
+            colour = square_colours[game_square_colour(board_redraw_square)];
+            t = game_square_frame(kind, board_redraw_square);
+            switch (kind) {
+            case 0:
+            case 1:
+            case 2:
+                if (kind == 2)
+                    poly_fill(4, pts, (BYTE)colour);
+                else if (solid)
+                    poly_fill(4, pts, (BYTE)sq->colour);
+                else
+                    poly_copy(4, pts, texture_bitmap.bits);
+                break;
+            case 3:
+                square_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, square_textures[t]);
+                break;
+            case 4:
+                bonus_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, bonus_textures[t]);
+                break;
+            case 5:
+                block_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, block_textures[t]);
+                break;
+            case 6:
+                poly_texture(pts, special_textures[game_square_colour(board_redraw_square)]);
+                break;
+            }
         }
         board_square_dirty = 0;
     } else {
@@ -370,7 +392,6 @@ void board_draw(void)
     /* the cube: rotate its points by the roll so far, then draw its visible faces */
     cube_reset_points(10.0f);
     if (*(DWORD *)&cube_angle & 0x7fffffff) {
-        Matrix rm;
         if (cube_roll_y)
             m3_rotation_x(&rm, cube_angle);
         else
@@ -378,18 +399,15 @@ void board_draw(void)
         for (k = 0; k < 8; k++)
             m3_transform(&rm, &cube_points[k], &cube_points[k]);
     }
-    {
-        Vec3 off;
-        off.x = (float)((cube_col - board_centre_col) * 10.0);
-        off.y = (float)((board_centre_row - cube_row) * 10.0);
-        off.z = 0;
-        for (k = 0; k < 8; k++) {
-            v3_add(&off, &cube_points[k], &cube_points[k]);
-            m3_transform(&view_matrix, &cube_points[k], &cube_points_view[k]);
-            board_project(&cube_points_view[k], &cube_points_screen[k]);
-            cube_points_screen[k].x += board_offset_x;
-            cube_points_screen[k].y += board_offset_y;
-        }
+    off.x = (float)((cube_col - board_centre_col) * 10.0);
+    off.y = (float)((board_centre_row - cube_row) * 10.0);
+    off.z = 0;
+    for (k = 0; k < 8; k++) {
+        v3_add(&off, &cube_points[k], &cube_points[k]);
+        m3_transform(&view_matrix, &cube_points[k], &cube_points_view[k]);
+        board_project(&cube_points_view[k], &cube_points_screen[k]);
+        cube_points_screen[k].x += board_offset_x;
+        cube_points_screen[k].y += board_offset_y;
     }
     cube_update_rect();
     cube_save_area();

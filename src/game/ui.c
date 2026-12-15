@@ -1893,7 +1893,7 @@ INT_PTR ui_keymap(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 }
 
 /* 0x00416660: a key's name ("Left", "Num 4"), NULL when it has none */
-char *key_name(int key, char *buf)
+char *key_name(WORD key, char *buf)
 {
     LONG code = (LONG)MapVirtualKey((WORD)key, 0) << 16;
 
@@ -1916,33 +1916,16 @@ char *key_name(int key, char *buf)
 #define KM_UP 0x64
 #define KM_DOWN 0x66
 
-static void keymap_add(HWND hwnd, int id, int dir, WORD vk, char *name)
-{
-    int idx = (WORD)SendDlgItemMessage(hwnd, id, CB_INSERTSTRING, (WPARAM)-1, (LPARAM)name);
-
-    SendDlgItemMessage(hwnd, id, CB_SETITEMDATA, idx, vk);
-    if (key_map[dir] == vk)
-        SendDlgItemMessage(hwnd, id, CB_SETCURSEL, idx, 0);
-}
-
-static void keymap_show(HWND hwnd, int id, int vk)
-{
-    char name[20];
-
-    SendDlgItemMessage(hwnd, id, CB_SETCURSEL,
-                       SendDlgItemMessage(hwnd, id, CB_FINDSTRINGEXACT, 0,
-                                          (LPARAM)key_name(vk, name)), 0);
-}
-
 /* 0x004166b0: the keyboard dialog: a combo box of keys for each direction; a key may be used
  * once */
 INT_PTR CALLBACK keymap_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     char name[20];
-    WORD *p, vk, last, is_char;
-    int left, right, up, down, code;
+    WORD *p, vk, last, is_char, code;
+    int left, right, up, down, idx;
 
-    if (msg == WM_INITDIALOG) {
+    switch (msg) {
+    case WM_INITDIALOG:
         for (p = keymap_keys; *p != 0xffff; p++) {
             vk = *p & 0xff;
             is_char = *p & 0x4000;
@@ -1963,10 +1946,22 @@ INT_PTR CALLBACK keymap_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
             for (; vk <= last; vk++) {
                 if (!is_char && !key_name(vk, name))
                     continue;
-                keymap_add(hwnd, KM_LEFT, 0, vk, name);
-                keymap_add(hwnd, KM_RIGHT, 1, vk, name);
-                keymap_add(hwnd, KM_UP, 2, vk, name);
-                keymap_add(hwnd, KM_DOWN, 3, vk, name);
+                idx = (WORD)SendDlgItemMessage(hwnd, KM_LEFT, CB_INSERTSTRING, (WPARAM)-1, (LPARAM)name);
+                SendDlgItemMessage(hwnd, KM_LEFT, CB_SETITEMDATA, idx, vk);
+                if (key_map[0] == vk)
+                    SendDlgItemMessage(hwnd, KM_LEFT, CB_SETCURSEL, idx, 0);
+                idx = (WORD)SendDlgItemMessage(hwnd, KM_RIGHT, CB_INSERTSTRING, (WPARAM)-1, (LPARAM)name);
+                SendDlgItemMessage(hwnd, KM_RIGHT, CB_SETITEMDATA, idx, vk);
+                if (key_map[1] == vk)
+                    SendDlgItemMessage(hwnd, KM_RIGHT, CB_SETCURSEL, idx, 0);
+                idx = (WORD)SendDlgItemMessage(hwnd, KM_UP, CB_INSERTSTRING, (WPARAM)-1, (LPARAM)name);
+                SendDlgItemMessage(hwnd, KM_UP, CB_SETITEMDATA, idx, vk);
+                if (key_map[2] == vk)
+                    SendDlgItemMessage(hwnd, KM_UP, CB_SETCURSEL, idx, 0);
+                idx = (WORD)SendDlgItemMessage(hwnd, KM_DOWN, CB_INSERTSTRING, (WPARAM)-1, (LPARAM)name);
+                SendDlgItemMessage(hwnd, KM_DOWN, CB_SETITEMDATA, idx, vk);
+                if (key_map[3] == vk)
+                    SendDlgItemMessage(hwnd, KM_DOWN, CB_SETCURSEL, idx, 0);
             }
         }
         keymap_new_left = key_map[0];
@@ -1974,16 +1969,17 @@ INT_PTR CALLBACK keymap_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         keymap_new_up = key_map[2];
         keymap_new_down = key_map[3];
         ui_center_dialog(main_hwnd, hwnd);
-    } else if (msg == WM_COMMAND) {
+        return keymap_bld_proc(hwnd, msg, wparam, lparam);
+    case WM_COMMAND:
         code = HIWORD(wparam);
-        left = (int)SendDlgItemMessage(hwnd, KM_LEFT, CB_GETITEMDATA,
-                                       (WORD)SendDlgItemMessage(hwnd, KM_LEFT, CB_GETCURSEL, 0, 0), 0);
-        right = (int)SendDlgItemMessage(hwnd, KM_RIGHT, CB_GETITEMDATA,
-                                        (WORD)SendDlgItemMessage(hwnd, KM_RIGHT, CB_GETCURSEL, 0, 0), 0);
-        up = (int)SendDlgItemMessage(hwnd, KM_UP, CB_GETITEMDATA,
-                                     (WORD)SendDlgItemMessage(hwnd, KM_UP, CB_GETCURSEL, 0, 0), 0);
-        down = (int)SendDlgItemMessage(hwnd, KM_DOWN, CB_GETITEMDATA,
-                                       (WORD)SendDlgItemMessage(hwnd, KM_DOWN, CB_GETCURSEL, 0, 0), 0);
+        idx = (WORD)SendDlgItemMessage(hwnd, KM_LEFT, CB_GETCURSEL, 0, 0);
+        left = (int)SendDlgItemMessage(hwnd, KM_LEFT, CB_GETITEMDATA, idx, 0);
+        idx = (WORD)SendDlgItemMessage(hwnd, KM_RIGHT, CB_GETCURSEL, 0, 0);
+        right = (int)SendDlgItemMessage(hwnd, KM_RIGHT, CB_GETITEMDATA, idx, 0);
+        idx = (WORD)SendDlgItemMessage(hwnd, KM_UP, CB_GETCURSEL, 0, 0);
+        up = (int)SendDlgItemMessage(hwnd, KM_UP, CB_GETITEMDATA, idx, 0);
+        idx = (WORD)SendDlgItemMessage(hwnd, KM_DOWN, CB_GETCURSEL, 0, 0);
+        down = (int)SendDlgItemMessage(hwnd, KM_DOWN, CB_GETITEMDATA, idx, 0);
         switch (LOWORD(wparam)) {
         case IDOK:
             key_map[0] = keymap_new_left;
@@ -1992,66 +1988,87 @@ INT_PTR CALLBACK keymap_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
             key_map[3] = keymap_new_down;
             if (!keymap_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDOK);
-            return 1;
+            break;
         case IDCANCEL:
             if (!keymap_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDCANCEL);
-            return 1;
+            break;
         case KM_UP:
-            if (code != CBN_SELENDOK && code != CBN_SELENDCANCEL)
-                return 1;
-            if (code != CBN_SELENDCANCEL && down != up && up != left && up != right) {
-                keymap_new_up = up;
-                return 1;
+            if (code == CBN_SELENDOK || code == CBN_SELENDCANCEL) {
+                if (code != CBN_SELENDCANCEL && down != up && up != left && up != right)
+                    keymap_new_up = up;
+                else {
+                    if (code != CBN_SELENDCANCEL)
+                        MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION); /* in use */
+                    SendDlgItemMessage(hwnd, KM_UP, CB_SETCURSEL,
+                                       SendDlgItemMessage(hwnd, KM_UP, CB_FINDSTRINGEXACT, 0,
+                                                          (LPARAM)key_name(keymap_new_up, name)), 0);
+                }
             }
-            if (code != CBN_SELENDCANCEL)
-                MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION); /* in use */
-            keymap_show(hwnd, KM_UP, keymap_new_up);
-            return 1;
+            break;
         case KM_DOWN:
-            if (code != CBN_SELENDOK && code != CBN_SELENDCANCEL)
-                return 1;
-            if (code != CBN_SELENDCANCEL && down != up && down != left && down != right) {
-                keymap_new_down = down;
-                return 1;
+            if (code == CBN_SELENDOK || code == CBN_SELENDCANCEL) {
+                if (code != CBN_SELENDCANCEL && down != up && down != left && down != right)
+                    keymap_new_down = down;
+                else {
+                    if (code != CBN_SELENDCANCEL)
+                        MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
+                    SendDlgItemMessage(hwnd, KM_DOWN, CB_SETCURSEL,
+                                       SendDlgItemMessage(hwnd, KM_DOWN, CB_FINDSTRINGEXACT, 0,
+                                                          (LPARAM)key_name(keymap_new_down, name)), 0);
+                }
             }
-            if (code != CBN_SELENDCANCEL)
-                MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
-            keymap_show(hwnd, KM_DOWN, keymap_new_down);
-            return 1;
+            break;
         case KM_LEFT:
-            if (code != CBN_SELENDOK && code != CBN_SELENDCANCEL)
-                return 1;
-            if (code != CBN_SELENDCANCEL && down != left && up != left && right != left) {
-                keymap_new_left = left;
-                return 1;
+            if (code == CBN_SELENDOK || code == CBN_SELENDCANCEL) {
+                if (code != CBN_SELENDCANCEL && down != left && up != left && right != left)
+                    keymap_new_left = left;
+                else {
+                    if (code != CBN_SELENDCANCEL)
+                        MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
+                    SendDlgItemMessage(hwnd, KM_LEFT, CB_SETCURSEL,
+                                       SendDlgItemMessage(hwnd, KM_LEFT, CB_FINDSTRINGEXACT, 0,
+                                                          (LPARAM)key_name(keymap_new_left, name)), 0);
+                }
             }
-            if (code != CBN_SELENDCANCEL)
-                MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
-            keymap_show(hwnd, KM_LEFT, keymap_new_left);
-            return 1;
+            break;
         case KM_RIGHT:
-            if (code != CBN_SELENDOK && code != CBN_SELENDCANCEL)
-                return 1;
-            if (code != CBN_SELENDCANCEL && down != right && left != right && up != right) {
-                keymap_new_right = right;
-                return 1;
+            if (code == CBN_SELENDOK || code == CBN_SELENDCANCEL) {
+                if (code != CBN_SELENDCANCEL && down != right && left != right && up != right)
+                    keymap_new_right = right;
+                else {
+                    if (code != CBN_SELENDCANCEL)
+                        MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
+                    SendDlgItemMessage(hwnd, KM_RIGHT, CB_SETCURSEL,
+                                       SendDlgItemMessage(hwnd, KM_RIGHT, CB_FINDSTRINGEXACT, 0,
+                                                          (LPARAM)key_name(keymap_new_right, name)), 0);
+                }
             }
-            if (code != CBN_SELENDCANCEL)
-                MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
-            keymap_show(hwnd, KM_RIGHT, keymap_new_right);
-            return 1;
+            break;
         case 0x6d: /* the arrow keys again */
             keymap_new_left = VK_LEFT;
             keymap_new_right = VK_RIGHT;
             keymap_new_up = VK_UP;
             keymap_new_down = VK_DOWN;
-            keymap_show(hwnd, KM_LEFT, keymap_new_left);
-            keymap_show(hwnd, KM_RIGHT, keymap_new_right);
-            keymap_show(hwnd, KM_UP, keymap_new_up);
-            keymap_show(hwnd, KM_DOWN, keymap_new_down);
-            return 1;
+            SendDlgItemMessage(hwnd, KM_LEFT, CB_SETCURSEL,
+                               SendDlgItemMessage(hwnd, KM_LEFT, CB_FINDSTRINGEXACT, 0,
+                                                  (LPARAM)key_name(keymap_new_left, name)), 0);
+            SendDlgItemMessage(hwnd, KM_RIGHT, CB_SETCURSEL,
+                               SendDlgItemMessage(hwnd, KM_RIGHT, CB_FINDSTRINGEXACT, 0,
+                                                  (LPARAM)key_name(keymap_new_right, name)), 0);
+            SendDlgItemMessage(hwnd, KM_UP, CB_SETCURSEL,
+                               SendDlgItemMessage(hwnd, KM_UP, CB_FINDSTRINGEXACT, 0,
+                                                  (LPARAM)key_name(keymap_new_up, name)), 0);
+            SendDlgItemMessage(hwnd, KM_DOWN, CB_SETCURSEL,
+                               SendDlgItemMessage(hwnd, KM_DOWN, CB_FINDSTRINGEXACT, 0,
+                                                  (LPARAM)key_name(keymap_new_down, name)), 0);
+            break;
+        default:
+            return keymap_bld_proc(hwnd, msg, wparam, lparam);
         }
+        break;
+    default:
+        return keymap_bld_proc(hwnd, msg, wparam, lparam);
     }
-    return keymap_bld_proc(hwnd, msg, wparam, lparam);
+    return 1;
 }
