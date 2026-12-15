@@ -13,8 +13,7 @@
  * Where the original repeats a call for each control (the generated code has one line per
  * control), this file loops over a table of the controls in the same order.
  *
- * Decompiled so far: 0x00411c60 - 0x00413bff and the keyboard map (0x00416560 - 0x0041664a).
- * The rest is still in gen_pending.c for the port; see docs/PLAN.md.
+ * All of the object is decompiled.
  */
 #include "endorfun.h"
 
@@ -27,6 +26,7 @@ INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 INT_PTR CALLBACK mouse_sensitivity_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 INT_PTR CALLBACK about_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK keymap_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 /* --- the score board window, "ef_score" ------------------------------------------------------ */
 
@@ -554,7 +554,7 @@ INT_PTR status_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 INT_PTR keymap_dialog(HWND parent, LPCSTR name)
 {
     INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "KEYMAP", parent,
-                               (DLGPROC)sub_4166b0, 0);
+                               keymap_proc, 0);
     if (r == -1)
         sub_40d010(parent, 4001, name ? name : "KEYMAP", MB_ICONHAND);
     return r;
@@ -1591,4 +1591,158 @@ char *key_name(int key, char *buf)
     if ((WORD)key >= VK_PRIOR && (WORD)key <= VK_DELETE)
         code |= 0x1000000; /* the extended keys */
     return GetKeyNameText(code, buf, 19) ? buf : NULL;
+}
+
+/* 0x00435678: the keys offered: 0x8000 starts a range (the next word ends it), 0x4000 is a
+ * character looked up with MapVirtualKey, 0xffff ends the list */
+/* 0x00435678 */ WORD keymap_keys[22] EXE_DATA(0x00435678);
+/* 0x0042babc */ int keymap_new_up;
+/* 0x0042bac0 */ int keymap_new_right;
+/* 0x0042bac4 */ int keymap_new_down;
+/* 0x0042bac8 */ int keymap_new_left;
+
+/* the four combo boxes, in the order of key_map */
+#define KM_LEFT 0x67
+#define KM_RIGHT 0x68
+#define KM_UP 0x64
+#define KM_DOWN 0x66
+
+static void keymap_add(HWND hwnd, int id, int dir, WORD vk, char *name)
+{
+    int idx = (WORD)SendDlgItemMessage(hwnd, id, CB_INSERTSTRING, (WPARAM)-1, (LPARAM)name);
+
+    SendDlgItemMessage(hwnd, id, CB_SETITEMDATA, idx, vk);
+    if (key_map[dir] == vk)
+        SendDlgItemMessage(hwnd, id, CB_SETCURSEL, idx, 0);
+}
+
+static void keymap_show(HWND hwnd, int id, int vk)
+{
+    char name[20];
+
+    SendDlgItemMessage(hwnd, id, CB_SETCURSEL,
+                       SendDlgItemMessage(hwnd, id, CB_FINDSTRINGEXACT, 0,
+                                          (LPARAM)key_name(vk, name)), 0);
+}
+
+/* 0x004166b0: the keyboard dialog: a combo box of keys for each direction; a key may be used
+ * once */
+INT_PTR CALLBACK keymap_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    char name[20];
+    WORD *p, vk, last, is_char;
+    int left, right, up, down, code;
+
+    if (msg == WM_INITDIALOG) {
+        for (p = keymap_keys; *p != 0xffff; p++) {
+            vk = *p & 0xff;
+            is_char = *p & 0x4000;
+            if (is_char) {
+                /* the virtual key that types this character */
+                for (last = 0x80; last < 0x100; last++)
+                    if (MapVirtualKey(last, 2) == vk)
+                        break;
+                if (last == 0x100)
+                    continue;
+                name[0] = (char)vk;
+                name[1] = 0;
+                vk = last;
+            } else if (*p & 0x8000)
+                last = *++p;
+            else
+                last = vk;
+            for (; vk <= last; vk++) {
+                if (!is_char && !key_name(vk, name))
+                    continue;
+                keymap_add(hwnd, KM_LEFT, 0, vk, name);
+                keymap_add(hwnd, KM_RIGHT, 1, vk, name);
+                keymap_add(hwnd, KM_UP, 2, vk, name);
+                keymap_add(hwnd, KM_DOWN, 3, vk, name);
+            }
+        }
+        keymap_new_left = key_map[0];
+        keymap_new_right = key_map[1];
+        keymap_new_up = key_map[2];
+        keymap_new_down = key_map[3];
+        ui_center_dialog(main_hwnd, hwnd);
+    } else if (msg == WM_COMMAND) {
+        code = HIWORD(wparam);
+        left = (int)SendDlgItemMessage(hwnd, KM_LEFT, CB_GETITEMDATA,
+                                       (WORD)SendDlgItemMessage(hwnd, KM_LEFT, CB_GETCURSEL, 0, 0), 0);
+        right = (int)SendDlgItemMessage(hwnd, KM_RIGHT, CB_GETITEMDATA,
+                                        (WORD)SendDlgItemMessage(hwnd, KM_RIGHT, CB_GETCURSEL, 0, 0), 0);
+        up = (int)SendDlgItemMessage(hwnd, KM_UP, CB_GETITEMDATA,
+                                     (WORD)SendDlgItemMessage(hwnd, KM_UP, CB_GETCURSEL, 0, 0), 0);
+        down = (int)SendDlgItemMessage(hwnd, KM_DOWN, CB_GETITEMDATA,
+                                       (WORD)SendDlgItemMessage(hwnd, KM_DOWN, CB_GETCURSEL, 0, 0), 0);
+        switch (LOWORD(wparam)) {
+        case IDOK:
+            key_map[0] = keymap_new_left;
+            key_map[1] = keymap_new_right;
+            key_map[2] = keymap_new_up;
+            key_map[3] = keymap_new_down;
+            if (!keymap_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDOK);
+            return 1;
+        case IDCANCEL:
+            if (!keymap_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDCANCEL);
+            return 1;
+        case KM_UP:
+            if (code != CBN_SELENDOK && code != CBN_SELENDCANCEL)
+                return 1;
+            if (code != CBN_SELENDCANCEL && down != up && up != left && up != right) {
+                keymap_new_up = up;
+                return 1;
+            }
+            if (code != CBN_SELENDCANCEL)
+                MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION); /* in use */
+            keymap_show(hwnd, KM_UP, keymap_new_up);
+            return 1;
+        case KM_DOWN:
+            if (code != CBN_SELENDOK && code != CBN_SELENDCANCEL)
+                return 1;
+            if (code != CBN_SELENDCANCEL && down != up && down != left && down != right) {
+                keymap_new_down = down;
+                return 1;
+            }
+            if (code != CBN_SELENDCANCEL)
+                MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
+            keymap_show(hwnd, KM_DOWN, keymap_new_down);
+            return 1;
+        case KM_LEFT:
+            if (code != CBN_SELENDOK && code != CBN_SELENDCANCEL)
+                return 1;
+            if (code != CBN_SELENDCANCEL && down != left && up != left && right != left) {
+                keymap_new_left = left;
+                return 1;
+            }
+            if (code != CBN_SELENDCANCEL)
+                MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
+            keymap_show(hwnd, KM_LEFT, keymap_new_left);
+            return 1;
+        case KM_RIGHT:
+            if (code != CBN_SELENDOK && code != CBN_SELENDCANCEL)
+                return 1;
+            if (code != CBN_SELENDCANCEL && down != right && left != right && up != right) {
+                keymap_new_right = right;
+                return 1;
+            }
+            if (code != CBN_SELENDCANCEL)
+                MessageBox(hwnd, load_string(72, 0), NULL, MB_ICONEXCLAMATION);
+            keymap_show(hwnd, KM_RIGHT, keymap_new_right);
+            return 1;
+        case 0x6d: /* the arrow keys again */
+            keymap_new_left = VK_LEFT;
+            keymap_new_right = VK_RIGHT;
+            keymap_new_up = VK_UP;
+            keymap_new_down = VK_DOWN;
+            keymap_show(hwnd, KM_LEFT, keymap_new_left);
+            keymap_show(hwnd, KM_RIGHT, keymap_new_right);
+            keymap_show(hwnd, KM_UP, keymap_new_up);
+            keymap_show(hwnd, KM_DOWN, keymap_new_down);
+            return 1;
+        }
+    }
+    return keymap_bld_proc(hwnd, msg, wparam, lparam);
 }

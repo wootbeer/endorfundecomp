@@ -707,6 +707,12 @@ int keymap_get(int dir);
 int keymap_direction(int key);
 INT_PTR ui_keymap(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 char *key_name(int key, char *buf);
+extern WORD keymap_keys[22];
+extern int keymap_new_up;
+extern int keymap_new_right;
+extern int keymap_new_down;
+extern int keymap_new_left;
+INT_PTR CALLBACK keymap_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 /* view3d.c */
 extern Vec3 view_neg_eye;
@@ -790,6 +796,5 @@ int sub_40d5c0();
 int sub_40d5e0();
 int sub_40d600();
 int sub_40d610();
-int sub_4166b0();
 
 #endif

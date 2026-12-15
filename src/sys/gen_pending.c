@@ -27,4 +27,3 @@ int sub_40d5c0() { return pending_call(0x40d5c0); }
 int sub_40d5e0() { return pending_call(0x40d5e0); }
 int sub_40d600() { return pending_call(0x40d600); }
 int sub_40d610() { return pending_call(0x40d610); }
-int sub_4166b0() { return pending_call(0x4166b0); }

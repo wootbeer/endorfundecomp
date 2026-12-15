@@ -35,6 +35,7 @@ const ExeDataEntry exe_data_table[] = {
     {0x00435660, &play_mode, sizeof play_mode}, /* ui.c */
     {0x00435664, &select_unused, sizeof select_unused}, /* ui.c */
     {0x00435668, &key_map, sizeof key_map}, /* ui.c */
+    {0x00435678, &keymap_keys, sizeof keymap_keys}, /* ui.c */
     {0x00435930, &cube_rolls, sizeof cube_rolls}, /* game.c */
     {0x00435a20, &level_count, sizeof level_count}, /* game.c */
     {0x00435a24, &bonus_level_count, sizeof bonus_level_count}, /* game.c */

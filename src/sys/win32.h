@@ -817,6 +817,11 @@ BOOL w32_SetWindowText(HWND, LPCSTR);
 
 /* --- controls, dialogs, menus (ui.c and the WindowsMAKER run-time) -------------------------- */
 #define WM_MEASUREITEM 0x002C
+#define CB_INSERTSTRING 0x014A
+#define CB_SETITEMDATA 0x0151
+#define CB_GETITEMDATA 0x0150
+#define CBN_SELENDOK 9
+#define CBN_SELENDCANCEL 10
 #define WM_HSCROLL 0x0114
 #define WM_VSCROLL 0x0115
 #define ODT_LISTBOX 2
