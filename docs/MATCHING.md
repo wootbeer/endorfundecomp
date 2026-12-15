@@ -172,6 +172,26 @@ main.c, wm_runtime.c):
 - `ATOM` returned as `BOOL`: the class registrations return `BOOL` (`and eax, 0xffff`).
 - Types the code shows: `GameEntry` is packed (0xd6 bytes are allocated); the `.ELV` header's
   version is a signed `short` (`jl`/`jge` against 5).
+- WindowsMAKER's `*_bld_proc` functions are generated code with no tables: each control is
+  its own call, and `WM_CTLCOLOR*` is a `switch` on the control's id with a `case` per control,
+  each with its own `SetBkMode` and `return bld_control_brush` (`about_bld_proc`,
+  `status_bld_proc`, `keymap_bld_proc`). In `select_game_bld_proc` the frame 0x7d has its own
+  jump-table entry that goes to the common exit: `case 0x7d: break;` gives one entry fewer
+  (CL merges it with the default), 32 bytes of the table differ.
+- Static helpers the original doesn't have are written out at each call site
+  (`project_quad` / `draw_square_kind` in `board_draw`, `keymap_add` / `keymap_show` in
+  `keymap_proc`): the code at each place is the same as the helper's, but the registers and the
+  frame are the caller's. `keymap_proc` is `switch (msg)`, and its `WM_COMMAND` cases `break` to
+  one `return 1`; with a `return 1` in each case CL writes the epilogue out each time.
+- Element types show in the loads: `square_colours` is read as dwords (`[eax*4 + ...]`), so it
+  is `int[6]`, not `BYTE[24]`; `key_name`'s callers push the key without `and 0xffff`, so it
+  takes a `WORD`.
+- In `board_draw`, the cube's three point arrays (`cube_points`, `cube_points_view`,
+  `cube_points_screen`, one after the other at 0x00434078) are walked with one pointer and
+  offsets 0x60 and 0xc0 from it (`lea edi, [esi+0x60]`). CL can do that only for one symbol, so
+  in the original they were most likely one struct (or array); as three arrays the loop keeps an
+  offset and three bases. Not changed yet: it touches every use in board.c and the port's data
+  table.
 - Not matched, and why:
   - `files_ask_open_name` / `files_ask_save_name` (two copies of the same dialog code in the
     EXE): `strcat(file, ".ESG")` is, in the EXE, `repne scasb` / `dec edi` and a 5-byte copy of
@@ -197,6 +217,9 @@ with the original at its address from `decomp/symbols.txt`:
   `symbols.txt` plus the same offset (a call may go through the incremental linker's `jmp`
   thunk), or the same import (checked by name in the EXE's import table). Fields whose target
   the tool cannot know (static data, string literals, the C library) are counted and shown.
+  A `switch`'s jump table is static data: its entries are not checked, so a `MATCH` with a
+  `switch` says nothing about which `case` goes where. Check that by hand (a `case` that falls
+  into the next one instead of `break`ing can match).
 
 With a function name it prints `MATCH` or both listings side by side, differing lines marked
 `*`; a `DIFFER` line ends in `same instructions` when the two have the same mnemonics in
