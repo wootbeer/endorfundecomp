@@ -668,8 +668,8 @@ void games_init(void)
 {
     char last[30];
     char name[256];
-    HWND lb;
     int i, n, found = 0;
+    HWND lb;
     GameEntry *best = NULL;
 
     files_ini_path(path_buffer);
@@ -692,8 +692,11 @@ void games_init(void)
             best = current_game;
             found = 1;
         } else if (current_game->experience == EXP_QUICKENING) {
-            if (best == NULL || strcmp(current_game->title, best->title) < 0)
+            if (best == NULL)
                 best = current_game;
+            else if (strcmp(current_game->title, best->title) < 0)
+                best = current_game;
+
         }
     }
     current_game = NULL;
