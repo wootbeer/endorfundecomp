@@ -178,12 +178,12 @@ HPALETTE CopyPalette(HPALETTE hpal);
 /* files.c */
 extern char level_set_path[MAX_PATH];
 extern char home_dir[MAX_PATH];
-extern short lose_message_count;
 extern int names_mangled;
 extern char save_name[MAX_PATH];
 extern int save_as;
 extern char win_picture_name[20];
 extern short win_message_count;
+extern short lose_message_count;
 extern short *message_offsets;
 extern char install_dir[MAX_PATH];
 extern char *messages;

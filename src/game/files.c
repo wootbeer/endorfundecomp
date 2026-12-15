@@ -20,12 +20,13 @@ const char *w32_path(const char *win, int for_write);
 
 /* 0x0042c5d0 */ char level_set_path[MAX_PATH];
 /* 0x0042cc80 */ char home_dir[MAX_PATH];       /* the program's directory */
-/* 0x0042c6d4 */ short lose_message_count;
 /* 0x0042c6d8 */ int names_mangled;            /* the CD has X102RHYT.WAV, not !102RHYT.WAV */
 /* 0x0042c6e0 */ char save_name[MAX_PATH];     /* the saved game's file */
 /* 0x0042c7e4 */ int save_as;
 /* 0x0042c7f0 */ char win_picture_name[20];
 /* 0x0042c80c */ short win_message_count;
+/* 0x0042c6d4 */ short lose_message_count; /* declared after win_message_count: messages_load
+                                           * adds the two in this order */
 /* 0x0042c810 */ short *message_offsets;       /* lose messages, then win messages */
 /* 0x0042c820 */ char install_dir[MAX_PATH];
 /* 0x0042c924 */ char *messages;               /* ENDOISMS.TXT */
@@ -954,11 +955,11 @@ void messages_load(void)
     short *o;
     int in_win = 0;
 
-    f = _lopen(path_join("", "ENDOISMS.TXT"), OF_READ);
-    if (f < 0)
+    if ((f = _lopen(path_join("", "ENDOISMS.TXT"), OF_READ)) < 0)
         return;
-    size = _llseek(f, 0, 2) & 0x7fff;
+    size = _llseek(f, 0, 2);
     _llseek(f, 0, 0);
+    size &= 0x7fff;
     messages = (char *)mem_alloc(size + 1);
     if (messages == NULL || _lread(f, messages, size) != (UINT)size) {
         _lclose(f);
@@ -975,12 +976,12 @@ void messages_load(void)
             p++;
         if (in_win)
             win_message_count++;
-        else if (strncmp("[Win Messages]", p, 14) == 0)
-            in_win = 1;
-        else
+        else if (strncmp("[Win Messages]", p, 14))
             lose_message_count++;
+        else
+            in_win = 1;
     }
-    message_offsets = (short *)mem_alloc((lose_message_count + win_message_count) * 2);
+    message_offsets = (short *)mem_alloc((win_message_count + lose_message_count) * 2);
     if (message_offsets == NULL) {
         mem_free(messages);
         messages = NULL;
@@ -989,9 +990,10 @@ void messages_load(void)
     win_message_offsets = message_offsets + lose_message_count;
     if (win_message_count)
         win_message_count--; /* the empty piece after the last line */
-    in_win = 0;
+    p = messages;
     o = message_offsets;
-    for (p = messages; p; p = strchr(p, '\r')) {
+    in_win = 0;
+    for (; p; p = strchr(p, '\r')) {
         while (*p && *p < ' ')
             *p++ = 0;
         *o++ = (short)(p - messages);
