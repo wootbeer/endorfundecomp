@@ -167,9 +167,12 @@ The whole EXE
 
 `link_exe.py` compiles every file of `src/game` with `/Ox`, in the order of the original's
 objects, and links them incrementally with LINK 2.50, `LIBC.LIB` and the system libraries into
-`build/match/endorf95.exe`. It writes, in `build/match` only: the `.def` of the nine exported
-window and dialog procedures (their WindowsMAKER names from your EXE's export table, the C
-functions from `decomp/symbols.txt`) and the globals no C file defines yet.
+`build/match/endorf95.exe`. It writes, in `build/match` only (made from your EXE each time,
+never committed): the `.def` of the nine exported window and dialog procedures (their
+WindowsMAKER names from your EXE's export table, the C functions from `decomp/symbols.txt`),
+the globals no C file defines yet, an object per C file with its `EXE_DATA` tables (your EXE's
+bytes in `.data`, linked after the file's object; their pointers get relocations to the
+functions and globals they point at), and `endorf95.res` from your EXE's resources.
 
 `pe_compare.py` compares the linker's headers (version, entry point), the sections (address,
 sizes, contents, the bytes under base relocations left out unless `--exact`), the imports and
@@ -181,8 +184,9 @@ the exports; `--section .text --from 4026c0 --to 41e9c0` narrows it down. First 
 | imports | the same 203 functions of the 5 DLLs, in another order | |
 | exports | the same 9 | |
 | `.text` | 0x23a06 bytes | 0x25be6 |
-| `.data` | 0x2e18 | 0x39c0 (the `EXE_DATA` tables are not in the C: they land in `.bss`) |
-| `.rsrc` | none yet | 0x73f9 |
+| `.data` | 0x37d8, 48% the same bytes at the same offsets | 0x39c0 |
+| `.bss` | 0xa464 | 0xb104 |
+| `.rsrc` | 0x73f9 (the same size; at another address) | 0x73f9 |
 | padding | one run of `CC` after each object, 20 | 20 |
 
 The game's code is 0x1a13c bytes built against 0x1c300: the functions that still differ, and
@@ -190,8 +194,9 @@ seven static helpers the C has where the original has the code written out (`pro
 `draw_square_kind`, `write_int`, `use_game`, `about_has_font`, `keymap_add`, `keymap_show`),
 which also add ILT entries (590 against 581).
 
-Still to do for a whole match: the `EXE_DATA` tables (an object made at build time from your
-EXE, never committed), the resources (likewise), the order of the imports, and every function.
+Still to do for a whole match: every function, the static helpers written out as in the
+original, the order of the imports, and the `.data` and `.bss` layouts (`EXE_DATA` tables
+between a file's other globals, string literals).
 
 The C run-time
 --------------

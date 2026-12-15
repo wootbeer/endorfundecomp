@@ -76,8 +76,9 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
   149 of its functions by their code
 - [x] a whole EXE linked by LINK 2.50 from the C (`decomp/tools/link_exe.py`), compared section
   by section (`decomp/tools/pe_compare.py`): the same imports and exports, padding per object
-- [ ] whole-EXE match: `EXE_DATA` and resources from the player's EXE at build time, the
-  imports' order, the static helpers written out as in the original, every function
+- [x] `EXE_DATA` tables and resources made from the player's EXE at link time (in `build/`)
+- [ ] whole-EXE match: every function, the static helpers written out as in the original,
+  the imports' order, the `.data` and `.bss` layouts
 
 5. Project
 ----------
