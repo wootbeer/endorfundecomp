@@ -10,6 +10,7 @@
  * DIR holds the game's files (the CD's contents); ENDORFUN_DIR is used when --game is not
  * given, else the current folder. --screenshot saves the screen after MS milliseconds (default
  * 3000) and quits: with --headless no window is opened, for testing without a display.
+ * --focus out@MS or in@MS: the window loses or regains the focus.
  * The rest script a test, MS milliseconds after the start: --press presses a key (F1-F12,
  * LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, or a letter or digit),
  * --shot saves the screen and goes on, --click and --rclick click at a point of the screen,
@@ -35,7 +36,7 @@ static Uint32 shot_at = 3000, start;
 static int scale = 1;
 static char title[128] = "Endorfun";
 
-enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_QUIT };
+enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_QUIT };
 #define MAX_EVENTS 256
 static struct {
     int kind;
@@ -87,6 +88,12 @@ static int add_event(int kind, const char *arg)
         break;
     case EV_MENU:
         events[nevents].vk = (WPARAM)atoi(arg);
+        break;
+    case EV_FOCUS:            /* in or out */
+        if (len == 2 && !strncasecmp(arg, "in", 2))
+            events[nevents].x = 1;
+        else if (!(len == 3 && !strncasecmp(arg, "out", 3)))
+            return 0;
         break;
     case EV_SHOT:
     case EV_TYPE:
@@ -232,6 +239,14 @@ void port_check_quit(void)
         case EV_SIZE:
             port_resize(events[i].x, events[i].y);
             break;
+        case EV_FOCUS: {      /* as the window manager would send it */
+            SDL_Event e;
+            memset(&e, 0, sizeof e);
+            e.type = SDL_WINDOWEVENT;
+            e.window.event = events[i].x ? SDL_WINDOWEVENT_FOCUS_GAINED : SDL_WINDOWEVENT_FOCUS_LOST;
+            SDL_PushEvent(&e);
+            break;
+        }
         case EV_QUIT:
             exit(0);
         }
@@ -279,6 +294,8 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--menu") && i + 1 < argc && add_event(EV_MENU, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--size") && i + 1 < argc && add_event(EV_SIZE, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--focus") && i + 1 < argc && add_event(EV_FOCUS, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--quit") && i + 1 < argc && add_event(EV_QUIT, argv[i + 1]))
             i++;

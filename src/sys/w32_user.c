@@ -1429,9 +1429,13 @@ void w32_pump_events(void)
                            mouse_x, mouse_y, e.type == SDL_MOUSEBUTTONDOWN ? MK_RBUTTON : 0);
             break;
         case SDL_WINDOWEVENT:
+            /* as Windows does when another program is switched to and back: the
+             * application is told first, then the window with the focus */
             if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+                w32_SendMessage(w32_main_window, WM_ACTIVATEAPP, 0, 0);
                 w32_SendMessage(w32_main_window, WM_KILLFOCUS, 0, 0);
             } else if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
+                w32_SendMessage(w32_main_window, WM_ACTIVATEAPP, 1, 0);
                 w32_SendMessage(w32_main_window, WM_SETFOCUS, 0, 0);
             } else if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
                 port_window_resized(e.window.data1, e.window.data2);

@@ -28,6 +28,7 @@ start, and screen coordinates are the game's (800 x 600 by default):
 | `--type TEXT@MS` | type characters (names in dialogs) |
 | `--menu ID@MS` | a menu command, by its `IDM_` number (`src/game/endorfun.h`: 4000 Select New Game, 4004 Save Game As, 4005 Play Saved Game...) |
 | `--size WxH@MS` | resize the game's window |
+| `--focus out@MS`, `--focus in@MS` | the window loses or gets back the focus (another program switched to and back) |
 | `--quit MS` | quit |
 
 `--menu` posts the command straight to the main window, so it gets through even while a modal

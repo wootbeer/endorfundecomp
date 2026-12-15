@@ -540,6 +540,14 @@ HWND bld_create_window_thunk(void)
 }
 
 /* 0x0041e0f0 */
+#ifndef MATCHING
+/* port: losing the focus stops the music (game_pause); a loop with no game going on (the
+ * title's, an end screen's) starts again when the window comes back */
+extern int sound_loop_on;
+void sound_replay_loop(void);
+static int port_loop_stopped;
+#endif
+
 LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     WINDOWPLACEMENT wp;
@@ -591,9 +599,17 @@ LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
                 InvalidateRect(main_hwnd, NULL, TRUE);
                 UpdateWindow(main_hwnd);
                 title_timer_start(0);
+#ifndef MATCHING
+                if (port_loop_stopped)  /* the title's or an end screen's music */
+                    sound_replay_loop();
+                port_loop_stopped = 0;
+#endif
             }
             return 0;
         }
+#ifndef MATCHING
+        port_loop_stopped = sound_loop_on && !game_playing() && !game_paused();
+#endif
         app_active = 0;
         window_stop_playing();
         InvalidateRect(main_hwnd, NULL, TRUE);

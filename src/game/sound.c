@@ -19,6 +19,9 @@
 /* 0x0042ce40 */ char effects_dir[32];
 /* 0x0042ce5c */ int cd_present;
 /* 0x0042ce60 */ char loop_name[MAX_PATH];
+#ifndef MATCHING
+int sound_loop_on;                               /* port: a loop is playing */
+#endif
 /* 0x00434bc8 */ int last_effect = -1;
 /* 0x00434bcc */ int sound_mode = -1;
 /* 0x00434ca0 */ SoundEffect sound_effects[17] = {
@@ -281,6 +284,9 @@ void sound_play_loop(const char *name)
     loop_data = data;
     if (data)
         sndPlaySound((LPCSTR)data, flags | SND_ASYNC | SND_NODEFAULT | SND_MEMORY | SND_LOOP);
+#ifndef MATCHING
+    sound_loop_on = data != NULL;
+#endif
     if (old)
         global_free_ptr(old);
 }
@@ -289,7 +295,22 @@ void sound_play_loop(const char *name)
 void sound_stop(void)
 {
     sndPlaySound(NULL, SND_ASYNC);
+#ifndef MATCHING
+    sound_loop_on = 0;
+#endif
 }
+
+#ifndef MATCHING
+/* port: start the last loop again (the title's or an end screen's, which losing the focus
+ * stopped; see main_wnd_proc's WM_ACTIVATEAPP) */
+void sound_replay_loop(void)
+{
+    if (sound_mode == 0 && loop_data) {
+        sndPlaySound((LPCSTR)loop_data, SND_ASYNC | SND_NODEFAULT | SND_MEMORY | SND_LOOP);
+        sound_loop_on = 1;
+    }
+}
+#endif
 
 /* 0x0040eb10: play an effect of a kind (in effects mode); variant -1 picks one at random */
 void sound_effect(int kind, int variant)
