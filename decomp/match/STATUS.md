@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**408 of 580 functions match.**
+**413 of 580 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -17,7 +17,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | game.c | 90 | 110 |
 | gdrv.c | 13 | 22 |
 | ilbm.c | 7 | 16 |
-| main.c | 18 | 22 |
+| main.c | 20 | 22 |
 | math3d.c | 18 | 24 |
 | matrix.c | 0 | 2 |
 | memory.c | 3 | 3 |
@@ -30,7 +30,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | ui.c | 46 | 69 |
 | view3d.c | 2 | 4 |
 | window.c | 14 | 20 |
-| wm_runtime.c | 65 | 90 |
+| wm_runtime.c | 68 | 90 |
 
 | Address | Function | Bytes | Unchecked fields |
 |---|---|---|---|
@@ -138,6 +138,9 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040aff0 | `wm_children_extent` | 121 |  |
 | 0x0040b480 | `wm_show_modeless` | 64 |  |
 | 0x0040bbd0 | `wm_toolbar_margins` | 248 | 5 |
+| 0x0040c520 | `wm_set_brush` | 52 | 1 |
+| 0x0040c560 | `wm_set_pattern_brush` | 91 | 1 |
+| 0x0040c5c0 | `wm_free_brush` | 59 | 2 |
 | 0x0040c600 | `wm_stock_brush` | 29 |  |
 | 0x0040c620 | `wm_control_brush` | 32 | 1 |
 | 0x0040c640 | `wm_class_brush` | 58 |  |
@@ -425,10 +428,12 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041cd50 | `window_get_mouse_sensitivity` | 6 |  |
 | 0x0041cd60 | `window_set_mouse_sensitivity` | 10 |  |
 | 0x0041cfd0 | `bld_init_app` | 38 | 2 |
+| 0x0041d000 | `bld_register_classes` | 58 |  |
 | 0x0041d040 | `bld_create_main_window` | 5 |  |
 | 0x0041d050 | `bld_load_accelerators` | 25 |  |
 | 0x0041d070 | `bld_exit_app` | 31 |  |
 | 0x0041d090 | `bld_translate` | 88 |  |
+| 0x0041d0f0 | `bld_register_main_class` | 128 | 2 |
 | 0x0041d170 | `bld_exit_hook` | 6 |  |
 | 0x0041d180 | `bld_create_window` | 53 | 2 |
 | 0x0041d1c0 | `bld_default_proc` | 432 | 8 |
