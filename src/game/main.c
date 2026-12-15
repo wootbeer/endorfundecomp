@@ -19,7 +19,12 @@
 /* 0x00435fa0 */ UINT toolbar_msg EXE_DATA(0x00435fa0);
 /* 0x00435fa4 */ UINT help_msg EXE_DATA(0x00435fa4);
 /* 0x00435fbc */ HACCEL main_accel EXE_DATA(0x00435fbc);
+/* 0x00435fa8 */ int help_enabled EXE_DATA(0x00435fa8);   /* 0: the run-time's help is off */
+/* 0x00435fac */ int grey_controls EXE_DATA(0x00435fac);  /* 0: which controls the run-time greys */
+/* 0x00435fb4 */ HINSTANCE bitmap_instance EXE_DATA(0x00435fb4);
 /* 0x00435fc0 */ HWND modeless_dialog EXE_DATA(0x00435fc0);
+/* 0x00435fc4 */ DLGPROC modeless_proc EXE_DATA(0x00435fc4);
+/* 0x00435fc8 */ HWND mdi_client EXE_DATA(0x00435fc8);   /* none: Endorfun is not an MDI program */
 /* 0x00435fd0 */ int app_active EXE_DATA(0x00435fd0);    /* 1 */
 
 LRESULT main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
@@ -73,7 +78,7 @@ int bld_translate(MSG *msg)
 {
     if (TranslateAccelerator(main_hwnd, main_accel, msg))
         return 1;
-    if (sub_40d610(msg))
+    if (bld_modeless_message(msg))
         return 1;
     if (modeless_dialog && IsDialogMessage(modeless_dialog, msg))
         return 1;
@@ -122,13 +127,13 @@ LRESULT bld_default_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CREATE:
         return window_create(hwnd, msg, wparam, lparam);
     case WM_MOVE:
-        sub_40d320(hwnd);
+        bld_focus_toolbars(hwnd);
         return 0;
     case WM_SIZE:
-        sub_40d390(hwnd, msg, wparam, LOWORD(lparam), HIWORD(lparam), 0);
+        bld_layout_toolbars(hwnd, msg, wparam, LOWORD(lparam), HIWORD(lparam), 0);
         return window_size(hwnd, msg, wparam, lparam);
     case WM_SETFOCUS:
-        sub_40d310(hwnd);
+        bld_focus_client(hwnd);
         return 0;
     case WM_PAINT:
         return window_paint(hwnd, msg, wparam, lparam);
@@ -266,7 +271,7 @@ int bld_command(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 }
 
 /* 0x0041d880 */
-int bld_post_help(HWND hwnd)
+int bld_post_help(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     PostMessage(hwnd, help_msg, 0, 0);
     return 0;
@@ -275,14 +280,14 @@ int bld_post_help(HWND hwnd)
 /* 0x0041d8a0 */
 int bld_user_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam, int kind, LRESULT *result)
 {
-    return sub_40d590(hwnd, msg, wparam, lparam, kind, result, 0);
+    return bld_runtime_proc(hwnd, msg, wparam, lparam, kind, result, 0);
 }
 
 /* 0x0041d8d0: for the dialogs: the toolbar message hands over a value */
 int bld_dialog_user_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam, int value, int kind,
                          int *handled)
 {
-    int h = 0;
+    LRESULT h = 0;
     int r;
 
     if (msg == toolbar_msg) {
@@ -290,8 +295,8 @@ int bld_dialog_user_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam, int 
         *handled = 1;
         return 1;
     }
-    r = sub_40d590(hwnd, msg, wparam, lparam, kind, &h, 1);
-    *handled = h;
+    r = bld_runtime_proc(hwnd, msg, wparam, lparam, kind, &h, 1);
+    *handled = (int)h;
     return r;
 }
 
@@ -351,7 +356,7 @@ int bld_set_menu(HWND hwnd, LPCSTR name)
     if (!menu) {
         menu = LoadMenu(main_hinstance, name);
         if (!menu) {
-            sub_40d010(hwnd, 4002, name, 0x40);
+            bld_message_box(hwnd, 4002, name, 0x40);
             return 0;
         }
     }

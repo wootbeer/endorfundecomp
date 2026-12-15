@@ -18,7 +18,7 @@
 
 enum {
     OBJ_WINDOW = 1, OBJ_DC, OBJ_PALETTE, OBJ_BITMAP, OBJ_BRUSH, OBJ_MENU, OBJ_ACCEL,
-    OBJ_CURSOR, OBJ_ICON, OBJ_FONT, OBJ_RSRC, OBJ_INSTANCE, OBJ_MMIO
+    OBJ_CURSOR, OBJ_ICON, OBJ_FONT, OBJ_RSRC, OBJ_INSTANCE, OBJ_MMIO, OBJ_PEN
 };
 
 typedef struct ListItem {
@@ -26,27 +26,53 @@ typedef struct ListItem {
     LPARAM data;
 } ListItem;
 
+typedef struct Prop {
+    char name[24];
+    HANDLE value;
+} Prop;
+
+#define MAX_PROPS 8
+
 struct w32_object {
     int type;
     union {
         struct {
             char cls[32];
             WNDPROC proc;
-            DWORD style;
-            struct w32_object *parent;
-            int x, y, w, h;          /* x, y: in the parent's client area (the screen's) */
-            int visible, needs_paint, maximized, destroyed;
+            DLGPROC dlgproc;         /* dialogs: the program's dialog procedure */
+            DWORD style, exstyle;
+            UINT cls_style;
+            HBRUSH background;       /* the class's */
+            struct w32_object *parent; /* child windows: the parent; pop-ups: the owner */
+            int x, y, w, h;          /* the window rectangle: in the parent's client area
+                                      * (children) or on the screen (the others) */
+            int visible, needs_paint, needs_erase, maximized, destroyed, disabled;
+            unsigned seq;            /* creation order: siblings' z-order */
             HMENU menu;
             int id;
+            char *text;
+            HFONT font;
+            Prop props[MAX_PROPS];
+            LRESULT msgresult;       /* DWL_MSGRESULT */
+            LONG user;               /* GWL_USERDATA */
+            int ended;               /* dialogs: EndDialog was called */
+            INT_PTR result;
+            /* controls */
             ListItem *items;         /* list and combo boxes */
-            int nitems, cursel;
+            int nitems, cursel, top, item_h;
+            int check, pushed, dropped;
+            int smin, smax, spos;    /* scroll bars */
+            struct w32_object *list; /* combo boxes: the dropped list */
         } win;
         struct {
             struct w32_object *hwnd; /* NULL: the screen */
             struct w32_object *palette;
             struct w32_object *bitmap; /* memory DCs */
-            COLORREF text;
+            struct w32_object *brush, *pen, *font;
+            COLORREF text, bk;
             int bkmode;
+            int x, y;                /* MoveToEx */
+            int whole;               /* GetWindowDC: the non-client area too */
         } dc;
         struct {
             int count;
@@ -59,7 +85,15 @@ struct w32_object {
         struct {
             COLORREF colour;
             int null;
+            struct w32_object *pattern;
         } brush;
+        struct {
+            COLORREF colour;
+            int style, width;
+        } pen;
+        struct {
+            int height, weight;
+        } font;
         struct {
             const void *data;
             DWORD size;
@@ -80,11 +114,35 @@ extern int w32_screen_dirty;
 void w32_screen_resize(int w, int h);
 void w32_window_origin(HWND hwnd, int *x, int *y);
 BYTE w32_nearest(COLORREF c);
+/* text in the port's font (w32_gdi.c) */
+int w32_text_width(HDC dc, const char *text, int n);
+int w32_line_height(HDC dc);
+void w32_draw_chars(HDC dc, int x, int y, const char *text, int n);
+void w32_fill(HDC dc, const RECT *r, COLORREF c);
+void w32_frame3d(HDC dc, const RECT *r, int sunken);
+int w32_is_stock(HGDIOBJ o);
+HDC w32_new_dc(HWND hwnd);
+extern const unsigned char w32_font8x8[95][8]; /* font8x8.c */
 
 /* the main window, the desktop (w32_user.c) */
 extern HWND w32_main_window;
 extern int w32_desktop_w, w32_desktop_h;
 void w32_pump_events(void);
+/* which window each screen pixel shows (slot + 1; 0: none), for clipping DCs */
+const BYTE *w32_owner_map(void);
+int w32_slot(HWND hwnd);
+void w32_dc_slots(HDC dc, BYTE allowed[256]);
+void w32_client_rect_screen(HWND h, RECT *r);  /* the client area in screen-buffer pixels */
+void w32_window_rect_buffer(HWND h, RECT *r);  /* the window in screen-buffer pixels */
+void w32_nc_insets(HWND h, RECT *in);
+HWND w32_create_control(HWND dlg, const char *cls, const char *text, DWORD style, int x, int y,
+                        int w, int h, int id);
+LRESULT w32_control_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
+int w32_is_control_class(const char *cls);
+LRESULT w32_dialog_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
+HWND w32_next_window(HWND after);  /* every window, in creation order */
+void w32_paint_nc(HWND h);
+int w32_is_descendant(HWND h, HWND of);
 
 /* files (w32_kernel.c) */
 const char *w32_path(const char *winpath, int for_write);

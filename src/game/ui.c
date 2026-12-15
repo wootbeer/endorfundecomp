@@ -71,7 +71,7 @@ HWND score_create(HWND parent)
     hwnd = CreateWindowEx(0, "BLD_ef_score", "ef_score", WS_POPUP, r.left, r.top, r.right,
                           r.bottom, parent, NULL, main_hinstance, NULL);
     if (!hwnd) {
-        sub_40d010(GetActiveWindow(), 4005, "ef_score", MB_ICONASTERISK);
+        bld_message_box(GetActiveWindow(), 4005, "ef_score", MB_ICONASTERISK);
         return NULL;
     }
     ShowWindow(hwnd, SW_SHOW);
@@ -90,13 +90,13 @@ LRESULT score_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CREATE:
         return score_on_create(hwnd, msg, wparam, lparam);
     case WM_MOVE:
-        sub_40d320(hwnd);
+        bld_focus_toolbars(hwnd);
         return 0;
     case WM_SIZE:
-        sub_40d390(hwnd, msg, wparam, LOWORD(lparam), HIWORD(lparam), 0);
+        bld_layout_toolbars(hwnd, msg, wparam, LOWORD(lparam), HIWORD(lparam), 0);
         return DefWindowProc(hwnd, msg, wparam, lparam);
     case WM_SETFOCUS:
-        sub_40d310(hwnd);
+        bld_focus_client(hwnd);
         return 0;
     case WM_PAINT:
         return score_paint(hwnd, msg, wparam, lparam);
@@ -147,7 +147,7 @@ HWND overcoat_create(HWND parent)
     hwnd = CreateWindowEx(0, "BLD_overcoat", "overcoat", WS_POPUP | WS_CLIPSIBLINGS, r.left,
                           r.top, r.right, r.bottom, parent, NULL, main_hinstance, NULL);
     if (!hwnd) {
-        sub_40d010(GetActiveWindow(), 4005, "overcoat", MB_ICONASTERISK);
+        bld_message_box(GetActiveWindow(), 4005, "overcoat", MB_ICONASTERISK);
         return NULL;
     }
     ShowWindow(hwnd, SW_SHOW);
@@ -164,13 +164,13 @@ LRESULT overcoat_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         return result;
     switch (msg) {
     case WM_MOVE:
-        sub_40d320(hwnd);
+        bld_focus_toolbars(hwnd);
         return 0;
     case WM_SIZE:
-        sub_40d390(hwnd, msg, wparam, LOWORD(lparam), HIWORD(lparam), 0);
+        bld_layout_toolbars(hwnd, msg, wparam, LOWORD(lparam), HIWORD(lparam), 0);
         return DefWindowProc(hwnd, msg, wparam, lparam);
     case WM_SETFOCUS:
-        sub_40d310(hwnd);
+        bld_focus_client(hwnd);
         return 0;
     }
     return DefWindowProc(hwnd, msg, wparam, lparam);
@@ -185,7 +185,7 @@ INT_PTR high_scores_dialog(HWND parent, LPCSTR name)
     INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "HIGH_SCORES", parent, scores_proc,
                                0);
     if (r == -1)
-        sub_40d010(parent, 4001, name ? name : "HIGH_SCORES", MB_ICONHAND);
+        bld_message_box(parent, 4001, name ? name : "HIGH_SCORES", MB_ICONHAND);
     return r;
 }
 
@@ -206,16 +206,16 @@ INT_PTR high_scores_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     switch (msg) {
     case WM_DESTROY:
         for (i = 0; i < sizeof high_scores_controls / sizeof high_scores_controls[0]; i++)
-            sub_40d4e0(GetDlgItem(hwnd, high_scores_controls[i]));
+            bld_free_brush(GetDlgItem(hwnd, high_scores_controls[i]));
         break;
     case WM_DRAWITEM:
-        if (sub_40d180(hwnd, lparam))
+        if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
             return 1;
         break;
     case WM_INITDIALOG:
         handled = 1;
         for (i = 0; i < sizeof high_scores_controls / sizeof high_scores_controls[0]; i++)
-            sub_40d4a0(GetDlgItem(hwnd, high_scores_controls[i]), DIALOG_GREY);
+            bld_set_brush(GetDlgItem(hwnd, high_scores_controls[i]), DIALOG_GREY);
         break;
     case WM_COMMAND:
         /* a menu command or an accelerator */
@@ -230,11 +230,11 @@ INT_PTR high_scores_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSCROLLBAR:
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
-            return sub_40d4f0(hwnd, 1);
+            return (INT_PTR)bld_dialog_brush(hwnd, 1);
         id = GetDlgCtrlID((HWND)lparam);
         if (id >= 0xb5 && id <= 0xd6 && id != 0xd3 && id != 0xd4) {
             SetBkMode((HDC)wparam, TRANSPARENT);
-            return sub_40d510((HWND)lparam);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
         }
         break;
     }
@@ -250,7 +250,7 @@ INT_PTR select_game_dialog(HWND parent, LPCSTR name)
     INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "SEL_GAME_EXP", parent, select_game_proc,
                                0);
     if (r == -1)
-        sub_40d010(parent, 4001, name ? name : "SEL_GAME_EXP", MB_ICONHAND);
+        bld_message_box(parent, 4001, name ? name : "SEL_GAME_EXP", MB_ICONHAND);
     return r;
 }
 
@@ -268,36 +268,36 @@ INT_PTR select_game_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     switch (msg) {
     case WM_DESTROY:
         for (i = 0; i < sizeof freed / sizeof freed[0]; i++)
-            sub_40d4e0(GetDlgItem(hwnd, freed[i]));
-        sub_40d460(hwnd, 0x76); /* its font */
-        sub_40d4e0(GetDlgItem(hwnd, 0x76));
-        sub_40d4e0(GetDlgItem(hwnd, 0x84));
-        sub_40d4e0(GetDlgItem(hwnd, 0x89));
+            bld_free_brush(GetDlgItem(hwnd, freed[i]));
+        bld_free_control_font(hwnd, 0x76); /* its font */
+        bld_free_brush(GetDlgItem(hwnd, 0x76));
+        bld_free_brush(GetDlgItem(hwnd, 0x84));
+        bld_free_brush(GetDlgItem(hwnd, 0x89));
         break;
     case WM_PAINT:
         /* the icon, drawn where the two hidden frames are */
         BeginPaint(hwnd, &ps);
-        sub_40d0b0(hwnd, &ps, "ENDORFUN", 0x7d);
-        sub_40d0b0(hwnd, &ps, "ENDORFUN", 0x89);
+        bld_paint_icon(hwnd, &ps, "ENDORFUN", 0x7d);
+        bld_paint_icon(hwnd, &ps, "ENDORFUN", 0x89);
         EndPaint(hwnd, &ps);
         break;
     case WM_DRAWITEM:
-        if (sub_40d180(hwnd, lparam))
+        if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
             return 1;
         break;
     case WM_INITDIALOG:
         handled = 1;
-        sub_40d4a0(GetDlgItem(hwnd, 0x69), DIALOG_GREY);
-        sub_40d4a0(GetDlgItem(hwnd, 0x65), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x69), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x65), DIALOG_GREY);
         ShowWindow(GetDlgItem(hwnd, 0x7d), SW_HIDE);
         for (i = 0; i < sizeof grey / sizeof grey[0]; i++)
-            sub_40d4a0(GetDlgItem(hwnd, grey[i]), DIALOG_GREY);
-        sub_40d4a0(GetDlgItem(hwnd, 0x81), RGB(255, 255, 255));
-        sub_40d4a0(GetDlgItem(hwnd, 0x83), RGB(255, 255, 255));
-        sub_40d4a0(GetDlgItem(hwnd, 0x82), RGB(255, 255, 255));
+            bld_set_brush(GetDlgItem(hwnd, grey[i]), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x81), RGB(255, 255, 255));
+        bld_set_brush(GetDlgItem(hwnd, 0x83), RGB(255, 255, 255));
+        bld_set_brush(GetDlgItem(hwnd, 0x82), RGB(255, 255, 255));
         /* a CreateFont for the control: 13 pixels, bold, System */
-        sub_40d400(hwnd, 0x76, -13, 0, 0, 0, 700, 0, 0, 0, 0, 1, 2, 1, 0x22, "System");
-        sub_40d4a0(GetDlgItem(hwnd, 0x84), DIALOG_GREY);
+        bld_set_control_font(hwnd, 0x76, -13, 0, 0, 0, 700, 0, 0, 0, 0, 1, 2, 1, 0x22, "System");
+        bld_set_brush(GetDlgItem(hwnd, 0x84), DIALOG_GREY);
         ShowWindow(GetDlgItem(hwnd, 0x89), SW_HIDE);
         break;
     case WM_COMMAND:
@@ -312,7 +312,7 @@ INT_PTR select_game_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSCROLLBAR:
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
-            return sub_40d4f0(hwnd, 1);
+            return (INT_PTR)bld_dialog_brush(hwnd, 1);
         switch (GetDlgCtrlID((HWND)lparam)) {
         case 0x81:
             SetTextColor((HDC)wparam, RGB(0, 0, 255));
@@ -329,7 +329,7 @@ INT_PTR select_game_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
             return handled;
         }
         SetBkMode((HDC)wparam, TRANSPARENT);
-        return sub_40d510((HWND)lparam);
+        return (INT_PTR)bld_control_brush((HWND)lparam);
     }
     return handled;
 }
@@ -343,7 +343,7 @@ INT_PTR mouse_sensitivity_dialog(HWND parent, LPCSTR name)
     INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "MOUSE_SENSITIVITY", parent,
                                mouse_sensitivity_proc, 0);
     if (r == -1)
-        sub_40d010(parent, 4001, name ? name : "MOUSE_SENSITIVITY", MB_ICONHAND);
+        bld_message_box(parent, 4001, name ? name : "MOUSE_SENSITIVITY", MB_ICONHAND);
     return r;
 }
 
@@ -357,17 +357,17 @@ INT_PTR mouse_sensitivity_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
         return handled;
     switch (msg) {
     case WM_DESTROY:
-        sub_40d4e0(GetDlgItem(hwnd, 0x66));
-        sub_40d4e0(GetDlgItem(hwnd, 0x65));
+        bld_free_brush(GetDlgItem(hwnd, 0x66));
+        bld_free_brush(GetDlgItem(hwnd, 0x65));
         break;
     case WM_DRAWITEM:
-        if (sub_40d180(hwnd, lparam))
+        if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
             return 1;
         break;
     case WM_INITDIALOG:
         handled = 1;
-        sub_40d4a0(GetDlgItem(hwnd, 0x66), DIALOG_GREY);
-        sub_40d4a0(GetDlgItem(hwnd, 0x65), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x66), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x65), DIALOG_GREY);
         break;
     case WM_COMMAND:
         if (lparam == 0 && bld_command(hwnd, msg, wparam, lparam))
@@ -381,11 +381,11 @@ INT_PTR mouse_sensitivity_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
     case WM_CTLCOLORSCROLLBAR:
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
-            return sub_40d4f0(hwnd, 1);
+            return (INT_PTR)bld_dialog_brush(hwnd, 1);
         id = GetDlgCtrlID((HWND)lparam);
         if (id == 0x65 || id == 0x66) {
             SetBkMode((HDC)wparam, TRANSPARENT);
-            return sub_40d510((HWND)lparam);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
         }
         break;
     }
@@ -400,7 +400,7 @@ INT_PTR about_dialog(HWND parent, LPCSTR name)
 {
     INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "EF_ABOUT", parent, about_proc, 0);
     if (r == -1)
-        sub_40d010(parent, 4001, name ? name : "EF_ABOUT", MB_ICONHAND);
+        bld_message_box(parent, 4001, name ? name : "EF_ABOUT", MB_ICONHAND);
     return r;
 }
 
@@ -427,21 +427,21 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_DESTROY:
         for (i = 0; i < sizeof about_controls / sizeof about_controls[0]; i++) {
             if (about_has_font(about_controls[i]))
-                sub_40d460(hwnd, about_controls[i]);
-            sub_40d4e0(GetDlgItem(hwnd, about_controls[i]));
+                bld_free_control_font(hwnd, about_controls[i]);
+            bld_free_brush(GetDlgItem(hwnd, about_controls[i]));
         }
         break;
     case WM_DRAWITEM:
-        if (sub_40d180(hwnd, lparam))
+        if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
             return 1;
         break;
     case WM_INITDIALOG:
         handled = 1;
         for (i = 0; i < sizeof about_controls / sizeof about_controls[0]; i++) {
-            sub_40d4a0(GetDlgItem(hwnd, about_controls[i]), DIALOG_GREY);
+            bld_set_brush(GetDlgItem(hwnd, about_controls[i]), DIALOG_GREY);
             /* a CreateFont: 12 pixels, normal weight, Times New Roman */
             if (about_has_font(about_controls[i]))
-                sub_40d400(hwnd, about_controls[i], -12, 0, 0, 0, 400, 0, 0, 0, 0, 3, 2, 1, 0x12,
+                bld_set_control_font(hwnd, about_controls[i], -12, 0, 0, 0, 400, 0, 0, 0, 0, 3, 2, 1, 0x12,
                            "Times New Roman");
         }
         break;
@@ -457,12 +457,12 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSCROLLBAR:
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
-            return sub_40d4f0(hwnd, 1);
+            return (INT_PTR)bld_dialog_brush(hwnd, 1);
         id = GetDlgCtrlID((HWND)lparam);
         for (i = 0; i < sizeof about_controls / sizeof about_controls[0]; i++)
             if (about_controls[i] == id) {
                 SetBkMode((HDC)wparam, TRANSPARENT);
-                return sub_40d510((HWND)lparam);
+                return (INT_PTR)bld_control_brush((HWND)lparam);
             }
         break;
     }
@@ -482,14 +482,14 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00413c00: create the status board dialog (template NULL: SCBD_CLIENT_LONG) */
 HWND status_dialog(HWND parent, LPCSTR name, int param)
 {
-    HWND hwnd = (HWND)sub_40d330(name ? name : "SCBD_CLIENT_LONG", parent, param, status_proc, 5, 0);
+    HWND hwnd = (HWND)bld_create_dialog(name ? name : "SCBD_CLIENT_LONG", parent, param, status_proc, 5, 0);
 
     if (!hwnd) {
-        sub_40d010(parent, 4001, name ? name : "SCBD_CLIENT_LONG", MB_ICONHAND);
+        bld_message_box(parent, 4001, name ? name : "SCBD_CLIENT_LONG", MB_ICONHAND);
         return NULL;
     }
-    if (!sub_40d5e0(hwnd, status_proc)) {
-        sub_40d010(parent, 4001, name ? name : "SCBD_CLIENT_LONG", MB_ICONHAND);
+    if (!bld_add_modeless(hwnd, status_proc)) {
+        bld_message_box(parent, 4001, name ? name : "SCBD_CLIENT_LONG", MB_ICONHAND);
         DestroyWindow(hwnd);
         return NULL;
     }
@@ -511,21 +511,21 @@ INT_PTR status_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     switch (msg) {
     case WM_DESTROY:
         for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
-            sub_40d4e0(GetDlgItem(hwnd, status_controls[i]));
+            bld_free_brush(GetDlgItem(hwnd, status_controls[i]));
         break;
     case WM_DRAWITEM:
-        if (sub_40d180(hwnd, lparam))
+        if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
             return 1;
         break;
     case WM_NCDESTROY:
-        sub_40d600(hwnd);
+        bld_remove_modeless(hwnd);
         break;
     case WM_INITDIALOG:
         handled = 1;
         if (GetParent(hwnd))
-            sub_40d2f0(GetParent(hwnd), hwnd);
+            bld_fit_client(GetParent(hwnd), hwnd);
         for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
-            sub_40d4a0(GetDlgItem(hwnd, status_controls[i]), RGB(0, 0, 0));
+            bld_set_brush(GetDlgItem(hwnd, status_controls[i]), RGB(0, 0, 0));
         break;
     case WM_CTLCOLORMSGBOX:
     case WM_CTLCOLOREDIT:
@@ -535,13 +535,13 @@ INT_PTR status_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSCROLLBAR:
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
-            return sub_40d4f0(hwnd, 5);
+            return (INT_PTR)bld_dialog_brush(hwnd, 5);
         id = GetDlgCtrlID((HWND)lparam);
         for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
             if (status_controls[i] == id) {
                 SetTextColor((HDC)wparam, DIALOG_GREY);
                 SetBkMode((HDC)wparam, TRANSPARENT);
-                return sub_40d510((HWND)lparam);
+                return (INT_PTR)bld_control_brush((HWND)lparam);
             }
         break;
     }
@@ -556,7 +556,7 @@ INT_PTR keymap_dialog(HWND parent, LPCSTR name)
     INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "KEYMAP", parent,
                                keymap_proc, 0);
     if (r == -1)
-        sub_40d010(parent, 4001, name ? name : "KEYMAP", MB_ICONHAND);
+        bld_message_box(parent, 4001, name ? name : "KEYMAP", MB_ICONHAND);
     return r;
 }
 
@@ -574,16 +574,16 @@ INT_PTR keymap_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     switch (msg) {
     case WM_DESTROY:
         for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
-            sub_40d4e0(GetDlgItem(hwnd, keymap_controls[i]));
+            bld_free_brush(GetDlgItem(hwnd, keymap_controls[i]));
         break;
     case WM_DRAWITEM:
-        if (sub_40d180(hwnd, lparam))
+        if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
             return 1;
         break;
     case WM_INITDIALOG:
         handled = 1;
         for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
-            sub_40d4a0(GetDlgItem(hwnd, keymap_controls[i]), DIALOG_GREY);
+            bld_set_brush(GetDlgItem(hwnd, keymap_controls[i]), DIALOG_GREY);
         break;
     case WM_COMMAND:
         if (lparam == 0 && bld_command(hwnd, msg, wparam, lparam))
@@ -597,12 +597,12 @@ INT_PTR keymap_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSCROLLBAR:
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
-            return sub_40d4f0(hwnd, 1);
+            return (INT_PTR)bld_dialog_brush(hwnd, 1);
         id = GetDlgCtrlID((HWND)lparam);
         for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
             if (keymap_controls[i] == id) {
                 SetBkMode((HDC)wparam, TRANSPARENT);
-                return sub_40d510((HWND)lparam);
+                return (INT_PTR)bld_control_brush((HWND)lparam);
             }
         break;
     }
@@ -655,7 +655,7 @@ INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSCROLLBAR:
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
-            return sub_40d4f0(hwnd, 5);
+            return (INT_PTR)bld_dialog_brush(hwnd, 5);
         /* the time blinks in its last 30 seconds; the bonus line shows when reached */
         if ((GetDlgCtrlID((HWND)lparam) == 0x6d && (short)game_get_time_left() <= 30 &&
              (game_get_time_left() & 1)) ||
@@ -668,7 +668,7 @@ INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         if (id == 0x6c || id == 0x6d || id == 0x71 || id == 0x72 || id == 0x73) {
             SetTextColor((HDC)wparam, DIALOG_GREY);
             SetBkMode((HDC)wparam, TRANSPARENT);
-            return sub_40c620((HWND)lparam);
+            return (INT_PTR)wm_control_brush((HWND)lparam);
         }
         break;
     }
@@ -747,7 +747,7 @@ LRESULT CALLBACK score_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 LRESULT score_paint(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER);
-    return sub_40d5c0(hwnd, msg, wparam, lparam);
+    return bld_def_proc(hwnd, msg, wparam, lparam);
 }
 
 /* 0x00414800: the status board's life force and level lines */
@@ -1460,7 +1460,7 @@ int ui_resume(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00416370: Help Contents */
 int ui_help(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    sub_40d570(hwnd, HELP_FINDER, 0);
+    bld_help(hwnd, HELP_FINDER, 0);
     return 1;
 }
 

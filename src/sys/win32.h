@@ -274,6 +274,18 @@ typedef struct {
     DWORD_PTR itemData;
 } MEASUREITEMSTRUCT;
 
+typedef struct {
+    LPVOID lpCreateParams;
+    HINSTANCE hInstance;
+    HMENU hMenu;
+    HWND hwndParent;
+    int cy, cx, y, x;
+    LONG style;
+    LPCSTR lpszName;
+    LPCSTR lpszClass;
+    DWORD dwExStyle;
+} CREATESTRUCT;
+
 /* --- constants ----------------------------------------------------------------------------- */
 
 #define OF_READ 0x0000
@@ -303,6 +315,32 @@ typedef struct {
 #define BLACK_BRUSH 4
 #define WHITE_BRUSH 0
 #define NULL_BRUSH 5
+#ifndef WHITE_PEN
+#define WHITE_PEN 6
+#define BLACK_PEN 7
+#define NULL_PEN 8
+#define OEM_FIXED_FONT 10
+#define ANSI_FIXED_FONT 11
+#define ANSI_VAR_FONT 12
+#define SYSTEM_FONT 13
+#define DEVICE_DEFAULT_FONT 14
+#define SYSTEM_FIXED_FONT 16
+#define DEFAULT_GUI_FONT 17
+#define PS_DASH 1
+#define PS_DOT 2
+#define PS_NULL 5
+#define DSTINVERT 0x00550009
+#define PATINVERT 0x005A0049
+#define BLACKNESS 0x00000042
+#define WHITENESS 0x00FF0062
+#define NOTSRCCOPY 0x00330008
+#define SRCINVERT 0x00660046
+#define SRCAND 0x008800C6
+#define SRCPAINT 0x00EE0086
+#define DT_BOTTOM 0x0008
+#define DT_EXPANDTABS 0x0040
+#define DT_NOCLIP 0x0100
+#endif
 #define TRANSPARENT 1
 #define OPAQUE 2
 #define NUMCOLORS 24
@@ -389,6 +427,9 @@ typedef struct {
 #define VK_INSERT 0x2D
 #define VK_DELETE 0x2E
 #define VK_F1 0x70
+#ifndef VK_F4
+#define VK_F4 0x73
+#endif
 
 #define WM_CREATE 0x0001
 #define WM_DESTROY 0x0002
@@ -755,6 +796,12 @@ UINT w32__lread(HFILE, void *, UINT);
 UINT w32__lwrite(HFILE, const void *, UINT);
 LPSTR w32_lstrcpy(LPSTR, LPCSTR);
 int w32_lstrlen(LPCSTR);
+/* the C library's rand as the game's (Microsoft's: 15 bits), on every platform */
+#include <stdlib.h>
+#define rand w32_rand
+#define srand w32_srand
+int w32_rand(void);
+void w32_srand(unsigned);
 BOOL w32_mciGetErrorString(DWORD, LPSTR, UINT);
 DWORD w32_mciSendCommand(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR);
 UINT w32_mmioClose(HMMIO, UINT);
@@ -895,6 +942,603 @@ LRESULT w32_SendDlgItemMessage(HWND, int, UINT, WPARAM, LPARAM);
 int w32_SetScrollPos(HWND, int, int, BOOL);
 BOOL w32_SetScrollRange(HWND, int, int, int, BOOL);
 BOOL w32_TextOut(HDC, int, int, LPCSTR, int);
+
+
+/* --- for the WindowsMAKER run-time (wm_runtime.c) ------------------------------------------- */
+
+#define DWL_MSGRESULT 0
+#define GCL_HBRBACKGROUND (-10)
+#define GCL_HCURSOR (-12)
+#define GWL_EXSTYLE (-20)
+#define GW_HWNDNEXT 2
+#define GW_CHILD 5
+#define MB_SYSTEMMODAL 0x1000
+#define MM_TEXT 1
+#define MSGF_DIALOGBOX 0
+#define MSGF_MENU 2
+#define ODA_SELECT 2
+#define ODS_DISABLED 0x0004
+#define PATCOPY 0x00F00021
+#define PS_SOLID 0
+#define RC_BITBLT 1
+#define RT_DIALOG MAKEINTRESOURCE(5)
+#define SB_LINEUP 0
+#define SB_LINEDOWN 1
+#define SB_PAGEUP 2
+#define SB_PAGEDOWN 3
+#define SB_TOP 6
+#define SB_BOTTOM 7
+#define SIZE_RESTORED 0
+#define SIZE_MAXIMIZED 2
+#define SM_CXSCREEN 0
+#define SM_CYSCREEN 1
+#define WM_ENTERIDLE 0x0121
+#define WM_MDIDESTROY 0x0221
+#define WM_MDIGETACTIVE 0x0229
+#define IDC_WAIT MAKEINTRESOURCE(32514)
+
+typedef struct {
+    DWORD style;
+    DWORD dwExtendedStyle;
+    WORD cdit;
+    short x, y, cx, cy;
+} DLGTEMPLATE;
+typedef const DLGTEMPLATE *LPCDLGTEMPLATE;
+
+
+/* --- windows, dialogs and controls drawn by the port (w32_user.c, w32_dialog.c) ----------- */
+
+#ifndef WS_GROUP
+#define WS_GROUP 0x00020000
+#endif
+#ifndef WS_TABSTOP
+#define WS_TABSTOP 0x00010000
+#endif
+#ifndef WS_DLGFRAME
+#define WS_DLGFRAME 0x00400000
+#endif
+#ifndef WS_VSCROLL
+#define WS_VSCROLL 0x00200000
+#endif
+#ifndef WS_HSCROLL
+#define WS_HSCROLL 0x00100000
+#endif
+#ifndef WS_DISABLED
+#define WS_DISABLED 0x08000000
+#endif
+#ifndef WS_EX_DLGMODALFRAME
+#define WS_EX_DLGMODALFRAME 0x00000001
+#endif
+#ifndef WS_EX_CLIENTEDGE
+#define WS_EX_CLIENTEDGE 0x00000200
+#endif
+#ifndef DS_ABSALIGN
+#define DS_ABSALIGN 0x01
+#endif
+#ifndef DS_SETFONT
+#define DS_SETFONT 0x40
+#endif
+#ifndef DS_MODALFRAME
+#define DS_MODALFRAME 0x80
+#endif
+#ifndef DS_CENTER
+#define DS_CENTER 0x0800
+#endif
+#ifndef GWL_ID
+#define GWL_ID (-12)
+#endif
+#ifndef GWL_USERDATA
+#define GWL_USERDATA (-21)
+#endif
+#ifndef GCL_STYLE
+#define GCL_STYLE (-26)
+#endif
+#ifndef GW_OWNER
+#define GW_OWNER 4
+#endif
+#ifndef HWND_TOP
+#define HWND_TOP ((HWND)0)
+#endif
+#ifndef HWND_TOPMOST
+#define HWND_TOPMOST ((HWND)(intptr_t)-1)
+#endif
+#ifndef SW_SHOWNA
+#define SW_SHOWNA 8
+#endif
+#ifndef SW_SHOWNOACTIVATE
+#define SW_SHOWNOACTIVATE 4
+#endif
+#ifndef SWP_HIDEWINDOW
+#define SWP_HIDEWINDOW 0x0080
+#endif
+#ifndef WM_NULL
+#define WM_NULL 0x0000
+#endif
+#ifndef WM_GETTEXTLENGTH
+#define WM_GETTEXTLENGTH 0x000E
+#endif
+#ifndef WM_NEXTDLGCTL
+#define WM_NEXTDLGCTL 0x0028
+#endif
+#ifndef WM_GETDLGCODE
+#define WM_GETDLGCODE 0x0087
+#endif
+#ifndef WM_NCPAINT
+#define WM_NCPAINT 0x0085
+#endif
+#ifndef WM_RBUTTONDBLCLK
+#define WM_RBUTTONDBLCLK 0x0206
+#endif
+#ifndef WM_COMPAREITEM
+#define WM_COMPAREITEM 0x0039
+#endif
+#ifndef WM_VKEYTOITEM
+#define WM_VKEYTOITEM 0x002E
+#endif
+#ifndef WM_CHARTOITEM
+#define WM_CHARTOITEM 0x002F
+#endif
+#ifndef WM_QUERYDRAGICON
+#define WM_QUERYDRAGICON 0x0037
+#endif
+#ifndef MK_LBUTTON
+#define MK_LBUTTON 0x0001
+#endif
+#ifndef MK_RBUTTON
+#define MK_RBUTTON 0x0002
+#endif
+#ifndef DM_GETDEFID
+#define DM_GETDEFID 0x0400
+#endif
+#ifndef DM_SETDEFID
+#define DM_SETDEFID 0x0401
+#endif
+#ifndef DC_HASDEFID
+#define DC_HASDEFID 0x534B
+#endif
+#ifndef DLGC_WANTARROWS
+#define DLGC_WANTARROWS 0x0001
+#endif
+#ifndef DLGC_WANTTAB
+#define DLGC_WANTTAB 0x0002
+#endif
+#ifndef DLGC_WANTALLKEYS
+#define DLGC_WANTALLKEYS 0x0004
+#endif
+#ifndef DLGC_HASSETSEL
+#define DLGC_HASSETSEL 0x0008
+#endif
+#ifndef DLGC_DEFPUSHBUTTON
+#define DLGC_DEFPUSHBUTTON 0x0010
+#endif
+#ifndef DLGC_UNDEFPUSHBUTTON
+#define DLGC_UNDEFPUSHBUTTON 0x0020
+#endif
+#ifndef DLGC_RADIOBUTTON
+#define DLGC_RADIOBUTTON 0x0040
+#endif
+#ifndef DLGC_WANTCHARS
+#define DLGC_WANTCHARS 0x0080
+#endif
+#ifndef DLGC_STATIC
+#define DLGC_STATIC 0x0100
+#endif
+#ifndef DLGC_BUTTON
+#define DLGC_BUTTON 0x2000
+#endif
+#ifndef BS_PUSHBUTTON
+#define BS_PUSHBUTTON 0x0
+#endif
+#ifndef BS_DEFPUSHBUTTON
+#define BS_DEFPUSHBUTTON 0x1
+#endif
+#ifndef BS_CHECKBOX
+#define BS_CHECKBOX 0x2
+#endif
+#ifndef BS_AUTOCHECKBOX
+#define BS_AUTOCHECKBOX 0x3
+#endif
+#ifndef BS_RADIOBUTTON
+#define BS_RADIOBUTTON 0x4
+#endif
+#ifndef BS_3STATE
+#define BS_3STATE 0x5
+#endif
+#ifndef BS_AUTO3STATE
+#define BS_AUTO3STATE 0x6
+#endif
+#ifndef BS_GROUPBOX
+#define BS_GROUPBOX 0x7
+#endif
+#ifndef BS_AUTORADIOBUTTON
+#define BS_AUTORADIOBUTTON 0x9
+#endif
+#ifndef BS_OWNERDRAW
+#define BS_OWNERDRAW 0xB
+#endif
+#ifndef BS_LEFTTEXT
+#define BS_LEFTTEXT 0x20
+#endif
+#ifndef BST_UNCHECKED
+#define BST_UNCHECKED 0
+#endif
+#ifndef BST_CHECKED
+#define BST_CHECKED 1
+#endif
+#ifndef BST_PUSHED
+#define BST_PUSHED 4
+#endif
+#ifndef BST_FOCUS
+#define BST_FOCUS 8
+#endif
+#ifndef BM_GETSTATE
+#define BM_GETSTATE 0x00F2
+#endif
+#ifndef BM_SETSTATE
+#define BM_SETSTATE 0x00F3
+#endif
+#ifndef BM_SETSTYLE
+#define BM_SETSTYLE 0x00F4
+#endif
+#ifndef BM_CLICK
+#define BM_CLICK 0x00F5
+#endif
+#ifndef SS_LEFT
+#define SS_LEFT 0x0
+#endif
+#ifndef SS_CENTER
+#define SS_CENTER 0x1
+#endif
+#ifndef SS_RIGHT
+#define SS_RIGHT 0x2
+#endif
+#ifndef SS_ICON
+#define SS_ICON 0x3
+#endif
+#ifndef SS_BLACKRECT
+#define SS_BLACKRECT 0x4
+#endif
+#ifndef SS_GRAYRECT
+#define SS_GRAYRECT 0x5
+#endif
+#ifndef SS_WHITERECT
+#define SS_WHITERECT 0x6
+#endif
+#ifndef SS_BLACKFRAME
+#define SS_BLACKFRAME 0x7
+#endif
+#ifndef SS_GRAYFRAME
+#define SS_GRAYFRAME 0x8
+#endif
+#ifndef SS_WHITEFRAME
+#define SS_WHITEFRAME 0x9
+#endif
+#ifndef SS_SIMPLE
+#define SS_SIMPLE 0xB
+#endif
+#ifndef SS_LEFTNOWORDWRAP
+#define SS_LEFTNOWORDWRAP 0xC
+#endif
+#ifndef SS_NOPREFIX
+#define SS_NOPREFIX 0x80
+#endif
+#ifndef LBS_NOTIFY
+#define LBS_NOTIFY 0x0001
+#endif
+#ifndef LBS_SORT
+#define LBS_SORT 0x0002
+#endif
+#ifndef LBS_OWNERDRAWFIXED
+#define LBS_OWNERDRAWFIXED 0x0010
+#endif
+#ifndef LBS_OWNERDRAWVARIABLE
+#define LBS_OWNERDRAWVARIABLE 0x0020
+#endif
+#ifndef LBS_HASSTRINGS
+#define LBS_HASSTRINGS 0x0040
+#endif
+#ifndef LB_GETTEXTLEN
+#define LB_GETTEXTLEN 0x018A
+#endif
+#ifndef LB_SELECTSTRING
+#define LB_SELECTSTRING 0x018C
+#endif
+#ifndef LB_GETTOPINDEX
+#define LB_GETTOPINDEX 0x018E
+#endif
+#ifndef LB_FINDSTRING
+#define LB_FINDSTRING 0x018F
+#endif
+#ifndef LB_SETTOPINDEX
+#define LB_SETTOPINDEX 0x0197
+#endif
+#ifndef LB_SETITEMHEIGHT
+#define LB_SETITEMHEIGHT 0x01A0
+#endif
+#ifndef LB_GETITEMHEIGHT
+#define LB_GETITEMHEIGHT 0x01A1
+#endif
+#ifndef LB_FINDSTRINGEXACT
+#define LB_FINDSTRINGEXACT 0x01A2
+#endif
+#ifndef LB_ERR
+#define LB_ERR (-1)
+#endif
+#ifndef LBN_SETFOCUS
+#define LBN_SETFOCUS 4
+#endif
+#ifndef LBN_KILLFOCUS
+#define LBN_KILLFOCUS 5
+#endif
+#ifndef CBS_SIMPLE
+#define CBS_SIMPLE 0x0001
+#endif
+#ifndef CBS_DROPDOWN
+#define CBS_DROPDOWN 0x0002
+#endif
+#ifndef CBS_DROPDOWNLIST
+#define CBS_DROPDOWNLIST 0x0003
+#endif
+#ifndef CBS_SORT
+#define CBS_SORT 0x0100
+#endif
+#ifndef CBS_HASSTRINGS
+#define CBS_HASSTRINGS 0x0200
+#endif
+#ifndef CB_DELETESTRING
+#define CB_DELETESTRING 0x0144
+#endif
+#ifndef CB_GETCOUNT
+#define CB_GETCOUNT 0x0146
+#endif
+#ifndef CB_GETLBTEXTLEN
+#define CB_GETLBTEXTLEN 0x0149
+#endif
+#ifndef CB_FINDSTRING
+#define CB_FINDSTRING 0x014C
+#endif
+#ifndef CB_SELECTSTRING
+#define CB_SELECTSTRING 0x014D
+#endif
+#ifndef CB_SHOWDROPDOWN
+#define CB_SHOWDROPDOWN 0x014F
+#endif
+#ifndef CB_GETDROPPEDSTATE
+#define CB_GETDROPPEDSTATE 0x0157
+#endif
+#ifndef CB_ERR
+#define CB_ERR (-1)
+#endif
+#ifndef CBN_DROPDOWN
+#define CBN_DROPDOWN 7
+#endif
+#ifndef CBN_CLOSEUP
+#define CBN_CLOSEUP 8
+#endif
+#ifndef ES_LEFT
+#define ES_LEFT 0x0000
+#endif
+#ifndef ES_MULTILINE
+#define ES_MULTILINE 0x0004
+#endif
+#ifndef ES_AUTOHSCROLL
+#define ES_AUTOHSCROLL 0x0080
+#endif
+#ifndef EM_GETSEL
+#define EM_GETSEL 0x00B0
+#endif
+#ifndef EM_SETSEL
+#define EM_SETSEL 0x00B1
+#endif
+#ifndef EN_CHANGE
+#define EN_CHANGE 0x0300
+#endif
+#ifndef SBS_HORZ
+#define SBS_HORZ 0
+#endif
+#ifndef SBS_VERT
+#define SBS_VERT 1
+#endif
+#ifndef SBM_SETPOS
+#define SBM_SETPOS 0x00E0
+#endif
+#ifndef SBM_GETPOS
+#define SBM_GETPOS 0x00E1
+#endif
+#ifndef SBM_SETRANGE
+#define SBM_SETRANGE 0x00E2
+#endif
+#ifndef SBM_GETRANGE
+#define SBM_GETRANGE 0x00E3
+#endif
+#ifndef SBM_SETRANGEREDRAW
+#define SBM_SETRANGEREDRAW 0x00E6
+#endif
+#ifndef SB_LEFT
+#define SB_LEFT 6
+#endif
+#ifndef SB_RIGHT
+#define SB_RIGHT 7
+#endif
+#ifndef SM_CXBORDER
+#define SM_CXBORDER 5
+#endif
+#ifndef SM_CYBORDER
+#define SM_CYBORDER 6
+#endif
+#ifndef SM_CYCAPTION
+#define SM_CYCAPTION 4
+#endif
+#ifndef SM_CXVSCROLL
+#define SM_CXVSCROLL 2
+#endif
+#ifndef SM_CYHSCROLL
+#define SM_CYHSCROLL 3
+#endif
+#ifndef SM_CYMENU
+#define SM_CYMENU 15
+#endif
+#ifndef SM_CXDLGFRAME
+#define SM_CXDLGFRAME 7
+#endif
+#ifndef SM_CYDLGFRAME
+#define SM_CYDLGFRAME 8
+#endif
+#ifndef IDABORT
+#define IDABORT 3
+#endif
+#ifndef IDRETRY
+#define IDRETRY 4
+#endif
+#ifndef IDIGNORE
+#define IDIGNORE 5
+#endif
+#ifndef MB_RETRYCANCEL
+#define MB_RETRYCANCEL 0x5
+#endif
+#ifndef MB_TYPEMASK
+#define MB_TYPEMASK 0xF
+#endif
+#ifndef COLOR_BTNSHADOW
+#define COLOR_BTNSHADOW 16
+#endif
+#ifndef COLOR_BTNTEXT
+#define COLOR_BTNTEXT 18
+#endif
+#ifndef COLOR_HIGHLIGHT
+#define COLOR_HIGHLIGHT 13
+#endif
+#ifndef COLOR_HIGHLIGHTTEXT
+#define COLOR_HIGHLIGHTTEXT 14
+#endif
+#ifndef COLOR_WINDOWTEXT
+#define COLOR_WINDOWTEXT 8
+#endif
+#ifndef COLOR_GRAYTEXT
+#define COLOR_GRAYTEXT 17
+#endif
+#ifndef FW_NORMAL
+#define FW_NORMAL 400
+#endif
+#ifndef FW_BOLD
+#define FW_BOLD 700
+#endif
+#define AdjustWindowRectEx w32_AdjustWindowRectEx
+BOOL w32_AdjustWindowRectEx(RECT *, DWORD, BOOL, DWORD);
+#define CreateDialogIndirectParam w32_CreateDialogIndirectParam
+HWND w32_CreateDialogIndirectParam(HINSTANCE, LPCDLGTEMPLATE, HWND, DLGPROC, LPARAM);
+#define CreateDialogParam w32_CreateDialogParam
+HWND w32_CreateDialogParam(HINSTANCE, LPCSTR, HWND, DLGPROC, LPARAM);
+#define CreateFont w32_CreateFont
+HFONT w32_CreateFont(int, int, int, int, int, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, LPCSTR);
+#define CreatePatternBrush w32_CreatePatternBrush
+HBRUSH w32_CreatePatternBrush(HBITMAP);
+#define CreatePen w32_CreatePen
+HPEN w32_CreatePen(int, int, COLORREF);
+#define DefDlgProc w32_DefDlgProc
+LRESULT w32_DefDlgProc(HWND, UINT, WPARAM, LPARAM);
+#define DefFrameProc w32_DefFrameProc
+LRESULT w32_DefFrameProc(HWND, HWND, UINT, WPARAM, LPARAM);
+#define DefMDIChildProc w32_DefMDIChildProc
+LRESULT w32_DefMDIChildProc(HWND, UINT, WPARAM, LPARAM);
+#define DrawIcon w32_DrawIcon
+BOOL w32_DrawIcon(HDC, int, int, HICON);
+#define EnableWindow w32_EnableWindow
+BOOL w32_EnableWindow(HWND, BOOL);
+#define BringWindowToTop w32_BringWindowToTop
+BOOL w32_BringWindowToTop(HWND);
+#define GetBrushOrgEx w32_GetBrushOrgEx
+BOOL w32_GetBrushOrgEx(HDC, POINT *);
+#define GetClassLong w32_GetClassLong
+DWORD w32_GetClassLong(HWND, int);
+#define GetClassName w32_GetClassName
+int w32_GetClassName(HWND, LPSTR, int);
+#define GetDialogBaseUnits w32_GetDialogBaseUnits
+LONG w32_GetDialogBaseUnits(void);
+#define GetDlgItemText w32_GetDlgItemText
+UINT w32_GetDlgItemText(HWND, int, LPSTR, int);
+#define GetDlgItemInt w32_GetDlgItemInt
+UINT w32_GetDlgItemInt(HWND, int, BOOL *, BOOL);
+#define GetNextDlgTabItem w32_GetNextDlgTabItem
+HWND w32_GetNextDlgTabItem(HWND, HWND, BOOL);
+#define GetProp w32_GetProp
+HANDLE w32_GetProp(HWND, LPCSTR);
+#define GetSystemMetrics w32_GetSystemMetrics
+int w32_GetSystemMetrics(int);
+#define GetWindow w32_GetWindow
+HWND w32_GetWindow(HWND, UINT);
+#define GetWindowDC w32_GetWindowDC
+HDC w32_GetWindowDC(HWND);
+#define GetWindowText w32_GetWindowText
+int w32_GetWindowText(HWND, LPSTR, int);
+#define GetWindowTextLength w32_GetWindowTextLength
+int w32_GetWindowTextLength(HWND);
+#define GetMessage w32_GetMessage
+BOOL w32_GetMessage(MSG *, HWND, UINT, UINT);
+#define IsDlgButtonChecked w32_IsDlgButtonChecked
+UINT w32_IsDlgButtonChecked(HWND, int);
+#define IsWindow w32_IsWindow
+BOOL w32_IsWindow(HWND);
+#define IsWindowEnabled w32_IsWindowEnabled
+BOOL w32_IsWindowEnabled(HWND);
+#define IsWindowVisible w32_IsWindowVisible
+BOOL w32_IsWindowVisible(HWND);
+#define LineTo w32_LineTo
+BOOL w32_LineTo(HDC, int, int);
+#define LoadBitmap w32_LoadBitmap
+HBITMAP w32_LoadBitmap(HINSTANCE, LPCSTR);
+#define MessageBeep w32_MessageBeep
+BOOL w32_MessageBeep(UINT);
+#define MoveToEx w32_MoveToEx
+BOOL w32_MoveToEx(HDC, int, int, POINT *);
+#define MulDiv w32_MulDiv
+int w32_MulDiv(int, int, int);
+#define PatBlt w32_PatBlt
+BOOL w32_PatBlt(HDC, int, int, int, int, DWORD);
+#define Rectangle w32_Rectangle
+BOOL w32_Rectangle(HDC, int, int, int, int);
+#define RemoveProp w32_RemoveProp
+HANDLE w32_RemoveProp(HWND, LPCSTR);
+#define ScrollWindow w32_ScrollWindow
+BOOL w32_ScrollWindow(HWND, int, int, const RECT *, const RECT *);
+#define SetBkColor w32_SetBkColor
+COLORREF w32_SetBkColor(HDC, COLORREF);
+#define SetBrushOrgEx w32_SetBrushOrgEx
+BOOL w32_SetBrushOrgEx(HDC, int, int, POINT *);
+#define SetCapture w32_SetCapture
+HWND w32_SetCapture(HWND);
+#define ReleaseCapture w32_ReleaseCapture
+BOOL w32_ReleaseCapture(void);
+#define GetCapture w32_GetCapture
+HWND w32_GetCapture(void);
+#define SetDlgItemText w32_SetDlgItemText
+BOOL w32_SetDlgItemText(HWND, int, LPCSTR);
+#define SetDlgItemInt w32_SetDlgItemInt
+BOOL w32_SetDlgItemInt(HWND, int, UINT, BOOL);
+#define SetMapMode w32_SetMapMode
+int w32_SetMapMode(HDC, int);
+#define SetPixel w32_SetPixel
+COLORREF w32_SetPixel(HDC, int, int, COLORREF);
+#define SetProp w32_SetProp
+BOOL w32_SetProp(HWND, LPCSTR, HANDLE);
+#define SetWindowLong w32_SetWindowLong
+LONG w32_SetWindowLong(HWND, int, LONG);
+#define SizeofResource w32_SizeofResource
+DWORD w32_SizeofResource(HMODULE, HRSRC);
+#define ValidateRect w32_ValidateRect
+BOOL w32_ValidateRect(HWND, const RECT *);
+#define WaitMessage w32_WaitMessage
+BOOL w32_WaitMessage(void);
+#define WinHelp w32_WinHelp
+BOOL w32_WinHelp(HWND, LPCSTR, UINT, DWORD);
+#define lstrcat w32_lstrcat
+LPSTR w32_lstrcat(LPSTR, LPCSTR);
+#define CheckRadioButton w32_CheckRadioButton
+BOOL w32_CheckRadioButton(HWND, int, int, int);
+#define FrameRect w32_FrameRect
+BOOL w32_FrameRect(HDC, const RECT *, HBRUSH);
+#define InvertRect w32_InvertRect
+BOOL w32_InvertRect(HDC, const RECT *);
 
 #ifdef __cplusplus
 }

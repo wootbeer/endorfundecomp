@@ -550,3 +550,34 @@ DWORD w32_timeGetTime(void)
 {
     return SDL_GetTicks();
 }
+
+LPSTR w32_lstrcat(LPSTR d, LPCSTR s) { return strcat(d, s); }
+
+int w32_MulDiv(int a, int b, int c)
+{
+    long long v;
+
+    if (!c)
+        return -1;
+    v = (long long)a * b;
+    /* rounded, as Windows does */
+    v = (v >= 0) == (c > 0) ? (v + (c > 0 ? c : -c) / 2) / c : (v - (c > 0 ? c : -c) / 2) / c;
+    return (int)v;
+}
+
+DWORD w32_SizeofResource(HMODULE mod, HRSRC r)
+{
+    (void)mod;
+    return r ? r->u.rsrc.size : 0;
+}
+
+/* Microsoft C's rand: the game scales it by 32768 */
+static unsigned long rand_state = 1;
+
+void w32_srand(unsigned seed) { rand_state = seed; }
+
+int w32_rand(void)
+{
+    rand_state = rand_state * 214013UL + 2531011UL;
+    return (int)((rand_state >> 16) & 0x7fff);
+}

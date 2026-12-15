@@ -182,7 +182,7 @@ LRESULT window_key_up(HWND hwnd, UINT msg, WPARAM key, LPARAM lparam)
 {
     if (last_key == (int)key)
         key_dir = -1;
-    return sub_40d5c0(hwnd, msg, key, lparam);
+    return bld_def_proc(hwnd, msg, key, lparam);
 }
 
 /* 0x0041c9d0 */
@@ -307,7 +307,7 @@ LRESULT window_mouse_move(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     } else {
         mouse_pos = pt;
     }
-    return sub_40d5c0(hwnd, msg, wparam, lparam);
+    return bld_def_proc(hwnd, msg, wparam, lparam);
 }
 
 /* 0x0041ccf0: hand a pending move to the game. 1 when a mouse move was taken. */

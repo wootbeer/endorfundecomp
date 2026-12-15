@@ -28,6 +28,7 @@ set(GAME_SOURCES
 	src/game/sound.c
 	src/game/files.c
 	src/game/ui.c
+	src/game/wm_runtime.c
 	src/game/game.c
 	src/game/memory.c
 	src/game/gdrv.c
@@ -61,6 +62,9 @@ if(TARGET SDL2::SDL2 OR TARGET PkgConfig::SDL2)
 		src/sys/w32_kernel.c
 		src/sys/w32_gdi.c
 		src/sys/w32_user.c
+		src/sys/w32_dialog.c
+		src/sys/w32_draw.c
+		src/sys/font8x8.c
 		src/sys/w32_mm.c
 		src/sys/gen_exe_data.c
 		src/sys/gen_pending.c)

@@ -199,29 +199,12 @@ BOOL w32_UnrealizeObject(HGDIOBJ o) { (void)o; return TRUE; }
 
 /* --- device contexts ----------------------------------------------------------------------- */
 
-HDC w32_GetDC(HWND hwnd)
-{
-    HDC dc = w32_new(OBJ_DC);
-    dc->u.dc.hwnd = hwnd;
-    return dc;
-}
-
-int w32_ReleaseDC(HWND hwnd, HDC dc)
-{
-    (void)hwnd;
-    free(dc);
-    return 1;
-}
-
-HDC w32_CreateCompatibleDC(HDC dc) { (void)dc; return w32_new(OBJ_DC); }
-BOOL w32_DeleteDC(HDC dc) { free(dc); return TRUE; }
-
 int w32_GetDeviceCaps(HDC dc, int what)
 {
     (void)dc;
     switch (what) {
     case RASTERCAPS:
-        return RC_PALETTE;
+        return RC_PALETTE | RC_BITBLT;
     case SIZEPALETTE:
         return 256;
     case NUMRESERVED:
@@ -240,9 +223,20 @@ int w32_GetDeviceCaps(HDC dc, int what)
     return 0;
 }
 
+static HGDIOBJ stock[20];
+
+int w32_is_stock(HGDIOBJ o)
+{
+    int i;
+
+    for (i = 0; i < 20; i++)
+        if (o && stock[i] == o)
+            return 1;
+    return 0;
+}
+
 HGDIOBJ w32_GetStockObject(int what)
 {
-    static HGDIOBJ stock[20];
 
     if (what < 0 || what >= 20)
         return NULL;
@@ -263,30 +257,24 @@ HGDIOBJ w32_GetStockObject(int what)
                 stock[what]->u.brush.null = 1;
             else
                 stock[what]->u.brush.colour = RGB(grey[what], grey[what], grey[what]);
+        } else if (what == WHITE_PEN || what == BLACK_PEN || what == NULL_PEN) {
+            stock[what] = w32_new(OBJ_PEN);
+            stock[what]->u.pen.colour = what == WHITE_PEN ? RGB(255, 255, 255) : 0;
+            stock[what]->u.pen.style = what == NULL_PEN ? PS_NULL : PS_SOLID;
         } else
             stock[what] = w32_new(OBJ_FONT);
     }
     return stock[what];
 }
 
-HGDIOBJ w32_SelectObject(HDC dc, HGDIOBJ o)
-{
-    HGDIOBJ old = NULL;
-
-    if (o && o->type == OBJ_BITMAP) {
-        old = dc->u.dc.bitmap;
-        dc->u.dc.bitmap = o;
-    }
-    return old;
-}
-
 BOOL w32_DeleteObject(HGDIOBJ o)
 {
-    if (!o || o == realized)
+    if (!o || o == realized || w32_is_stock(o))
         return FALSE;
     if (o->type == OBJ_BITMAP)
         free(o->u.bmp.bits);
-    if (o->type == OBJ_PALETTE || o->type == OBJ_BITMAP || o->type == OBJ_BRUSH)
+    if (o->type == OBJ_PALETTE || o->type == OBJ_BITMAP || o->type == OBJ_BRUSH ||
+        o->type == OBJ_PEN || o->type == OBJ_FONT)
         free(o);
     return TRUE;
 }
@@ -331,118 +319,6 @@ COLORREF w32_SetTextColor(HDC dc, COLORREF c)
 int w32_SetStretchBltMode(HDC dc, int mode) { (void)dc; (void)mode; return 1; }
 
 /* --- drawing ------------------------------------------------------------------------------- */
-
-static void dc_origin(HDC dc, int *x, int *y)
-{
-    w32_window_origin(dc->u.dc.hwnd, x, y);
-}
-
-int w32_FillRect(HDC dc, const RECT *r, HBRUSH b)
-{
-    int ox, oy, x, y, x0, y0, x1, y1;
-    BYTE c;
-
-    if (!b || b->u.brush.null || !w32_screen)
-        return 1;
-    c = w32_nearest(b->u.brush.colour);
-    dc_origin(dc, &ox, &oy);
-    x0 = r->left + ox, y0 = r->top + oy, x1 = r->right + ox, y1 = r->bottom + oy;
-    if (x0 < 0) x0 = 0;
-    if (y0 < 0) y0 = 0;
-    if (x1 > w32_screen_w) x1 = w32_screen_w;
-    if (y1 > w32_screen_h) y1 = w32_screen_h;
-    for (y = y0; y < y1; y++)
-        for (x = x0; x < x1; x++)
-            w32_screen[(size_t)y * w32_screen_w + x] = c;
-    w32_screen_dirty = 1;
-    return 1;
-}
-
-int w32_StretchDIBits(HDC dc, int xd, int yd, int wd, int hd, int xs, int ys, int ws, int hs,
-                      const void *bits, const BITMAPINFO *bi, UINT usage, DWORD rop)
-{
-    const BITMAPINFOHEADER *h;
-    BYTE map[256];
-    int ox, oy, x, y, i, stride, height, ncol;
-
-    (void)rop;
-    if (!bits || !bi)
-        return 0;
-    h = &bi->bmiHeader;
-    if (!w32_screen || h->biBitCount != 8 || wd <= 0 || hd <= 0 || ws <= 0 || hs <= 0)
-        return 0;
-    ncol = h->biClrUsed ? (int)h->biClrUsed : 256;
-    for (i = 0; i < 256; i++) {
-        if (i >= ncol)
-            map[i] = 0;
-        else if (usage == DIB_PAL_COLORS) {
-            WORD k = ((const WORD *)bi->bmiColors)[i];
-            map[i] = (BYTE)k; /* identity palettes: palette entry k is hardware entry k */
-        } else if (usage == DIB_PAL_INDICES)
-            map[i] = (BYTE)i;
-        else {
-            const RGBQUAD *q = &bi->bmiColors[i];
-            map[i] = w32_nearest(RGB(q->rgbRed, q->rgbGreen, q->rgbBlue));
-        }
-    }
-    stride = (h->biWidth + 3) & ~3;
-    height = h->biHeight < 0 ? -h->biHeight : h->biHeight;
-    dc_origin(dc, &ox, &oy);
-    for (y = 0; y < hd; y++) {
-        int sy = ys + hs - 1 - (y * hs / hd); /* DIB rows go up from ys */
-        int dy = oy + yd + y;
-        const BYTE *row;
-        if (dy < 0 || dy >= w32_screen_h || sy < 0 || sy >= height)
-            continue;
-        row = (const BYTE *)bits + (size_t)(h->biHeight < 0 ? height - 1 - sy : sy) * stride;
-        for (x = 0; x < wd; x++) {
-            int sx = xs + x * ws / wd, dx = ox + xd + x;
-            if (dx < 0 || dx >= w32_screen_w || sx < 0 || sx >= h->biWidth)
-                continue;
-            w32_screen[(size_t)dy * w32_screen_w + dx] = map[row[sx]];
-        }
-    }
-    w32_screen_dirty = 1;
-    return hd;
-}
-
-int w32_SetDIBitsToDevice(HDC dc, int xd, int yd, DWORD w, DWORD h, int xs, int ys, UINT start,
-                          UINT lines, const void *bits, const BITMAPINFO *bi, UINT usage)
-{
-    (void)start;
-    (void)lines;
-    return w32_StretchDIBits(dc, xd, yd, (int)w, (int)h, xs, ys, (int)w, (int)h, bits, bi, usage,
-                             SRCCOPY);
-}
-
-BOOL w32_GetTextExtentPoint32(HDC dc, LPCSTR text, int n, SIZE *sz)
-{
-    (void)dc;
-    sz->cx = 8 * (n < 0 ? (int)strlen(text) : n);
-    sz->cy = 16;
-    return TRUE;
-}
-
-/* Text: the port has no font yet; DrawText measures 8 x 16 cells and logs the text */
-int w32_DrawText(HDC dc, LPCSTR text, int n, RECT *r, UINT fmt)
-{
-    int len = n < 0 ? (int)strlen(text) : n;
-    int width = r->right - r->left, cols, lines;
-
-    (void)dc;
-    cols = width > 8 ? width / 8 : 1;
-    lines = (fmt & DT_SINGLELINE) ? 1 : (len + cols - 1) / cols;
-    if (lines < 1)
-        lines = 1;
-    if (fmt & DT_CALCRECT) {
-        if (width <= 0 || len < cols)
-            r->right = r->left + len * 8;
-        r->bottom = r->top + lines * 16;
-        return lines * 16;
-    }
-    fprintf(stderr, "text: %.*s\n", len, text);
-    return lines * 16;
-}
 
 /* Device-dependent bitmaps: kept as 8-bit DIBs (dib.c's conversions) */
 HBITMAP w32_CreateBitmap(int w, int h, UINT planes, UINT bpp, const void *bits)
@@ -501,20 +377,6 @@ int w32_SetDIBits(HDC dc, HBITMAP b, UINT start, UINT n, const void *bits, const
     stride = (size_t)((b->u.bmp.width * b->u.bmp.bpp / 8 + 3) & ~3);
     memcpy(b->u.bmp.bits + stride * start, bits, stride * n);
     return (int)n;
-}
-
-BOOL w32_BitBlt(HDC d, int x, int y, int w, int h, HDC s, int xs, int ys, DWORD rop)
-{
-    (void)d, (void)x, (void)y, (void)w, (void)h, (void)s, (void)xs, (void)ys, (void)rop;
-    return TRUE;
-}
-
-BOOL w32_StretchBlt(HDC d, int x, int y, int w, int h, HDC s, int xs, int ys, int ws, int hs,
-                    DWORD rop)
-{
-    (void)d, (void)x, (void)y, (void)w, (void)h, (void)s, (void)xs, (void)ys, (void)ws, (void)hs,
-        (void)rop;
-    return TRUE;
 }
 
 /* --- rectangles ---------------------------------------------------------------------------- */
@@ -579,21 +441,7 @@ HBRUSH w32_CreateSolidBrush(COLORREF c)
     return b;
 }
 
-BOOL w32_DrawFocusRect(HDC dc, const RECT *r) { (void)dc, (void)r; return TRUE; }
-
 DWORD w32_GetSysColor(int what)
 {
     return what == COLOR_WINDOW ? RGB(255, 255, 255) : RGB(192, 192, 192);
-}
-
-BOOL w32_TextOut(HDC dc, int x, int y, LPCSTR text, int n)
-{
-    RECT r;
-
-    r.left = x;
-    r.top = y;
-    r.right = x + 8 * n;
-    r.bottom = y + 16;
-    w32_DrawText(dc, text, n, &r, DT_SINGLELINE | DT_NOPREFIX);
-    return TRUE;
 }

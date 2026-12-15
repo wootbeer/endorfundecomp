@@ -30,6 +30,11 @@ const ExeDataEntry exe_data_table[] = {
     {0x004345c0, &palette_timer, sizeof palette_timer}, /* board.c */
     {0x004345c4, &palette_cycling_on, sizeof palette_cycling_on}, /* board.c */
     {0x004345c8, &board_fit_points, sizeof board_fit_points}, /* board.c */
+    {0x00434914, &help_mode, sizeof help_mode}, /* wm_runtime.c */
+    {0x00434918, &grey_brush, sizeof grey_brush}, /* wm_runtime.c */
+    {0x0043491c, &control_grey_brush, sizeof control_grey_brush}, /* wm_runtime.c */
+    {0x00434920, &modeless_list, sizeof modeless_list}, /* wm_runtime.c */
+    {0x00434924, &modeless_count, sizeof modeless_count}, /* wm_runtime.c */
     {0x00435640, &play_mode_buttons, sizeof play_mode_buttons}, /* ui.c */
     {0x00435650, &unused_buttons, sizeof unused_buttons}, /* ui.c */
     {0x00435660, &play_mode, sizeof play_mode}, /* ui.c */
@@ -48,6 +53,9 @@ const ExeDataEntry exe_data_table[] = {
     {0x00435f84, &mouse_sensitivity, sizeof mouse_sensitivity}, /* window.c */
     {0x00435fa0, &toolbar_msg, sizeof toolbar_msg}, /* main.c */
     {0x00435fa4, &help_msg, sizeof help_msg}, /* main.c */
+    {0x00435fa8, &help_enabled, sizeof help_enabled}, /* main.c */
+    {0x00435fac, &grey_controls, sizeof grey_controls}, /* main.c */
+    {0x00435fc4, &modeless_proc, sizeof modeless_proc}, /* main.c */
     {0x00435fd0, &app_active, sizeof app_active}, /* main.c */
     {0, NULL, 0}
 };
