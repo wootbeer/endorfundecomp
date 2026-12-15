@@ -130,14 +130,24 @@ BOOL w32_ResizePalette(HPALETTE p, UINT n)
     return TRUE;
 }
 
+/* As Windows does: only the palette's own entries (up to its size) whose flags have
+ * PC_RESERVED change, to the new colours (their flags stay); the others are skipped, so a
+ * caller may pass more entries than are animated (board_black_palette passes 491 from 10). */
 BOOL w32_AnimatePalette(HPALETTE p, UINT start, UINT n, const PALETTEENTRY *e)
 {
     UINT i;
 
-    for (i = 0; i < n && start + i < 256; i++) {
-        p->u.pal.entry[start + i] = e[i];
+    if (!p)
+        return FALSE;
+    for (i = 0; i < n && start + i < (UINT)p->u.pal.count; i++) {
+        PALETTEENTRY *d = &p->u.pal.entry[start + i];
+        if (!(d->peFlags & PC_RESERVED))
+            continue;
+        d->peRed = e[i].peRed;
+        d->peGreen = e[i].peGreen;
+        d->peBlue = e[i].peBlue;
         if (p == realized)
-            w32_syspal[start + i] = e[i];
+            w32_syspal[start + i] = *d;
     }
     if (p == realized)
         w32_screen_dirty = 1;
