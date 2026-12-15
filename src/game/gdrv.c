@@ -100,13 +100,10 @@ int gdrv_uninit(void)
 /* 0x0041bae0: 0, or 1 when the DIB cannot be made */
 int gdrv_create_bitmap_dib(GBitmap *bmp, int width, int height)
 {
-    BITMAPINFOHEADER *bi;
-
-    bi = (BITMAPINFOHEADER *)CreateDib(8, width, height);
-    bmp->dib = bi;
-    if (bi == NULL)
+    bmp->dib = (BITMAPINFOHEADER *)CreateDib(8, width, height);
+    if (bmp->dib == NULL)
         return 1;
-    DibSetUsage(bi, gdrv_palette, DIB_PAL_COLORS);
+    DibSetUsage(bmp->dib, gdrv_palette, DIB_PAL_COLORS);
     bmp->width = width;
     bmp->stride = width;
     if (width % 4)
@@ -114,10 +111,10 @@ int gdrv_create_bitmap_dib(GBitmap *bmp, int width, int height)
     bmp->stride = width;
     bmp->height = height;
     bmp->type = 2;
-    if (bi->biCompression == BI_BITFIELDS)
-        bmp->bits = (BYTE *)bi + bi->biSize + 12;
+    if (bmp->dib->biCompression == BI_BITFIELDS)
+        bmp->bits = (BYTE *)bmp->dib + bmp->dib->biSize + 12;
     else
-        bmp->bits = (BYTE *)bi + bi->biSize + bi->biClrUsed * 4;
+        bmp->bits = (BYTE *)bmp->dib + bmp->dib->biSize + bmp->dib->biClrUsed * 4;
     bmp->bits_alias = bmp->bits;
     return 0;
 }
@@ -181,7 +178,7 @@ void gdrv_start_blit_sequence(void)
     RealizePalette(gdrv_sequence_dc);
 }
 
-MATCH_PAD(gdrv_blit_sequence, 1)
+MATCH_PAD(gdrv_blit_sequence, 2)
 /* 0x0041bcd0 */
 void gdrv_blit_sequence(GBitmap *bmp, int x_src, int y_src, int x_dst, int y_dst, int w, int h)
 {
@@ -282,18 +279,27 @@ void gdrv_copy_bitmap(GBitmap *dst, int width, int height, int x_dst, int y_dst,
 void gdrv_copy_bitmap_transparent(GBitmap *dst, int width, int height, int x_dst, int y_dst,
                                   GBitmap *src, int x_src, int y_src)
 {
-    int dh = dst->height < 0 ? -dst->height : dst->height;
-    int sh = src->height < 0 ? -src->height : src->height;
-    BYTE *s = src->bits + src->stride * (sh - y_src - height) + x_src;
-    BYTE *d = dst->bits + dst->stride * (dh - y_dst - height) + x_dst;
+    int sh = src->height;
+    BYTE *s;
+    int dh = dst->height;
+    BYTE *d;
     int x;
 
+    if (sh < 0)
+        sh = -sh;
+    if (dh < 0)
+        dh = -dh;
+    d = dst->bits + dst->stride * (dh - y_dst - height) + x_dst;
+    s = src->bits + src->stride * (sh - y_src - height) + x_src;
     for (; height > 0; height--) {
-        for (x = 0; x < width; x++)
-            if (s[x])
-                d[x] = s[x];
-        s += src->stride;
-        d += dst->stride;
+        for (x = width; x > 0; x--) {
+            if (*s)
+                *d = *s;
+            s++;
+            d++;
+        }
+        s += src->stride - width;
+        d += dst->stride - width;
     }
 }
 
