@@ -1,11 +1,14 @@
 /*
  * game.c: the game's rules (0x00418300 - 0x0041ae07)
  *
- * The board is 11 x 11 squares. The cube rolls from square to square; the colour on its top
- * after a roll must match a square for the cube to go onto it, and landing on a square of the
- * same colour scores it. New squares come at random, faster and faster; the level is lost when
- * the time runs out or the cube can't move. Bonus levels are different: a target square moves
- * about the board and the walls close in.
+ * The board (the manual's Unified Field) is 11 x 11 squares. The cube (the Light Body) rolls
+ * from square to square; the colour on its top after a roll must match a block for the cube to
+ * go onto it, and landing on a block of the same colour scores it. New Simple Blocks come at
+ * random, faster and faster, with Multiplier, Global and Timer Blocks (the Bonus Blocks) now and
+ * then; landing on the level's last Life Force goes on to the next level, and the game is lost
+ * when the time runs out or the cube can't move. The Bonus Level (Abundance) or Challenge
+ * Level (Quickening) is different: the Life Force moves about the board and the walls close
+ * in. The Game Experience (EXP_) is the level set's.
  *
  * Everything a saved game needs is in one structure, `game` (GameState), written to the file
  * as it is.
@@ -38,10 +41,10 @@
 /* 0x00435a30 */ int record_scores EXE_DATA(0x00435a30);        /* Options: Record Winning Times */
 /* 0x00435a34 */ int new_score_index EXE_DATA(0x00435a34);      /* -1 */
 /* 0x00435a38 */ int scores_saved EXE_DATA(0x00435a38);         /* 1 */
-/* 0x00435a3c */ int last_target_colour EXE_DATA(0x00435a3c);   /* -1 */
+/* 0x00435a3c */ int last_life_force_colour EXE_DATA(0x00435a3c); /* -1 */
 
 #define RAND(n) (rand() * (n) / 32768)
-#define STAGE() (&game.stages[game.stage_count - game.stages_left])
+#define LIFE_FORCE() (&game.life_forces[game.life_force_count - game.life_force_left])
 
 /* 0x00418300: 0, or 1 when out of memory */
 int game_init(void)
@@ -259,12 +262,12 @@ void cube_landed(int pos, int set)
     game_set_score(game_get_score() + points);
     game.cube_pos = (short)pos;
     sq->kind = SQ_CUBE;
-    if (game_stages_left() > 0) {
-        if (game_target_pos() < 0) {
-            target_place(-1);
-            board_square_changed(game_target_pos());
+    if (game_life_force_left() > 0) {
+        if (game_life_force_pos() < 0) {
+            life_force_place(-1);
+            board_square_changed(game_life_force_pos());
             if (game.in_bonus)
-                game.special_timer[0] = STAGE()->time * 100;
+                game.special_timer[0] = LIFE_FORCE()->time * 100;
         }
         if (old)
             board_square_changed(pos);
@@ -273,12 +276,12 @@ void cube_landed(int pos, int set)
     next_level(0);
 }
 
-/* 0x00418870: put the bonus level's target on the board, colour `colour` (a random one, not
+/* 0x00418870: put the next Life Force on the board, colour `colour` (a random one, not
  * the last one's, when out of range) */
-void target_place(int colour)
+void life_force_place(int colour)
 {
-    int stage = game.stage_count - game.stages_left;
-    int pos = game.stages[stage].pos;
+    int stage = game.life_force_count - game.life_force_left;
+    int pos = game.life_forces[stage].pos;
     int n;
 
     if (pos != -1 && (game.squares[pos].kind == SQ_CUBE || game.squares[pos].kind == SQ_WALL))
@@ -296,26 +299,26 @@ void target_place(int colour)
     if (colour < 0 || colour >= 6)
         do
             colour = RAND(6);
-        while (colour == last_target_colour);
-    game.target_pos = (short)pos;
-    last_target_colour = colour;
+        while (colour == last_life_force_colour);
+    game.life_force_pos = (short)pos;
+    last_life_force_colour = colour;
     game.squares[pos].colour = (char)colour;
-    game.squares[pos].kind = SQ_TARGET;
-    game.squares[pos].points = game.stages[stage].points;
+    game.squares[pos].kind = SQ_LIFE_FORCE;
+    game.squares[pos].points = game.life_forces[stage].points;
 }
 
-MATCH_PAD(target_choose_next, 3)
-/* 0x00418960: choose where the target goes next: `distance` squares from where it is, in a
+MATCH_PAD(life_force_choose_next, 3)
+/* 0x00418960: choose where the Life Force goes next: `distance` squares from where it is, in a
  * random direction (anywhere when distance is -1) */
-void target_choose_next(void)
+void life_force_choose_next(void)
 {
     int dist, col, row, pos, n;
 
-    if (game.target_pos == -1)
+    if (game.life_force_pos == -1)
         return;
-    dist = STAGE()->distance;
-    col = game.target_pos % 11;
-    row = game.target_pos / 11;
+    dist = LIFE_FORCE()->distance;
+    col = game.life_force_pos % 11;
+    row = game.life_force_pos / 11;
     pos = -1;
     for (n = 0; n < 100;) {
         if (dist == -1 || n >= 100) {
@@ -325,19 +328,19 @@ void target_choose_next(void)
             case 0:
                 /* BUG: dist < col, where the other three allow the board's edge */
                 if (dist < col)
-                    pos = game.target_pos - dist;
+                    pos = game.life_force_pos - dist;
                 break;
             case 1:
                 if (col + dist < 11)
-                    pos = game.target_pos + dist;
+                    pos = game.life_force_pos + dist;
                 break;
             case 2:
                 if (dist <= row)
-                    pos = game.target_pos - dist * 11;
+                    pos = game.life_force_pos - dist * 11;
                 break;
             case 3:
                 if (row + dist < 11)
-                    pos = game.target_pos + dist * 11;
+                    pos = game.life_force_pos + dist * 11;
                 break;
             }
         }
@@ -347,12 +350,12 @@ void target_choose_next(void)
         if (pos != -1)
             break;
     }
-    STAGE()->pos = (short)pos;
+    LIFE_FORCE()->pos = (short)pos;
 }
 
-/* 0x00418ab0: a plain square at pos (a random empty one when pos is -1 or taken), colour
+/* 0x00418ab0: a Simple Block at pos (a random empty one when pos is -1 or taken), colour
  * `colour` (random when out of range). Its square, or -1. */
-int add_plain_square(int pos, int colour)
+int add_simple_block(int pos, int colour)
 {
     Square *sq;
 
@@ -360,7 +363,7 @@ int add_plain_square(int pos, int colour)
     if (pos == -1)
         return -1;
     sq = &game.squares[pos];
-    sq->kind = SQ_PLAIN;
+    sq->kind = SQ_SIMPLE;
     if (colour < 0 || colour > 5)
         colour = RAND(6);
     sq->colour = (char)colour;
@@ -368,8 +371,8 @@ int add_plain_square(int pos, int colour)
     return pos;
 }
 
-/* 0x00418b20: a multiplier square, there for `life` tenths of a second */
-int add_multi_square(int pos, int colour, int life)
+/* 0x00418b20: a Multiplier Block, there for `life` tenths of a second */
+int add_multiplier_block(int pos, int colour, int life)
 {
     Square *sq;
 
@@ -377,7 +380,7 @@ int add_multi_square(int pos, int colour, int life)
     if (pos == -1)
         return -1;
     sq = &game.squares[pos];
-    sq->kind = SQ_MULTI;
+    sq->kind = SQ_MULTIPLIER;
     if (colour < 0 || colour > 5)
         colour = RAND(6);
     sq->colour = (char)colour;
@@ -387,8 +390,8 @@ int add_multi_square(int pos, int colour, int life)
     return pos;
 }
 
-/* 0x00418bc0: a bomb square */
-int add_bomb_square(int pos, int colour, int life)
+/* 0x00418bc0: a Global Block */
+int add_global_block(int pos, int colour, int life)
 {
     Square *sq;
 
@@ -396,7 +399,7 @@ int add_bomb_square(int pos, int colour, int life)
     if (pos == -1)
         return -1;
     sq = &game.squares[pos];
-    sq->kind = SQ_BOMB;
+    sq->kind = SQ_GLOBAL;
     if (colour < 0 || colour > 5)
         colour = RAND(6);
     sq->colour = (char)colour;
@@ -405,8 +408,8 @@ int add_bomb_square(int pos, int colour, int life)
     return pos;
 }
 
-/* 0x00418c40: a time square: 10 to 50 seconds, in fives */
-int add_time_square(int pos, int colour, int life)
+/* 0x00418c40: a Timer Block: 10 to 50 seconds, in fives */
+int add_timer_block(int pos, int colour, int life)
 {
     Square *sq;
 
@@ -414,7 +417,7 @@ int add_time_square(int pos, int colour, int life)
     if (pos == -1)
         return -1;
     sq = &game.squares[pos];
-    sq->kind = SQ_TIME;
+    sq->kind = SQ_TIMER;
     if (colour < 0 || colour > 5)
         colour = RAND(6);
     sq->colour = (char)colour;
@@ -462,8 +465,8 @@ int can_move(void)
         else
             top = cube_colour_set_top(top);
         sq = &game.squares[pos];
-        if (sq->kind != SQ_WALL && (sq->kind != SQ_PLAIN || sq->colour == top) &&
-            (sq->kind != SQ_TARGET || sq->colour == top ||
+        if (sq->kind != SQ_WALL && (sq->kind != SQ_SIMPLE || sq->colour == top) &&
+            (sq->kind != SQ_LIFE_FORCE || sq->colour == top ||
              (game.in_bonus && random_empty_square(-1) != -1))) {
             found = 1;
             continue;
@@ -499,28 +502,28 @@ int square_land(int pos)
         return 0;
     case SQ_CUBE:
         break;
-    case SQ_PLAIN:
+    case SQ_SIMPLE:
         sound_effect(2, -1);
         break;
-    case SQ_MULTI:
+    case SQ_MULTIPLIER:
         sound_effect(3, -1);
         timed_remove(pos);
         break;
-    case SQ_BOMB:
+    case SQ_GLOBAL:
         sound_effect(4, -1);
         colour = game.squares[pos].colour;
         points = 0;
         for (i = 0, p = game.squares; i < 121; i++, p++)
-            if ((p->kind == SQ_PLAIN || p->kind == SQ_MULTI || p->kind == SQ_BOMB ||
-                 p->kind == SQ_TIME) && p->colour == colour) {
-                if (p->kind != SQ_TIME)
+            if ((p->kind == SQ_SIMPLE || p->kind == SQ_MULTIPLIER || p->kind == SQ_GLOBAL ||
+                 p->kind == SQ_TIMER) && p->colour == colour) {
+                if (p->kind != SQ_TIMER)
                     points += p->points;
                 p->kind = SQ_EMPTY;
                 board_square_changed(i);
                 timed_remove(pos); /* BUG: pos, not i: the others stay on the list */
             }
         return points;
-    case SQ_TIME:
+    case SQ_TIMER:
         sound_effect(5, -1);
         n = game.squares[pos].points;
         if (game.ramp_on && game.ramp_delay <= 0) {
@@ -529,14 +532,14 @@ int square_land(int pos)
                 game.ramp_ms = 0;
         }
         game.time_left += n;
-        if (level_set_get_flag_a() != 1)
+        if (level_set_get_experience() != EXP_ABUNDANCE)
             game.bonus_countdown += n;
         timed_remove(pos);
         return 0;
-    case SQ_TARGET:
-        sound_effect(6, STAGE()->sound);
-        game.stages_left--;
-        game.target_pos = -1;
+    case SQ_LIFE_FORCE:
+        sound_effect(6, LIFE_FORCE()->sound);
+        game.life_force_left--;
+        game.life_force_pos = -1;
         status_show_level(1);
         break;
     }
@@ -569,17 +572,17 @@ int next_level_continues(void)
     return 0;
 }
 
-/* 0x00419100: on to the next level (or the bonus level). continuing: the level goes on from
- * the one before, on the same board. */
+/* 0x00419100: on to the next level (or the Bonus or Challenge Level). continuing: the level goes
+ * on from the one before, on the same board. */
 void next_level(int continuing)
 {
-    int mode = level_set_get_flag_a();
+    int mode = level_set_get_experience();
     int i, n, pos;
 
     if (continuing != 1 && game.level != -1 && current_level->bonus_on &&
-        ((mode != 1 && game.bonus_countdown > 0) ||
-         (mode == 1 && game.level_points / 10 >= game.bonus_countdown))) {
-        /* the bonus level */
+        ((mode != EXP_ABUNDANCE && game.bonus_countdown > 0) ||
+         (mode == EXP_ABUNDANCE && game.level_points / 10 >= game.bonus_countdown))) {
+        /* the Bonus or Challenge Level */
         if (!game.in_bonus) {
             for (i = 0; i < 121; i++)
                 game.saved_kinds[i] = game.squares[i].kind;
@@ -597,7 +600,7 @@ void next_level(int continuing)
             game.level++;
         while (game.level < level_count && !continuing && levels[game.level].continued);
         if (game.level == level_count) {
-            if (level_set_get_flag_a() != 2) {
+            if (level_set_get_experience() != EXP_LONGEVITY) {
                 game_won();
                 return;
             }
@@ -616,18 +619,18 @@ void next_level(int continuing)
         }
         game.level_points = 0;
         game.bonus_countdown = current_level->bonus_needed;
-        if (!game.in_bonus || level_set_get_flag_a() == 2)
+        if (!game.in_bonus || level_set_get_experience() == EXP_LONGEVITY)
             game.levels_played++;
-        game.stage_count = game.stages_left = current_level->stage_count;
-        for (i = 0; i < game.stage_count; i++)
-            game.stages[i] = current_level->stages[i];
+        game.life_force_count = game.life_force_left = current_level->life_force_count;
+        for (i = 0; i < game.life_force_count; i++)
+            game.life_forces[i] = current_level->life_forces[i];
         if (!game.in_bonus && game.levels_played && current_level->keep_percent) {
-            /* keep keep_percent of the plain squares */
+            /* keep keep_percent of the Simple Blocks */
             n = 0;
             for (i = 0; i < 121; i++) {
                 if (level_wall(current_level, i))
                     game.squares[i].kind = SQ_WALL;
-                else if (game.squares[i].kind == SQ_PLAIN)
+                else if (game.squares[i].kind == SQ_SIMPLE)
                     n++;
                 else
                     game.squares[i].kind = SQ_EMPTY;
@@ -636,8 +639,8 @@ void next_level(int continuing)
             while (n) {
                 pos = RAND(121);
                 /* BUG: as in random_empty_square, square 0 is skipped when this wraps; it
-                 * never ends if square 0 is the only plain square left */
-                while (game.squares[pos].kind != SQ_PLAIN) {
+                 * never ends if square 0 is the only Simple Block left */
+                while (game.squares[pos].kind != SQ_SIMPLE) {
                     if (pos == 120)
                         pos = 0;
                     pos++;
@@ -651,11 +654,11 @@ void next_level(int continuing)
         }
         board_set_view(current_level->view);
         cube_set_roll_ms(current_level->roll_ms);
-        game.target_pos = game.cube_pos = -1;
+        game.life_force_pos = game.cube_pos = -1;
     }
 
     game.level_time = current_level->time;
-    if (mode != 2 || game.levels_played == 0) {
+    if (mode != EXP_LONGEVITY || game.levels_played == 0) {
         if (current_level->ramp_time) {
             game.ramp_on = 1;
             game.ramp_time = current_level->ramp_time;
@@ -673,26 +676,26 @@ void next_level(int continuing)
         game.timed_count = 0;
     }
     if (game.in_bonus)
-        game.special_timer[0] = game.stages[0].time * 100;
-    else if (current_level->multi.on)
+        game.special_timer[0] = game.life_forces[0].time * 100;
+    else if (current_level->multiplier.on)
         game.special_timer[0] = scale_time(
-            rand_range(current_level->multi.min, current_level->multi.max) +
-                current_level->multi.delay * 10,
-            current_level->multi.min * game.ramp_fastest / current_level->new_min);
+            rand_range(current_level->multiplier.min, current_level->multiplier.max) +
+                current_level->multiplier.delay * 10,
+            current_level->multiplier.min * game.ramp_fastest / current_level->new_min);
     else
         game.special_timer[0] = 0x7fffffff;
-    if (current_level->bomb.on)
+    if (current_level->global.on)
         game.special_timer[1] = scale_time(
-            rand_range(current_level->bomb.min, current_level->bomb.max) +
-                current_level->bomb.delay * 10,
-            current_level->bomb.min * game.ramp_fastest / current_level->new_min);
+            rand_range(current_level->global.min, current_level->global.max) +
+                current_level->global.delay * 10,
+            current_level->global.min * game.ramp_fastest / current_level->new_min);
     else
         game.special_timer[1] = 0x7fffffff;
-    if (current_level->timesq.on)
+    if (current_level->timer.on)
         game.special_timer[2] = scale_time(
-            rand_range(current_level->timesq.min, current_level->timesq.max) +
-                current_level->timesq.delay * 10,
-            current_level->timesq.min * game.ramp_fastest / current_level->new_min);
+            rand_range(current_level->timer.min, current_level->timer.max) +
+                current_level->timer.delay * 10,
+            current_level->timer.min * game.ramp_fastest / current_level->new_min);
     else
         game.special_timer[2] = 0x7fffffff;
 
@@ -739,7 +742,7 @@ void game_new(void)
     }
     window_start_playing();
     game_set_started();
-    if (level_set_get_flag_a() != 2)
+    if (level_set_get_experience() != EXP_LONGEVITY)
         for (i = level_count, lv = levels; i > 0; i--, lv++)
             if (!lv->continued)
                 game.level_count++;
@@ -767,7 +770,7 @@ void game_pause(int inactive)
     title_countdown = 0;
     if (game_over_pending) {
         game_over_pending = 0;
-        if (level_set_get_flag_a() == 1)
+        if (level_set_get_experience() == EXP_ABUNDANCE)
             scores_add(game.score, game.levels_played);
         else
             scores_add(game.seconds, game.levels_played);
@@ -914,7 +917,7 @@ void game_lost(void)
         if (game.in_bonus)
             sq->kind = SQ_WALL;
         else
-            add_plain_square(i, -1);
+            add_simple_block(i, -1);
         board_square_changed(i);
         while (timeGetTime() < until)
             game_tick();
@@ -928,10 +931,10 @@ void game_lost(void)
         cd_stop_now();
         sound_play_loop(loop);
     }
-    board_show_level_picture();
+    board_show_lose_picture();
     title_timer_start(5000);
-    if (level_set_get_flag_a() == 0)
-        game.seconds = 7200; /* timed games: a lost game counts as two hours */
+    if (level_set_get_experience() == EXP_QUICKENING)
+        game.seconds = 7200; /* Quickening: a lost game counts as two hours */
     game_over_pending = 1;
 }
 
@@ -941,10 +944,10 @@ int game_get_score(void)
     return game.score;
 }
 
-/* 0x00419dc0: only scored games (flag a 1) keep a score */
+/* 0x00419dc0: only Abundance games keep a score */
 void game_set_score(int score)
 {
-    if (level_set_get_flag_a() == 1) {
+    if (level_set_get_experience() == EXP_ABUNDANCE) {
         game.score = score;
         status_show_time(1);
     }
@@ -957,9 +960,9 @@ int game_levels_played(void)
 }
 
 /* 0x00419df0 */
-int game_stages_left(void)
+int game_life_force_left(void)
 {
-    return game.stages_left;
+    return game.life_force_left;
 }
 
 /* 0x00419e00 */
@@ -1012,20 +1015,20 @@ int game_in_bonus_2(void)
     return game.in_bonus;
 }
 
-/* 0x00419eb0: are the points enough for the bonus level? (scored games) */
+/* 0x00419eb0: are the points enough for the Bonus Level? (Abundance) */
 int game_bonus_reached(void)
 {
-    if (level_set_get_flag_a() == 1 && !game.in_bonus && current_level->bonus_on &&
-        (game.stages[game.stage_count - 1].points + game.level_points) / 10 >=
+    if (level_set_get_experience() == EXP_ABUNDANCE && !game.in_bonus && current_level->bonus_on &&
+        (game.life_forces[game.life_force_count - 1].points + game.level_points) / 10 >=
             game.bonus_countdown)
         return 1;
     return 0;
 }
 
-/* 0x00419f10: is there a bonus level to play for? */
+/* 0x00419f10: is there a Bonus or Challenge Level to play for? */
 int game_bonus_possible(void)
 {
-    if (level_set_get_flag_a() == 1)
+    if (level_set_get_experience() == EXP_ABUNDANCE)
         return current_level->bonus_on;
     if (current_level->bonus_on && game.bonus_countdown > 0)
         return 1;
@@ -1038,23 +1041,23 @@ int game_square_colour(int pos)
     return game.squares[pos].colour;
 }
 
-/* 0x00419f50: which picture a special square shows */
+/* 0x00419f50: which picture a Bonus Block shows */
 int game_square_frame(int kind, int pos)
 {
     Square *sq = &game.squares[pos];
     int n = 0;
 
-    if (kind == SQ_MULTI)
+    if (kind == SQ_MULTIPLIER)
         n = sq->count - 2;
-    else if (kind == SQ_TIME)
+    else if (kind == SQ_TIMER)
         n = (sq->points - 10) / 5;
     return n * 2 + square_frame_base;
 }
 
 /* 0x00419fa0 */
-int game_target_pos(void)
+int game_life_force_pos(void)
 {
-    return game.target_pos;
+    return game.life_force_pos;
 }
 
 /* 0x00419fb0 */
@@ -1091,7 +1094,7 @@ void game_second(void)
         game.time_left = (short)left;
     else
         game.time_left--;
-    if (level_set_get_flag_a() != 1)
+    if (level_set_get_experience() != EXP_ABUNDANCE)
         game.bonus_countdown--;
     status_show_time(1);
     game.level_time--;
@@ -1115,7 +1118,8 @@ int game_cube_set(void)
     return game.cube_set;
 }
 
-/* 0x0041a0e0: a new square; in a bonus level, a wall on the first empty square */
+/* 0x0041a0e0: a new Simple Block; in a Bonus or Challenge Level, a wall on the first empty
+ * square */
 void add_new_square(void)
 {
     int i, pos;
@@ -1130,7 +1134,7 @@ void add_new_square(void)
             }
         pos = i == 121 ? -1 : i;
     } else
-        pos = add_plain_square(-1, -1);
+        pos = add_simple_block(-1, -1);
     if (pos != -1)
         board_square_changed(pos);
     game.new_square_timer +=
@@ -1138,7 +1142,7 @@ void add_new_square(void)
 }
 
 /* 0x0041a170 */
-void add_multi(void)
+void add_multiplier(void)
 {
     int i, pos, t;
 
@@ -1146,20 +1150,21 @@ void add_multi(void)
         ;
     if (i == 120)
         return;
-    pos = add_multi_square(-1, -1,
-                           rand_range(current_level->multi.life_min, current_level->multi.life_max));
+    pos = add_multiplier_block(
+        -1, -1,
+        rand_range(current_level->multiplier.life_min, current_level->multiplier.life_max));
     if (pos != -1) {
         game.timed[i] = (short)pos;
         game.timed_count++;
         board_square_changed(pos);
     }
-    t = rand_range(current_level->multi.min, current_level->multi.max);
+    t = rand_range(current_level->multiplier.min, current_level->multiplier.max);
     game.special_timer[0] +=
-        scale_time(t, current_level->multi.min * game.ramp_fastest / current_level->new_min);
+        scale_time(t, current_level->multiplier.min * game.ramp_fastest / current_level->new_min);
 }
 
 /* 0x0041a220 */
-void add_bomb(void)
+void add_global(void)
 {
     int i, pos, t;
 
@@ -1167,20 +1172,20 @@ void add_bomb(void)
         ;
     if (i == 120)
         return;
-    pos = add_bomb_square(-1, -1,
-                          rand_range(current_level->bomb.life_min, current_level->bomb.life_max));
+    pos = add_global_block(
+        -1, -1, rand_range(current_level->global.life_min, current_level->global.life_max));
     if (pos != -1) {
         game.timed[i] = (short)pos;
         game.timed_count++;
         board_square_changed(pos);
     }
-    t = rand_range(current_level->bomb.min, current_level->bomb.max);
+    t = rand_range(current_level->global.min, current_level->global.max);
     game.special_timer[1] +=
-        scale_time(t, current_level->bomb.min * game.ramp_fastest / current_level->new_min);
+        scale_time(t, current_level->global.min * game.ramp_fastest / current_level->new_min);
 }
 
 /* 0x0041a2d0 */
-void add_time(void)
+void add_timer(void)
 {
     int i, pos, t;
 
@@ -1188,16 +1193,16 @@ void add_time(void)
         ;
     if (i == 120)
         return;
-    pos = add_time_square(
-        -1, -1, rand_range(current_level->timesq.life_min, current_level->timesq.life_max));
+    pos = add_timer_block(
+        -1, -1, rand_range(current_level->timer.life_min, current_level->timer.life_max));
     if (pos != -1) {
         game.timed[i] = (short)pos;
         game.timed_count++;
         board_square_changed(pos);
     }
-    t = rand_range(current_level->timesq.min, current_level->timesq.max);
+    t = rand_range(current_level->timer.min, current_level->timer.max);
     game.special_timer[2] +=
-        scale_time(t, current_level->timesq.min * game.ramp_fastest / current_level->new_min);
+        scale_time(t, current_level->timer.min * game.ramp_fastest / current_level->new_min);
 }
 
 /* 0x0041a380 */
@@ -1280,24 +1285,24 @@ void game_tick(void)
             add_new_square();
         if (!game.in_bonus) {
             if (game.special_timer[0] <= 0)
-                add_multi();
+                add_multiplier();
             if (game.special_timer[1] <= 0)
-                add_bomb();
+                add_global();
             if (game.special_timer[2] <= 0)
-                add_time();
+                add_timer();
         } else if (game.special_timer[0] <= 0) {
-            /* the target moves on */
+            /* the Life Force moves on */
             colour = -1;
-            if (game.target_pos != -1) {
-                colour = game.squares[game.target_pos].colour;
-                game.squares[game.target_pos].kind = SQ_EMPTY;
-                board_square_changed(game.target_pos);
-                target_choose_next();
-                game.target_pos = -1;
+            if (game.life_force_pos != -1) {
+                colour = game.squares[game.life_force_pos].colour;
+                game.squares[game.life_force_pos].kind = SQ_EMPTY;
+                board_square_changed(game.life_force_pos);
+                life_force_choose_next();
+                game.life_force_pos = -1;
             }
-            target_place(colour);
-            board_square_changed(game.target_pos);
-            game.special_timer[0] = STAGE()->time * 100;
+            life_force_place(colour);
+            board_square_changed(game.life_force_pos);
+            game.special_timer[0] = LIFE_FORCE()->time * 100;
         }
         if (window_input_tick(input_repeat_ms <= 0))
             input_repeat_ms = 100;
@@ -1429,8 +1434,9 @@ void scores_clear(void)
     scores_saved = 0;
 }
 
-/* 0x0041a880: put a finished game in the high scores: more points (scored games) or fewer
- * seconds (timed games) first, then more levels. Asks for the name. */
+/* 0x0041a880: put a finished game in the High Scores or Best Times: more points (Abundance),
+ * more seconds (Longevity) or fewer seconds (Quickening) first, then more levels. Asks for the
+ * name. */
 void scores_add(int value, int levels_played)
 {
     HighScore held, t;
@@ -1453,9 +1459,9 @@ void scores_add(int value, int levels_played)
             held = t;
             continue;
         }
-        if ((level_set_get_flag_a() &&
+        if ((level_set_get_experience() &&
              (value > e->value || (value == e->value && e->levels < levels_played))) ||
-            (!level_set_get_flag_a() && (e->value == 0 || value < e->value)) ||
+            (!level_set_get_experience() && (e->value == 0 || value < e->value)) ||
             (value == 7200 && e->levels < levels_played)) {
             held = *e;
             holding = 1;
@@ -1467,7 +1473,7 @@ void scores_add(int value, int levels_played)
     if (at != -1) {
         scores_saved = 0;
         new_score_index = at;
-        scores_show(level_set_get_flag_a());
+        scores_show(level_set_get_experience());
         new_score_index = -1;
     }
 }
@@ -1526,24 +1532,24 @@ int game_level_count(void)
     return game.level_count;
 }
 
-/* 0x0041aad0: .ELV version 5 to 6: the records were 0x281 bytes with 12-byte stages. Done from
+/* 0x0041aad0: .ELV version 5 to 6: the records were 0x281 bytes with 12-byte life_forces. Done from
  * the last level to the first. */
 void levels_from_v5(void)
 {
     Level *lv = &levels[level_count - 1];
     BYTE *old = (BYTE *)levels + level_count * 0x281 - 0x281;
     BYTE *src;
-    LevelStage st; /* only points, pos and sound are set: distance and time keep what was there */
-    LevelStage *dst;
+    LifeForce st; /* only points, pos and sound are set: distance and time keep what was there */
+    LifeForce *dst;
     int i, k;
 
     for (i = 0; i < level_count; i++) {
         /* BUG: 0x281 bytes go into a 0x1cf-byte record, over the start of the next level,
          * which is already done */
         memmove(lv, old, 0x281);
-        src = (BYTE *)lv + 0xdf + lv->stage_count * 12 - 12;
-        dst = &lv->stages[lv->stage_count];
-        for (k = 0; k < lv->stage_count; k++) {
+        src = (BYTE *)lv + 0xdf + lv->life_force_count * 12 - 12;
+        dst = &lv->life_forces[lv->life_force_count];
+        for (k = 0; k < lv->life_force_count; k++) {
             st.points = *(short *)src;
             st.pos = *(short *)(src + 4);
             st.sound = (char)src[8];
@@ -1569,9 +1575,9 @@ void levels_from_v6(void)
         memmove((BYTE *)lv + 0x16, old + 0x10, 0x1b9);
         memmove(lv, old, 0x10);
         old -= 0x1c9;
-        lv->multi.delay /= 10;
-        lv->timesq.delay /= 10;
-        lv->bomb.delay /= 10;
+        lv->multiplier.delay /= 10;
+        lv->timer.delay /= 10;
+        lv->global.delay /= 10;
         lv->ramp_delay = 0;
         lv->ramp_time = 0;
         lv->ramp_fastest = 0;
@@ -1598,10 +1604,10 @@ void levels_from_v7(void)
 
     for (i = 0, lv = levels; i < level_count; i++, lv++) {
         lv->points /= 100;
-        for (k = 0; k < lv->stage_count; k++)
-            lv->stages[k].points /= 100;
+        for (k = 0; k < lv->life_force_count; k++)
+            lv->life_forces[k].points /= 100;
     }
     for (i = 0, lv = bonus_levels; i < bonus_level_count; i++, lv++)
-        for (k = 0; k < lv->stage_count; k++)
-            lv->stages[k].points /= 100;
+        for (k = 0; k < lv->life_force_count; k++)
+            lv->life_forces[k].points /= 100;
 }

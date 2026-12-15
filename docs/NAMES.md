@@ -7,6 +7,47 @@ Windows 3.1 build. Everything else is named after what it does. A function or gl
 yet is `sub_XXXXXX` / `g_XXXXXX` after its address; `decomp/tools/symbols.py rename` replaces
 these once a name is given.
 
+The game's own words
+--------------------
+
+The manual's names for things, and what they are in the C. Each was checked against the code;
+the menu's `IDM_` names (from the resources) already use them, and the level editor's menu has
+`IDM_SetLightBodyStart` and `IDM_SetLifeForcePosition`. How they play: `docs/NOTES.md`.
+
+| Manual | C | Notes |
+|---|---|---|
+| Light Body (the cube) | `cube_*`, `SQ_CUBE`, `GameState.cube_pos` | `cube` kept in the names |
+| Unified Field (the board) | `board_*`, `GameState.squares` | `board` kept in the names |
+| Simple Block | `SQ_SIMPLE`, `add_simple_block` | points only count in Abundance |
+| Multiplier Block | `SQ_MULTIPLIER`, `Square.count` (the spots), `Level.multiplier`, `add_multiplier_block`, `add_multiplier`, `multiplier_textures` | |
+| Timer Block | `SQ_TIMER`, `Level.timer`, `add_timer_block`, `add_timer`, `timer_textures` | `Square.points` holds the seconds |
+| Global Block | `SQ_GLOBAL`, `Level.global`, `add_global_block`, `add_global`, `global_textures` | |
+| Bonus Blocks | `LevelSpecial` (when each kind comes), `GameState.special_timer` | |
+| Life Force | `SQ_LIFE_FORCE`, `LifeForce`, `life_forces`, `life_force_count`, `life_force_left`, `life_force_pos`, `life_force_place`, `life_force_choose_next`, `LIFE_FORCE()`, `life_force_textures` | in every level, not only the bonus ones |
+| transcend (to the next level) | `next_level` | |
+| Game Experience | `LevelSetInfo.experience`, `GameEntry.experience`, `level_set_get_experience`, `EXP_` | |
+| Quickening | `EXP_QUICKENING` (0) | |
+| Abundance | `EXP_ABUNDANCE` (1) | |
+| Longevity | `EXP_LONGEVITY` (2) | |
+| (colour-coded difficulty) | `LevelSetInfo.difficulty`, `GameEntry.difficulty` | 0..2 |
+| Select Game Experience dialog, its radio buttons | `select_game_proc`, `play_mode` (`EXP_ALL`: all), `play_mode_buttons` | INI key "Play Mode Showing" |
+| Bonus Level (Abundance) / Challenge Level (Quickening) | `GameState.in_bonus`, `Level.bonus_on`, `bonus_needed`, `bonus_level`, `GameState.bonus_countdown`, `bonus_levels` (the LVBN records), `game_bonus_possible`, `game_bonus_reached` | one mechanism; `in_bonus` is either |
+| (a level that runs on into the next) | `Level.continued`, `next_level_continues` | not in the manual; neither Bonus nor Challenge Level |
+| Status Bar | `status_*` (`status_dialog`, `status_proc`, `status_show_level`, `status_show_time`) | the score window (`score_*`) holds it |
+| Timer (on the Status Bar) | `GameState.time_left` | blinks under 30 s |
+| Elapsed Time | `GameState.seconds` | |
+| win screen / lose screen | `game_won`, `game_lost`, `board_show_win_picture`, `board_show_lose_picture` | |
+| the positive messages (Endoisms) | `messages_win`, `messages_lose` (ENDOISMS.TXT) | |
+| Quick Play Buttons | `quick_buttons_*`, `quick_play_buttons` | |
+| Save Game Alert | `save_game_alert`, `game_save_alert`, `ui_ask_save` | |
+| Show Game Status | `show_game_status`, `game_set_show_status` | |
+| Display: Background Animation | `IDM_ColorAnimation`, `palette_cycling_*`, `ui_toggle_colour_animation` | the program calls it Color Animation (menu, INI) |
+| Display: Textured Cube | `cube_textured`, `cube_set_textured` | |
+| Sound: music / sound effects / none | `IDM_Music`, `IDM_SoundEffects`, `IDM_NoSound`, `sound_set_mode` | |
+| Set Mouse Sensitivity, Set Keyboard Control | `mouse_sensitivity_dialog`, `keymap_dialog` | |
+| Show Best Times / Show High Scores | `scores_show_times`, `scores_show_high`, `scores_add` | Best Times lists Quickening and Longevity games |
+| Replay / Resume / Save Game / Save Game As / Play Saved Game | `ui_replay`, `ui_resume`, `ui_save_game`, `files_save_as`, `ui_load_game` | |
+
 The full list, with files, is `decomp/symbols.txt` (generated from the C). All of them are named:
 
 | Address | Name | File |
@@ -106,7 +147,7 @@ The full list, with files, is `decomp/symbols.txt` (generated from the C). All o
 | 0x00407140 | `board_show_picture` | board.c |
 | 0x004071c0 | `board_show_again` | board.c |
 | 0x004071e0 | `board_show_win_picture` | board.c |
-| 0x004071f0 | `board_show_level_picture` | board.c |
+| 0x004071f0 | `board_show_lose_picture` | board.c |
 | 0x00407210 | `board_make_texture` | board.c |
 | 0x004072c0 | `board_get_origin_y` | board.c |
 | 0x004072d0 | `palette_cycling_enabled` | board.c |
@@ -293,10 +334,10 @@ The full list, with files, is `decomp/symbols.txt` (generated from the C). All o
 | 0x0040f7b0 | `level_set_set_win_loop` | files.c |
 | 0x0040f7e0 | `level_set_set_lose_loop` | files.c |
 | 0x0040f810 | `level_set_set_texture` | files.c |
-| 0x0040f840 | `level_set_get_flag_a` | files.c |
-| 0x0040f850 | `level_set_get_flag_b` | files.c |
-| 0x0040f860 | `level_set_set_flag_a` | files.c |
-| 0x0040f870 | `level_set_set_flag_b` | files.c |
+| 0x0040f840 | `level_set_get_experience` | files.c |
+| 0x0040f850 | `level_set_get_difficulty` | files.c |
+| 0x0040f860 | `level_set_set_experience` | files.c |
+| 0x0040f870 | `level_set_set_difficulty` | files.c |
 | 0x0040f880 | `level_set_reload` | files.c |
 | 0x0040f890 | `files_ini_path` | files.c |
 | 0x0040f900 | `files_save_options` | files.c |
@@ -413,12 +454,12 @@ The full list, with files, is `decomp/symbols.txt` (generated from the C). All o
 | 0x00418630 | `timed_remove` | game.c |
 | 0x00418670 | `clear_around` | game.c |
 | 0x004186f0 | `cube_landed` | game.c |
-| 0x00418870 | `target_place` | game.c |
-| 0x00418960 | `target_choose_next` | game.c |
-| 0x00418ab0 | `add_plain_square` | game.c |
-| 0x00418b20 | `add_multi_square` | game.c |
-| 0x00418bc0 | `add_bomb_square` | game.c |
-| 0x00418c40 | `add_time_square` | game.c |
+| 0x00418870 | `life_force_place` | game.c |
+| 0x00418960 | `life_force_choose_next` | game.c |
+| 0x00418ab0 | `add_simple_block` | game.c |
+| 0x00418b20 | `add_multiplier_block` | game.c |
+| 0x00418bc0 | `add_global_block` | game.c |
+| 0x00418c40 | `add_timer_block` | game.c |
 | 0x00418cd0 | `can_move` | game.c |
 | 0x00418e40 | `square_accepts` | game.c |
 | 0x00418e80 | `square_land` | game.c |
@@ -441,7 +482,7 @@ The full list, with files, is `decomp/symbols.txt` (generated from the C). All o
 | 0x00419db0 | `game_get_score` | game.c |
 | 0x00419dc0 | `game_set_score` | game.c |
 | 0x00419de0 | `game_levels_played` | game.c |
-| 0x00419df0 | `game_stages_left` | game.c |
+| 0x00419df0 | `game_life_force_left` | game.c |
 | 0x00419e00 | `game_playing` | game.c |
 | 0x00419e20 | `game_paused` | game.c |
 | 0x00419e40 | `game_running` | game.c |
@@ -454,7 +495,7 @@ The full list, with files, is `decomp/symbols.txt` (generated from the C). All o
 | 0x00419f10 | `game_bonus_possible` | game.c |
 | 0x00419f40 | `game_square_colour` | game.c |
 | 0x00419f50 | `game_square_frame` | game.c |
-| 0x00419fa0 | `game_target_pos` | game.c |
+| 0x00419fa0 | `game_life_force_pos` | game.c |
 | 0x00419fb0 | `game_cube_pos` | game.c |
 | 0x00419fc0 | `game_cube_top` | game.c |
 | 0x00419fd0 | `game_set_ui_a` | game.c |
@@ -467,9 +508,9 @@ The full list, with files, is `decomp/symbols.txt` (generated from the C). All o
 | 0x0041a0c0 | `game_get_ui_c` | game.c |
 | 0x0041a0d0 | `game_cube_set` | game.c |
 | 0x0041a0e0 | `add_new_square` | game.c |
-| 0x0041a170 | `add_multi` | game.c |
-| 0x0041a220 | `add_bomb` | game.c |
-| 0x0041a2d0 | `add_time` | game.c |
+| 0x0041a170 | `add_multiplier` | game.c |
+| 0x0041a220 | `add_global` | game.c |
+| 0x0041a2d0 | `add_timer` | game.c |
 | 0x0041a380 | `title_timer_start` | game.c |
 | 0x0041a3a0 | `game_wait` | game.c |
 | 0x0041a3d0 | `timing_start` | game.c |

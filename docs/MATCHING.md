@@ -192,8 +192,8 @@ main.c, wm_runtime.c):
 - Loops that walk an array: the EXE often keeps both an index and a pointer
   (`timed_remove`: `for (i = 0, p = game.timed; p < game.timed + 120; p++, i++)`), and the
   order of the increments is the order of the `inc`/`add`.
-- An index kept across calls is a variable in the C: `target_place` keeps the stage number,
-  not a pointer to the stage (`game.stages[stage].pos`).
+- An index kept across calls is a variable in the C: `life_force_place` keeps the Life Force's
+  number, not a pointer to it (`game.life_forces[stage].pos`).
 - `return x < 0 ? 0 : 1` and `if (x < 0) return 0; return 1;` differ: the first is a branch to
   two returns, the second `mov eax, 0` / `jl` / `mov eax, 1` (`wm_help_key`).
 - `x = f(); x = x ? x : NULL;` through a variable of another type

@@ -94,7 +94,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00407140 | `board_show_picture` | 127 | 2 |
 | 0x004071c0 | `board_show_again` | 18 |  |
 | 0x004071e0 | `board_show_win_picture` | 15 |  |
-| 0x004071f0 | `board_show_level_picture` | 19 |  |
+| 0x004071f0 | `board_show_lose_picture` | 19 |  |
 | 0x004072c0 | `board_get_origin_y` | 6 |  |
 | 0x004072d0 | `palette_cycling_enabled` | 6 |  |
 | 0x004072e0 | `palette_cycling_enable` | 19 |  |
@@ -240,10 +240,10 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040f7b0 | `level_set_set_win_loop` | 43 |  |
 | 0x0040f7e0 | `level_set_set_lose_loop` | 43 |  |
 | 0x0040f810 | `level_set_set_texture` | 43 |  |
-| 0x0040f840 | `level_set_get_flag_a` | 8 |  |
-| 0x0040f850 | `level_set_get_flag_b` | 8 |  |
-| 0x0040f860 | `level_set_set_flag_a` | 10 |  |
-| 0x0040f870 | `level_set_set_flag_b` | 10 |  |
+| 0x0040f840 | `level_set_get_experience` | 8 |  |
+| 0x0040f850 | `level_set_get_difficulty` | 8 |  |
+| 0x0040f860 | `level_set_set_experience` | 10 |  |
+| 0x0040f870 | `level_set_set_difficulty` | 10 |  |
 | 0x0040f880 | `level_set_reload` | 16 |  |
 | 0x0040f890 | `files_ini_path` | 101 | 2 |
 | 0x0040f900 | `files_save_options` | 660 | 41 |
@@ -325,12 +325,12 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00418540 | `rand_range` | 36 | 1 |
 | 0x00418630 | `timed_remove` | 52 |  |
 | 0x00418670 | `clear_around` | 121 |  |
-| 0x00418870 | `target_place` | 233 | 2 |
-| 0x00418960 | `target_choose_next` | 324 | 1 |
-| 0x00418ab0 | `add_plain_square` | 99 | 1 |
-| 0x00418b20 | `add_multi_square` | 149 | 2 |
-| 0x00418bc0 | `add_bomb_square` | 115 | 1 |
-| 0x00418c40 | `add_time_square` | 134 | 2 |
+| 0x00418870 | `life_force_place` | 233 | 2 |
+| 0x00418960 | `life_force_choose_next` | 324 | 1 |
+| 0x00418ab0 | `add_simple_block` | 99 | 1 |
+| 0x00418b20 | `add_multiplier_block` | 149 | 2 |
+| 0x00418bc0 | `add_global_block` | 115 | 1 |
+| 0x00418c40 | `add_timer_block` | 134 | 2 |
 | 0x00418e40 | `square_accepts` | 52 |  |
 | 0x00418e80 | `square_land` | 436 |  |
 | 0x00419040 | `scale_time` | 105 |  |
@@ -349,7 +349,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00419db0 | `game_get_score` | 6 |  |
 | 0x00419dc0 | `game_set_score` | 32 |  |
 | 0x00419de0 | `game_levels_played` | 8 |  |
-| 0x00419df0 | `game_stages_left` | 8 |  |
+| 0x00419df0 | `game_life_force_left` | 8 |  |
 | 0x00419e00 | `game_playing` | 19 |  |
 | 0x00419e20 | `game_paused` | 19 |  |
 | 0x00419e40 | `game_running` | 29 |  |
@@ -362,7 +362,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00419f10 | `game_bonus_possible` | 48 |  |
 | 0x00419f40 | `game_square_colour` | 16 |  |
 | 0x00419f50 | `game_square_frame` | 70 |  |
-| 0x00419fa0 | `game_target_pos` | 8 |  |
+| 0x00419fa0 | `game_life_force_pos` | 8 |  |
 | 0x00419fb0 | `game_cube_pos` | 8 |  |
 | 0x00419fc0 | `game_cube_top` | 8 |  |
 | 0x00419fd0 | `game_set_ui_a` | 11 |  |
@@ -374,9 +374,9 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041a0b0 | `game_set_ui_c` | 11 |  |
 | 0x0041a0c0 | `game_get_ui_c` | 8 |  |
 | 0x0041a0d0 | `game_cube_set` | 8 |  |
-| 0x0041a170 | `add_multi` | 169 |  |
-| 0x0041a220 | `add_bomb` | 169 |  |
-| 0x0041a2d0 | `add_time` | 169 |  |
+| 0x0041a170 | `add_multiplier` | 169 |  |
+| 0x0041a220 | `add_global` | 169 |  |
+| 0x0041a2d0 | `add_timer` | 169 |  |
 | 0x0041a380 | `title_timer_start` | 21 |  |
 | 0x0041a3a0 | `game_wait` | 36 |  |
 | 0x0041a3d0 | `timing_start` | 26 | 1 |

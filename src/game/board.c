@@ -23,8 +23,8 @@
 /* 0x0042d160 */ GBitmap texture_bitmap;              /* texture.lbm */
 /* 0x0042d188 */ int roll_time_x;                     /* timing measured by cube_measure_speed */
 /* 0x0042d190 */ BoardView board_views[30];
-/* 0x0042d3f0 */ Texture *square_textures[16];        /* the squares' textures (texture.lbm row 0, 1) */
-/* 0x0042d430 */ Texture *special_textures[6];        /* the textures at row 0x140 */
+/* 0x0042d3f0 */ Texture *multiplier_textures[16];  /* x2..x9, two frames each (rows 0, 1) */
+/* 0x0042d430 */ Texture *life_force_textures[6];   /* a colour each, at row 0x140 */
 /* 0x0042d448 */ int board_redraw_square;             /* the one square to redraw, or -1 */
 /* 0x0042d450 */ PALETTEENTRY board_palette[256];     /* the palette as it is animated */
 /* 0x0042d850 */ Vec3 board_eye;
@@ -60,10 +60,10 @@
 /* 0x00430c90 */ Vec3 board_target;
 /* 0x00430c9c */ int board_offset_x;
 /* 0x00430ca0 */ int screen_w;
-/* 0x00430cb0 */ Texture *block_textures[18];
+/* 0x00430cb0 */ Texture *timer_textures[18];        /* 10..50 seconds, two frames each */
 /* 0x00430cf8 */ int board_origin_y;
 /* 0x00430cfc */ int screen_h;
-/* 0x00430d08 */ Texture *bonus_textures[2];
+/* 0x00430d08 */ Texture *global_textures[2];        /* two frames */
 /* 0x00430d10 */ int roll_time_y;
 /* 0x00430d50 */ Vec3 cube_face3d[4];
 /* 0x00430d80 */ POINT3_I cube_face2d[4];
@@ -289,19 +289,19 @@ void board_draw(void)
                     poly_copy(4, pts, texture_bitmap.bits);
                 break;
             case 3:
-                square_textures[t]->zero_color = (BYTE)colour;
-                poly_texture(pts, square_textures[t]);
+                multiplier_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, multiplier_textures[t]);
                 break;
             case 4:
-                bonus_textures[t]->zero_color = (BYTE)colour;
-                poly_texture(pts, bonus_textures[t]);
+                global_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, global_textures[t]);
                 break;
             case 5:
-                block_textures[t]->zero_color = (BYTE)colour;
-                poly_texture(pts, block_textures[t]);
+                timer_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, timer_textures[t]);
                 break;
             case 6:
-                poly_texture(pts, special_textures[game_square_colour(i)]);
+                poly_texture(pts, life_force_textures[game_square_colour(i)]);
                 break;
             }
         }
@@ -365,19 +365,19 @@ void board_draw(void)
                     poly_copy(4, pts, texture_bitmap.bits);
                 break;
             case 3:
-                square_textures[t]->zero_color = (BYTE)colour;
-                poly_texture(pts, square_textures[t]);
+                multiplier_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, multiplier_textures[t]);
                 break;
             case 4:
-                bonus_textures[t]->zero_color = (BYTE)colour;
-                poly_texture(pts, bonus_textures[t]);
+                global_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, global_textures[t]);
                 break;
             case 5:
-                block_textures[t]->zero_color = (BYTE)colour;
-                poly_texture(pts, block_textures[t]);
+                timer_textures[t]->zero_color = (BYTE)colour;
+                poly_texture(pts, timer_textures[t]);
                 break;
             case 6:
-                poly_texture(pts, special_textures[game_square_colour(board_redraw_square)]);
+                poly_texture(pts, life_force_textures[game_square_colour(board_redraw_square)]);
                 break;
             }
         }
@@ -568,13 +568,13 @@ void board_free(void)
     }
     for (t = cube_textures; t < cube_textures + 6; t++)
         FREE_TEX(t);
-    for (t = special_textures; t < special_textures + 6; t++)
+    for (t = life_force_textures; t < life_force_textures + 6; t++)
         FREE_TEX(t);
-    for (t = square_textures; t < square_textures + 16; t++)
+    for (t = multiplier_textures; t < multiplier_textures + 16; t++)
         FREE_TEX(t);
-    for (t = bonus_textures; t < bonus_textures + 2; t++)
+    for (t = global_textures; t < global_textures + 2; t++)
         FREE_TEX(t);
-    for (t = block_textures; t < block_textures + 18; t++)
+    for (t = timer_textures; t < timer_textures + 18; t++)
         FREE_TEX(t);
 #undef FREE_TEX
     gdrv_destroy_bitmap(&cube_bitmap);
@@ -1240,14 +1240,14 @@ void board_show_again(void)
     board_palette_name[0] = 0;
 }
 
-/* 0x004071e0: show a random win picture (art\win\*.lbm) */
+/* 0x004071e0: the win screen: a random win picture (art\win\*.lbm) */
 void board_show_win_picture(void)
 {
     board_show_picture(files_random_win_picture());
 }
 
-/* 0x004071f0 */
-void board_show_level_picture(void)
+/* 0x004071f0: the lose screen: the level set's lose picture */
+void board_show_lose_picture(void)
 {
     board_show_picture(level_set_get_lose_picture());
     window_show_status();
@@ -1339,28 +1339,29 @@ int board_make_textures(void)
             ok = 0;
     }
     for (i = 0, x = 0; ok && i < 6; i++, x += 0x40) {
-        special_textures[i] = board_make_texture(&texture_bitmap, x, 0x140, special_textures[i]);
-        if (!special_textures[i])
+        life_force_textures[i] =
+            board_make_texture(&texture_bitmap, x, 0x140, life_force_textures[i]);
+        if (!life_force_textures[i])
             ok = 0;
     }
     for (i = 0, x = 0, y = 0; ok && i < 16; i++, x += 0x40) {
         if (i == 10)
             y += 0x40;
-        square_textures[i] = board_make_texture(&texture_bitmap, x, y, square_textures[i]);
-        if (square_textures[i])
-            square_textures[i]->mode = 2;
+        multiplier_textures[i] = board_make_texture(&texture_bitmap, x, y, multiplier_textures[i]);
+        if (multiplier_textures[i])
+            multiplier_textures[i]->mode = 2;
     }
     for (i = 0, x = 0; i < 2; i++, x += 0x40) {
-        bonus_textures[i] = board_make_texture(&texture_bitmap, x, 0x80, bonus_textures[i]);
-        if (bonus_textures[i])
-            bonus_textures[i]->mode = 2;
+        global_textures[i] = board_make_texture(&texture_bitmap, x, 0x80, global_textures[i]);
+        if (global_textures[i])
+            global_textures[i]->mode = 2;
     }
     for (i = 0, x = 0, y = 0xc0; i < 18; i++, x += 0x40) {
         if (i == 10)
             y += 0x40;
-        block_textures[i] = board_make_texture(&texture_bitmap, x, y, block_textures[i]);
-        if (block_textures[i])
-            block_textures[i]->mode = 2;
+        timer_textures[i] = board_make_texture(&texture_bitmap, x, y, timer_textures[i]);
+        if (timer_textures[i])
+            timer_textures[i]->mode = 2;
         else
             ok = 0;
     }

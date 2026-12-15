@@ -155,7 +155,7 @@ int files_load_level_set(const char *name)
     level_set_set_win_loop("!93RHYT.WAV");
     level_set_set_lose_loop("!200RHYT.WAV");
     level_set_set_texture("texture.lbm");
-    level_set_set_flag_a(0);
+    level_set_set_experience(0);
     if (strncmp(ck.id, "LVTL", 4) == 0) {
         size = ck.size;
         if ((unsigned)_lread(f, &level_set_info, size) == size)
@@ -209,8 +209,8 @@ void files_read_level_title(const char *name, const char *dir)
 
     strcpy(level_set_info.title, name);
     *strchr(level_set_info.title, '.') = 0;
-    level_set_info.flag_a = 0;
-    level_set_info.flag_b = 0;
+    level_set_info.experience = 0;
+    level_set_info.difficulty = 0;
     level_set_info.description[0] = 0;
     f = _lopen(path_join(dir, name), OF_READ);
     if (f < 0)
@@ -327,27 +327,27 @@ void level_set_set_texture(const char *s)
 }
 
 /* 0x0040f840 */
-int level_set_get_flag_a(void)
+int level_set_get_experience(void)
 {
-    return level_set_info.flag_a;
+    return level_set_info.experience;
 }
 
 /* 0x0040f850 */
-int level_set_get_flag_b(void)
+int level_set_get_difficulty(void)
 {
-    return level_set_info.flag_b;
+    return level_set_info.difficulty;
 }
 
 /* 0x0040f860 */
-void level_set_set_flag_a(int v)
+void level_set_set_experience(int v)
 {
-    level_set_info.flag_a = (char)v;
+    level_set_info.experience = (char)v;
 }
 
 /* 0x0040f870 */
-void level_set_set_flag_b(int v)
+void level_set_set_difficulty(int v)
 {
-    level_set_info.flag_b = (char)v;
+    level_set_info.difficulty = (char)v;
 }
 
 /* 0x0040f880 */
@@ -623,7 +623,7 @@ int files_save_as(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 }
 
 /* 0x00410430: list the level sets in ELVRL and the pictures in ART\WIN, and choose the game
- * last played (or the first in alphabetical order that is not flag_a) */
+ * last played (or the first Quickening game in alphabetical order) */
 void games_init(void)
 {
     char last[30];
@@ -651,7 +651,7 @@ void games_init(void)
         if (strcmp(current_game->title, last) == 0) {
             best = current_game;
             found = 1;
-        } else if (current_game->flag_a == 0) {
+        } else if (current_game->experience == EXP_QUICKENING) {
             if (best == NULL || strcmp(current_game->title, best->title) < 0)
                 best = current_game;
         }
@@ -687,8 +687,8 @@ void games_add(const char *file, const char *dir, int kind)
     files_read_level_title(file, dir);
     strcpy(e->title, level_set_info.title);
     strcpy(e->description, level_set_info.description);
-    e->flag_a = level_set_info.flag_a;
-    e->flag_b = level_set_info.flag_b;
+    e->experience = level_set_info.experience;
+    e->difficulty = level_set_info.difficulty;
     if (current_game)
         current_game->next = e;
     else
@@ -710,9 +710,9 @@ void games_free(void)
     }
 }
 
-/* 0x004107a0: fill a list box with the games of a kind (and flag_a, 3 for any), ordered by
- * flag_b and then by title */
-void games_fill_listbox(HWND lb, int kind, int flag)
+/* 0x004107a0: fill a list box with the games of a music mode (kind) and Game Experience
+ * (EXP_ALL for any), ordered by difficulty and then by title */
+void games_fill_listbox(HWND lb, int kind, int want)
 {
     char text[32];
     GameEntry *e;
@@ -721,12 +721,12 @@ void games_fill_listbox(HWND lb, int kind, int flag)
 
     SendMessage(lb, LB_RESETCONTENT, 0, 0);
     for (e = games; e; e = e->next) {
-        if (e->kind != kind || (flag != 3 && e->flag_a != flag))
+        if (e->kind != kind || (want != EXP_ALL && e->experience != want))
             continue;
-        text[0] = (char)('A' + e->flag_b);
+        text[0] = (char)('A' + e->difficulty);
         strcpy(text + 1, e->title);
         idx = (int)SendMessage(lb, LB_ADDSTRING, 0, (LPARAM)text);
-        SendMessage(lb, LB_SETITEMDATA, idx, e->flag_b);
+        SendMessage(lb, LB_SETITEMDATA, idx, e->difficulty);
     }
     n = (int)SendMessage(lb, LB_GETCOUNT, 0, 0);
     for (i = 0; i < n; i++) {
@@ -738,9 +738,9 @@ void games_fill_listbox(HWND lb, int kind, int flag)
     }
 }
 
-/* 0x004108b0: fill a combo box with the games of flag_a == flag (flag 0 takes 2 too) and
- * select the current one, or the first */
-void games_fill_combo(HWND cb, int flag)
+/* 0x004108b0: fill a combo box with the games of a Game Experience (Quickening takes Longevity
+ * too: Best Times) and select the current one, or the first */
+void games_fill_combo(HWND cb, int want)
 {
     char text[32];
     GameEntry *e;
@@ -748,7 +748,7 @@ void games_fill_combo(HWND cb, int flag)
 
     SendMessage(cb, CB_RESETCONTENT, 0, 0);
     for (e = games; e; e = e->next)
-        if (e->flag_a == flag || (flag == 0 && e->flag_a == 2))
+        if (e->experience == want || (want == EXP_QUICKENING && e->experience == EXP_LONGEVITY))
             SendMessage(cb, CB_ADDSTRING, 0, (LPARAM)e->title);
     if (current_game)
         idx = SendMessage(cb, CB_FINDSTRINGEXACT, (WPARAM)-1, (LPARAM)current_game->title);
@@ -777,8 +777,8 @@ void games_restore(void)
     if (current_game) {
         level_set_set_path(path_join("\\ELVRL", current_game->file));
         strcpy(level_set_info.title, current_game->title);
-        level_set_info.flag_a = current_game->flag_a;
-        level_set_info.flag_b = current_game->flag_b;
+        level_set_info.experience = current_game->experience;
+        level_set_info.difficulty = current_game->difficulty;
         scores_load();
     } else {
         EnableMenuItem(GetMenu(main_hwnd), 4001, MF_GRAYED);
@@ -797,8 +797,8 @@ void games_select(const char *title)
             current_game = e;
             level_set_set_path(path_join("\\ELVRL", current_game->file));
             strcpy(level_set_info.title, current_game->title);
-            level_set_info.flag_a = current_game->flag_a;
-            level_set_info.flag_b = current_game->flag_b;
+            level_set_info.experience = current_game->experience;
+            level_set_info.difficulty = current_game->difficulty;
             scores_load();
             return;
         }

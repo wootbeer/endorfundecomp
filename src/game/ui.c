@@ -749,17 +749,17 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return handled;
 }
 
-/* --- the status board (a modeless dialog in the score window) ------------------------------ */
+/* --- the Status Bar (a modeless dialog in the score window) -------------------------------- */
 
 /* 0x0042c59c */ HWND overcoat_hwnd;    /* the strip over the game window's caption and menu */
 /* 0x0042c5a0 */ HWND play_button;      /* the quick play buttons */
 /* 0x0042c5a4 */ int quick_play_buttons;
 /* 0x0042c5a8 */ HWND new_game_button;
-/* 0x0042c5b8 */ HWND status_hwnd;      /* the status board dialog */
+/* 0x0042c5b8 */ HWND status_hwnd;      /* the Status Bar dialog */
 /* 0x0042c5bc */ HWND score_hwnd;       /* the score window that holds it */
 /* 0x0042c5c0 */ int scores_mode;       /* the high scores dialog: 1 scores, 0 best times */
 
-/* 0x00413c00: create the status board dialog (template NULL: SCBD_CLIENT_LONG) */
+/* 0x00413c00: create the Status Bar dialog (template NULL: SCBD_CLIENT_LONG) */
 HWND status_dialog(HWND parent, LPCSTR name, int param)
 {
     HWND hwnd = (HWND)bld_create_dialog(name ? name : "SCBD_CLIENT_LONG", parent, param, status_proc, 5, 0);
@@ -777,7 +777,7 @@ HWND status_dialog(HWND parent, LPCSTR name, int param)
     return hwnd;
 }
 
-/* 0x00413ca0: the generated part of the status board's procedure */
+/* 0x00413ca0: the generated part of the Status Bar's procedure */
 INT_PTR status_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     int handled = 0;
@@ -928,7 +928,7 @@ int ui_send_destroy(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return 1;
 }
 
-/* 0x00414300: the status board that fits the game window: wide, normal or narrow */
+/* 0x00414300: the Status Bar that fits the game window: wide, normal or narrow */
 HWND status_create(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     LPCSTR name;
@@ -945,7 +945,7 @@ HWND status_create(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
     return status_dialog(parent, name, (int)msg);
 }
 
-/* 0x00414350: the status board's dialog procedure */
+/* 0x00414350: the Status Bar's dialog procedure */
 INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     int t;
@@ -979,7 +979,7 @@ INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 5);
-        /* the time blinks in its last 30 seconds; the bonus line shows when reached */
+        /* the time blinks in its last 30 seconds; the Bonus Level line shows when reached */
         if ((GetDlgCtrlID((HWND)lparam) == 0x6d && (short)(t = game_get_time_left()) <= 30 &&
              (t & 1)) ||
             (GetDlgCtrlID((HWND)lparam) == 0x73 && game_bonus_reached())) {
@@ -1078,31 +1078,31 @@ LRESULT score_paint(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return bld_def_proc(hwnd, msg, wparam, lparam);
 }
 
-/* 0x00414800: the status board's life force and level lines */
+/* 0x00414800: the Status Bar's Life Force and level lines */
 void status_show_level(int unused)
 {
     char text[40];
-    int kind;
+    int experience;
 
     if (!status_hwnd)
         return;
-    sprintf(text, load_string(48, 0), game_stages_left());          /* "Life Force: %2d" */
+    sprintf(text, load_string(48, 0), game_life_force_left());          /* "Life Force: %2d" */
     SetWindowText(GetDlgItem(status_hwnd, 0x6c), text);
-    kind = level_set_get_flag_a();
-    if (game_in_bonus_2() && kind != 2) {
-        if (kind == 1)
+    experience = level_set_get_experience();
+    if (game_in_bonus_2() && experience != EXP_LONGEVITY) {
+        if (experience == EXP_ABUNDANCE)
             strcpy(text, load_string(88, 0));                       /* "Bonus Level" */
         else
             strcpy(text, load_string(50, 1));                       /* "Challenge!" */
     } else {
         sprintf(text, load_string(49, 1), game_levels_played() + 1); /* "Level: %3d " */
-        if (kind != 2)
+        if (experience != EXP_LONGEVITY)
             sprintf(text + strlen(text), load_string(89, 0), game_level_count()); /* "of %3d " */
     }
     SetWindowText(GetDlgItem(status_hwnd, 0x72), text);
 }
 
-/* 0x00414950: WM_CREATE of the score window: the status board in it, centred under the
+/* 0x00414950: WM_CREATE of the score window: the Status Bar in it, centred under the
  * overcoat */
 LRESULT score_on_create(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
@@ -1147,8 +1147,8 @@ void scores_fill(HWND hwnd)
     for (i = 0; i < 10; i++) {
         valid = i < n;
         SetWindowText(GetDlgItem(hwnd, 0xb5 + i), valid ? scores_name(i) : "");
-        /* a time of 2 hours (7200 s) is an unfinished timed game: no time shown */
-        if (valid && (level_set_get_flag_a() != 0 || scores_value(i) != 7200)) {
+        /* a time of 2 hours (7200 s) is a lost Quickening game: no time shown */
+        if (valid && (level_set_get_experience() != EXP_QUICKENING || scores_value(i) != 7200)) {
             if (scores_mode == 1)
                 sprintf(text, "%ld00", (long)scores_value(i));
             else
@@ -1157,7 +1157,7 @@ void scores_fill(HWND hwnd)
         } else
             text[0] = 0;
         SetWindowText(GetDlgItem(hwnd, 0xbf + i), text);
-        if (valid && (level_set_get_flag_a() != 0 || scores_value(i) == 7200))
+        if (valid && (level_set_get_experience() != EXP_QUICKENING || scores_value(i) == 7200))
             sprintf(text, load_string(80, 0), scores_levels(i) + 1);  /* "Level %2d" */
         else
             text[0] = 0;
@@ -1165,7 +1165,7 @@ void scores_fill(HWND hwnd)
     }
     if (scores_mode != 1) {
         strcpy(text, load_string(74, 0));                          /* "Endorfun Best Times: " */
-        strcat(text, load_string(level_set_get_flag_a() == 0 ? 90 : 91, 0));
+        strcat(text, load_string(level_set_get_experience() == EXP_QUICKENING ? 90 : 91, 0));
         SetWindowText(hwnd, text);
     }
 }
@@ -1450,8 +1450,8 @@ void quick_buttons_hide(void)
 
 /* --- choosing a game ------------------------------------------------------------------------- */
 
-/* 0x0042bab8 */ int select_kind;                         /* the list's kind of games */
-/* 0x00435660 */ int play_mode EXE_DATA(0x00435660);       /* 3: all; "Play Mode Showing" */
+/* 0x0042bab8 */ int select_kind;                         /* the music mode of the games listed */
+/* 0x00435660 */ int play_mode EXE_DATA(0x00435660);       /* EXP_ shown; "Play Mode Showing" */
 /* 0x00435664 */ int select_unused EXE_DATA(0x00435664);   /* 3; passed, never read */
 
 /* 0x00415730 */
@@ -1485,7 +1485,7 @@ INT_PTR ui_new_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return select_game_dialog(hwnd, NULL);
 }
 
-/* 0x00435640 */ int play_mode_buttons[4] EXE_DATA(0x00435640);   /* the radio button of each mode */
+/* 0x00435640 */ int play_mode_buttons[4] EXE_DATA(0x00435640);   /* an experience's radio button */
 /* 0x00435650 */ int unused_buttons[4] EXE_DATA(0x00435650);
 
 /* 0x00415800: the Select New Game dialog: games in an owner-drawn list, coloured by
@@ -1544,19 +1544,19 @@ INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpa
                 EndDialog(hwnd, IDCANCEL);
             return 1;
         case 0x64:
-            play_mode = 2;
+            play_mode = EXP_LONGEVITY;
             select_fill(hwnd);
             return 1;
         case 0x65:
-            play_mode = 0;
+            play_mode = EXP_QUICKENING;
             select_fill(hwnd);
             return 1;
         case 0x66:
-            play_mode = 1;
+            play_mode = EXP_ABUNDANCE;
             select_fill(hwnd);
             return 1;
         case 0x6b:
-            play_mode = 3;
+            play_mode = EXP_ALL;
             select_fill(hwnd);
             return 1;
         case 0x67:
@@ -1598,8 +1598,8 @@ void score_hide(void)
     }
 }
 
-/* 0x00415da0: the status board's time and score lines; a star while the bonus can still be
- * reached */
+/* 0x00415da0: the Status Bar's time and score lines; a star while the Bonus or Challenge Level
+ * can still be reached */
 void status_show_time(int unused)
 {
     char text[40];
@@ -1609,10 +1609,10 @@ void status_show_time(int unused)
         return;
     t = game_get_time_left();
     sprintf(text, load_string(51, 0), t / 60, t % 60);             /* "Timer %02d:%02d" */
-    if (level_set_get_flag_a() == 0 && game_bonus_possible())
+    if (level_set_get_experience() == EXP_QUICKENING && game_bonus_possible())
         strcat(text, " *");
     SetWindowText(GetDlgItem(status_hwnd, 0x6d), text);
-    if (level_set_get_flag_a() != 1) {
+    if (level_set_get_experience() != EXP_ABUNDANCE) {
         t = game_get_seconds();
         sprintf(text, load_string(52, 1), t / 60, t % 60);         /* "Elapsed Time %02d:%02d" */
     } else {

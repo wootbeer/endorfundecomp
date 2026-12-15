@@ -96,7 +96,7 @@
 00407140    7f  game  board_show_picture
 004071c0    12  game  board_show_again
 004071e0     f  game
-004071f0    13  game  board_show_level_picture
+004071f0    13  game  board_show_lose_picture
 00407210    aa  game
 004072c0     6  game  board_get_origin_y
 004072d0     6  game  palette_cycling_enabled
@@ -283,10 +283,10 @@
 0040f7b0    2b  game  level_set_set_win_loop
 0040f7e0    2b  game  level_set_set_lose_loop
 0040f810    2b  game  level_set_set_texture
-0040f840     8  game  level_set_get_flag_a
-0040f850     8  game  level_set_get_flag_b
-0040f860     a  game  level_set_set_flag_a
-0040f870     a  game  level_set_set_flag_b
+0040f840     8  game  level_set_get_experience
+0040f850     8  game  level_set_get_difficulty
+0040f860     a  game  level_set_set_experience
+0040f870     a  game  level_set_set_difficulty
 0040f880     e  game  level_set_reload
 0040f890    65  game  files_ini_path
 0040f900   294  game

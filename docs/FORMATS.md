@@ -19,7 +19,7 @@ Level sets: `ELVRL\*.ELV`
 Then chunks:
 
 - `LVTL` (257 bytes, `LevelSetInfo`): title[30], win picture[13], lose picture[13], win
-  loop[13], lose loop[13], texture[13], flag_a, flag_b, description[160]. The names are 8.3
+  loop[13], lose loop[13], texture[13], experience, difficulty, description[160]. The names are 8.3
   file names in `ART` and `RLOOPS`; defaults `ef_win.lbm`, `ef_nowin.lbm`, `!93RHYT.WAV`,
   `!200RHYT.WAV`, `texture.lbm`.
 - `LVDS`: the levels, 463 (0x1cf) bytes each.

@@ -46,7 +46,7 @@ const ExeDataEntry exe_data_table[] = {
     {0x00435a30, &record_scores, sizeof record_scores}, /* game.c */
     {0x00435a34, &new_score_index, sizeof new_score_index}, /* game.c */
     {0x00435a38, &scores_saved, sizeof scores_saved}, /* game.c */
-    {0x00435a3c, &last_target_colour, sizeof last_target_colour}, /* game.c */
+    {0x00435a3c, &last_life_force_colour, sizeof last_life_force_colour}, /* game.c */
     {0x00435eac, &gdrv_use_wing, sizeof gdrv_use_wing}, /* gdrv.c */
     {0x00435f84, &mouse_sensitivity, sizeof mouse_sensitivity}, /* window.c */
     {0x00435fa0, &toolbar_msg, sizeof toolbar_msg}, /* main.c */
