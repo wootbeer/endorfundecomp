@@ -4,7 +4,7 @@ Matching decomp
 The optional last step: C that the original compiler turns into the same bytes as
 `ENDORF95.EXE`. The port does not need it. It proves the decomp is exact.
 
-**Status: the flags are found: `cl /c /O2`. 377 of the 580 functions compared match byte for
+**Status: the flags are found: `cl /c /O2`. 379 of the 580 functions compared match byte for
 byte, as verified by `decomp/tools/match.py` and listed in
 [decomp/match/STATUS.md](../decomp/match/STATUS.md) (written by the tool; only what it lists is
 claimed).**
@@ -75,6 +75,11 @@ What is known
   `APIENTRY` alone, which calls a `jmp` stub. The shim includes `mmsystem.h` with `APIENTRY`
   made `dllimport` (8 more functions match). comdlg32 is called through `jmp` stubs in the EXE,
   so `commdlg.h` stays as it is.
+- Some differences have not moved with any C tried or any flag added to `/O2`: in `CopyDib`
+  the EXE adds `[esi+14h]` before `[esi]` whatever the order of the three terms written, and
+  in `sound_set_mode` it compares `cmp [mem], esi` (`39`) where CL 9.00 writes `cmp esi, [mem]`
+  (`3B`). They may come from a different build of the compiler (Visual C++ 2.1 or 2.2, CL 9.10)
+  rather than from the C.
 
 Matching functions
 ------------------

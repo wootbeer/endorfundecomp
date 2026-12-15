@@ -80,24 +80,24 @@ void sound_shutdown(void)
 /* 0x0040e4c0 */
 void sound_load_effects(void)
 {
-    SoundEffect *e;
+    int i;
 
-    for (e = sound_effects; e < sound_effects + 17; e++)
-        if (e->preload == 1)
-            e->data = wav_load(path_join(effects_dir, e->name));
+    for (i = 0; i < 17; i++)
+        if (sound_effects[i].preload == 1)
+            sound_effects[i].data = wav_load(path_join(effects_dir, sound_effects[i].name));
     effects_loaded = 1;
 }
 
 /* 0x0040e500 */
 void sound_free_effects(void)
 {
-    SoundEffect *e;
+    int i;
 
     if (effects_loaded) {
-        for (e = sound_effects; e < sound_effects + 17; e++) {
-            if (e->data) {
-                global_free_ptr(e->data);
-                e->data = NULL;
+        for (i = 0; i < 17; i++) {
+            if (sound_effects[i].data) {
+                global_free_ptr(sound_effects[i].data);
+                sound_effects[i].data = NULL;
             }
         }
         effects_loaded = 0;
@@ -232,21 +232,19 @@ int sound_get_mode(void)
 /* 0x0040e950 */
 void sound_set_mode(int mode)
 {
-    HCURSOR old;
-
     sound_stop();
-    if (sound_mode == mode)
-        return;
-    if (loop_data) {
-        global_free_ptr(loop_data);
-        loop_data = NULL;
-    }
-    sound_free_effects();
-    sound_mode = mode;
-    if (mode == 2) {
-        old = SetCursor(LoadCursor(NULL, IDC_WAIT));
-        sound_load_effects();
-        SetCursor(old);
+    if (mode != sound_mode) {
+        if (loop_data) {
+            global_free_ptr(loop_data);
+            loop_data = NULL;
+        }
+        sound_free_effects();
+        sound_mode = mode;
+        if (mode == 2) {
+            HCURSOR old = SetCursor(LoadCursor(NULL, IDC_WAIT));
+            sound_load_effects();
+            SetCursor(old);
+        }
     }
 }
 
@@ -265,7 +263,7 @@ void sound_play_loop(const char *name)
         flags = SND_NOSTOP;
     } else {
         old = data;
-        data = loop_data = wav_load(path_join(loops_dir, name));
+        loop_data = data = wav_load(path_join(loops_dir, name));
         if (data == NULL) {
             /* not enough memory with the old one loaded: stop it, free it, try again */
             sound_stop();
