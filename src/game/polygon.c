@@ -32,15 +32,15 @@
 /* 0x004026c0 */
 void poly_init(RECT_I *clip, int unused, BYTE *bits, int pitch, int rows)
 {
-    int i, off;
+    int i;
 
     poly_bits = bits;
     poly_unused = unused;
     poly_tex_w = 64 << 16;
     poly_tex_h = 64 << 16;
     poly_set_clip(clip);
-    for (i = 0, off = 0; i < rows; i++, off += pitch)
-        poly_row_offset[i] = off;
+    for (i = 0; i < rows; i++)
+        poly_row_offset[i] = i * pitch;
 }
 
 /* 0x00402710 */
@@ -260,7 +260,7 @@ void poly_fill(int n, POINT3_I *pts, BYTE color)
 }
 
 /* 0x00402e00 */
-void poly_fill_triangle(POINT3_I *a, POINT3_I *b, POINT3_I *c, BYTE color)
+void poly_fill_triangle(POINT3_I *a, POINT3_I *b, POINT3_I *c, int color)
 {
     POINT3_I pts[3];
 

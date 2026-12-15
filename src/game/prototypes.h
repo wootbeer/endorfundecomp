@@ -554,7 +554,7 @@ void poly_add_point(int x, int y);
 void poly_scan_edge(int x0, int y0, int x1, int y1, int side);
 void poly_scan(int n, POINT3_I *pts);
 void poly_fill(int n, POINT3_I *pts, BYTE color);
-void poly_fill_triangle(POINT3_I *a, POINT3_I *b, POINT3_I *c, BYTE color);
+void poly_fill_triangle(POINT3_I *a, POINT3_I *b, POINT3_I *c, int color);
 void poly_texture(POINT3_I *pts, Texture *tex);
 void poly_copy(int n, POINT3_I *pts, BYTE *src);
 

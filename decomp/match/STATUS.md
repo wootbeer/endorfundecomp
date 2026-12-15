@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**391 of 580 functions match.**
+**393 of 580 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -22,7 +22,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | matrix.c | 0 | 2 |
 | memory.c | 3 | 3 |
 | palutil.c | 2 | 3 |
-| polygon.c | 1 | 9 |
+| polygon.c | 3 | 9 |
 | sound.c | 10 | 17 |
 | strings.c | 0 | 1 |
 | stubs.c | 20 | 20 |
@@ -34,7 +34,9 @@ the C library), which are counted. See docs/MATCHING.md.
 
 | Address | Function | Bytes | Unchecked fields |
 |---|---|---|---|
+| 0x004026c0 | `poly_init` | 79 |  |
 | 0x00402710 | `poly_set_clip` | 44 |  |
+| 0x00402e00 | `poly_fill_triangle` | 96 |  |
 | 0x00403450 | `pal_animate` | 28 |  |
 | 0x00403470 | `pal_is_palette_device` | 69 |  |
 | 0x00404280 | `DibMapRle4` | 1 |  |
