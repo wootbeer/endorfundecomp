@@ -61,11 +61,17 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 - [ ] Android (SDL2's project, the player picks the game files, as in micromandecomp)
 - [ ] touch controls
 
-4. Matching (tooling only)
---------------------------
+4. Matching (in progress: 369 of 580 functions match)
+------------------------------------------------------
 - [x] `docs/MATCHING.md`, `decomp/tools/match.py` (needs `MSVC_DIR` with Visual C++ 2.x and Wine)
-- [ ] find the compiler flags with Visual C++ 2.0 (CL 9.00, LINK 2.50, as the EXE) under Wine;
-  no function is claimed to match yet
+- [x] CL 9.00 of Visual C++ 2.0 (as the EXE's linker 2.50) runs under Wine; the game C compiles
+  against its SDK through `decomp/match/include/win32.h`
+- [x] the flags: `cl /c /O2` (a sweep of the candidates in `docs/MATCHING.md`)
+- [x] relocated fields checked by target (globals, functions through the thunks, imports)
+- [x] `decomp/match/STATUS.md` written by `match.py --status`: 369 of 580 match (stubs.c,
+  memory.c, textsize.c all; game.c 84 of 110, wm_runtime.c 61 of 90, board.c 54 of 74)
+- [ ] the rest: the C of each differing function brought to the original's code
+- [ ] the C run-time (0x0041e9c0 on) from LIBC.LIB; linking a whole EXE
 
 5. Project
 ----------
@@ -75,8 +81,9 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 
 Next
 ----
-1. Matching: run CL 9.00 under Wine, find the flags on small game functions, record them in
-   `docs/MATCHING.md` and the verified matches in `decomp/match/STATUS.md`.
+1. Matching: bring the differing functions' C to the original's code, file by file (dib.c,
+   polygon.c, sound.c and matrix.c first: most of their functions differ); rerun
+   `match.py --status`.
 2. Android: SDL2's project, a DesCore-style importer (document picker, zips, copy into the
    app's storage, SHA-1 check), touch controls, gamepad; in CI.
 3. Play through the dialogs and menus in the port and fix what differs from Windows.

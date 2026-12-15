@@ -27,7 +27,7 @@
 /* 0x00435fc8 */ HWND mdi_client EXE_DATA(0x00435fc8);   /* none: Endorfun is not an MDI program */
 /* 0x00435fd0 */ int app_active EXE_DATA(0x00435fd0);    /* 1 */
 
-LRESULT main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 /* 0x0041cfd0 */
 int bld_init_app(HINSTANCE hinst, HINSTANCE prev, LPSTR *cmdline, int show)
@@ -537,7 +537,7 @@ HWND bld_create_window_thunk(void)
 }
 
 /* 0x0041e0f0 */
-LRESULT main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     WINDOWPLACEMENT wp;
     MINMAXINFO *mmi;

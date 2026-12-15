@@ -487,7 +487,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show);
 ATOM bld_register_main_class_thunk(HINSTANCE hinst);
 int bld_exit_hook_thunk(void);
 HWND bld_create_window_thunk(void);
-LRESULT main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 /* math3d.c */
 void m3_nothing(void);
