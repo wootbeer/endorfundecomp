@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**511 of 590 functions match.**
+**512 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -30,7 +30,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | ui.c | 67 | 77 |
 | view3d.c | 4 | 4 |
 | window.c | 14 | 20 |
-| wm_runtime.c | 75 | 90 |
+| wm_runtime.c | 76 | 90 |
 
 | Address | Function | Bytes | Unchecked fields |
 |---|---|---|---|
@@ -164,6 +164,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040a910 | `wm_draw_bitmap_button` | 194 |  |
 | 0x0040a9e0 | `wm_draw_icon_button` | 180 |  |
 | 0x0040aaa0 | `wm_draw_3d_button` | 98 | 5 |
+| 0x0040ab10 | `wm_draw_3d_frame` | 950 |  |
 | 0x0040aed0 | `wm_move_to` | 24 |  |
 | 0x0040aef0 | `wm_get_scroll` | 43 | 2 |
 | 0x0040af20 | `wm_set_scroll` | 120 | 6 |

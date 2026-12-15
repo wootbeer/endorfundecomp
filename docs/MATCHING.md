@@ -461,9 +461,11 @@ main.c, wm_runtime.c):
   needs a pad of 12.
 - `wm_fit_client` (225 bytes to 6): `int extra, dw, dh;`. Left: CL adds `cr.left` before
   `cr2.right` in `dw` and `dh`, whichever way round the C writes the four terms.
-- `wm_draw_3d_frame` (615 bytes): the EXE's frame is 4 bytes bigger. It does not keep
-  `x + w` in a register (CL does, in `ebp`), keeps `h` there instead, and stores
-  `right = x + w + 4` in memory. Writing the sums in other orders gives the same code.
+- `wm_draw_3d_frame` writes every corner as its sum (`x + w + 4`, `y + h + 3`) at each call:
+  with the sums in locals (`right = x + w + 4`) CL keeps `x + w` in `ebp` and the frame is 4
+  bytes smaller, while the EXE adds afresh each time and keeps `h` in `ebp`. It matches. The
+  four locals stay declared, unused: taking them out loses `wm_clear_scroll`,
+  `wm_scroll_range` and `wm_def_proc` and puts `wm_fit_client` back to 225 bytes.
 - `wm_fit_children` (568 bytes): the EXE compares `right` with `cr.right` (and `bottom` with
   `cr.bottom`) with the local first; CL puts it second, whichever way round the C writes
   the tests. Pads up to 16 do not change it.
@@ -585,13 +587,13 @@ main.c, wm_runtime.c):
 
 What is left
 ------------
-The 79 functions that differ at 511 of 590, ranked by the kind of difference, easiest first
+The 78 functions that differ at 512 of 590, ranked by the kind of difference, easiest first
 (bytes off in brackets; the notes above say what was tried). Kinds 1 and 2 are where a
 rewrite can still win; the rest have so far given way only to pads, if at all.
 
-1. Code or frame not yet as the EXE's, worth another look:
+1. Code or frame not yet as the EXE's, worth another look (a local the C has and the EXE
+   does not is one cause: see `wm_draw_3d_frame`):
    `quick_buttons_show` (147: frame 4 bytes short, and the tail's two `stacked` tests),
-   `wm_draw_3d_frame` (615: frame 4 bytes short, `x + w` kept in a register),
    `cube_compute_steps` (102: a dead store the EXE keeps), `DibFromBitmap` (244: one jump),
    `wm_create_dialog` (395: the `switch` default and the copy loop), `poly_scan` (253:
    counted loop), `wm_remove_modeless` (150: the copy loop's pointer), `keymap_proc`
