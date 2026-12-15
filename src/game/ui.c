@@ -948,15 +948,28 @@ HWND status_create(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00414350: the status board's dialog procedure */
 INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    int id;
+    int t;
 
     switch (msg) {
+    default:
+        return status_bld_proc(hwnd, msg, wparam, lparam);
     case WM_INITDIALOG:
         status_hwnd = hwnd;
+
         SetWindowText(GetDlgItem(hwnd, 0x71), level_set_get_title());
         status_show_level(0);
         status_show_time(0);
-        break;
+        return status_bld_proc(hwnd, msg, wparam, lparam);
+    case WM_NCDESTROY:
+        return status_bld_proc(hwnd, msg, wparam, lparam);
+    case WM_COMMAND:
+        switch (LOWORD(wparam)) {
+        case IDOK:
+            return status_bld_proc(hwnd, msg, wparam, lparam);
+        case IDCANCEL:
+            return status_bld_proc(hwnd, msg, wparam, lparam);
+        }
+        return status_bld_proc(hwnd, msg, wparam, lparam);
     case WM_CTLCOLORMSGBOX:
     case WM_CTLCOLOREDIT:
     case WM_CTLCOLORLISTBOX:
@@ -967,20 +980,25 @@ INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 5);
         /* the time blinks in its last 30 seconds; the bonus line shows when reached */
-        if ((GetDlgCtrlID((HWND)lparam) == 0x6d && (short)game_get_time_left() <= 30 &&
-             (game_get_time_left() & 1)) ||
+        if ((GetDlgCtrlID((HWND)lparam) == 0x6d && (short)(t = game_get_time_left()) <= 30 &&
+             (t & 1)) ||
             (GetDlgCtrlID((HWND)lparam) == 0x73 && game_bonus_reached())) {
             SetTextColor((HDC)wparam, RGB(0, 0, 0));
             SetBkMode((HDC)wparam, TRANSPARENT);
             return (INT_PTR)GetStockObject(LTGRAY_BRUSH);
         }
-        id = GetDlgCtrlID((HWND)lparam);
-        if (id == 0x6c || id == 0x6d || id == 0x71 || id == 0x72 || id == 0x73) {
+        switch (GetDlgCtrlID((HWND)lparam)) {
+        case 0x6c:
+        case 0x6d:
+        case 0x71:
+        case 0x72:
+        case 0x73:
             SetTextColor((HDC)wparam, DIALOG_GREY);
             SetBkMode((HDC)wparam, TRANSPARENT);
             return (INT_PTR)wm_control_brush((HWND)lparam);
         }
-        break;
+        return status_bld_proc(hwnd, msg, wparam, lparam);
+
     }
     return status_bld_proc(hwnd, msg, wparam, lparam);
 }
@@ -1634,59 +1652,57 @@ INT_PTR ui_mouse_sensitivity(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00415f80: the mouse sensitivity dialog: a scroll bar */
 INT_PTR CALLBACK mouse_sensitivity_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    int pos;
-
     switch (msg) {
     case WM_INITDIALOG:
         mouse_slider = 50 - window_get_mouse_sensitivity();
         SetScrollRange(GetDlgItem(hwnd, 0x64), SB_CTL, 1, 49, FALSE);
         SetScrollPos(GetDlgItem(hwnd, 0x64), SB_CTL, mouse_slider, TRUE);
         ui_center_dialog(main_hwnd, hwnd);
-        break;
+        return mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam);
     case WM_COMMAND:
-        if (LOWORD(wparam) == IDOK) {
+        switch (LOWORD(wparam)) {
+        case IDOK:
             window_set_mouse_sensitivity(50 - mouse_slider);
             if (!mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDOK);
-            return 1;
-        }
-        if (LOWORD(wparam) == IDCANCEL) {
+            break;
+        case IDCANCEL:
             if (!mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDCANCEL);
-            return 1;
+            break;
+        default:
+            return mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam);
         }
         break;
     case WM_HSCROLL:
         switch (LOWORD(wparam)) {
         case SB_LINELEFT:
-            pos = mouse_slider - 1;
+            mouse_slider--;
             break;
         case SB_LINERIGHT:
-            pos = mouse_slider + 1;
+            mouse_slider++;
             break;
         case SB_PAGELEFT:
-            pos = mouse_slider - 10;
+            mouse_slider -= 10;
             break;
         case SB_PAGERIGHT:
-            pos = mouse_slider + 10;
+            mouse_slider += 10;
             break;
         case SB_THUMBPOSITION:
-            pos = HIWORD(wparam);
-            break;
-        default:
-            pos = mouse_slider;
+            mouse_slider = HIWORD(wparam);
             break;
         }
-        if (pos < 0)
-            pos = 0;
-        else if (pos > 49)
-            pos = 49;
-        mouse_slider = pos;
-        if (GetScrollPos(GetDlgItem(hwnd, 0x64), SB_CTL) != pos)
+        if (mouse_slider < 0)
+            mouse_slider = 0;
+        else if (mouse_slider > 49)
+            mouse_slider = 49;
+        if (GetScrollPos(GetDlgItem(hwnd, 0x64), SB_CTL) != mouse_slider)
             SetScrollPos(GetDlgItem(hwnd, 0x64), SB_CTL, mouse_slider, TRUE);
-        return 1;
+        break;
+    default:
+        return mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam);
     }
-    return mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam);
+    return 1;
 }
 
 /* 0x00416190: Music, Sound Effects, No Sound */
@@ -1783,19 +1799,24 @@ INT_PTR ui_about(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x004163a0 */
 INT_PTR CALLBACK about_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    if (msg == WM_INITDIALOG) {
+    switch (msg) {
+    case WM_INITDIALOG:
         ui_center_dialog(main_hwnd, hwnd);
-    } else if (msg == WM_COMMAND) {
-        if (LOWORD(wparam) == IDOK) {
+        return about_bld_proc(hwnd, msg, wparam, lparam);
+    case WM_COMMAND:
+        switch (LOWORD(wparam)) {
+        case IDOK:
             if (!about_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDOK);
-            return 1;
-        }
-        if (LOWORD(wparam) == IDCANCEL) {
+            break;
+        case IDCANCEL:
             if (!about_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDCANCEL);
-            return 1;
+            break;
+        default:
+            return about_bld_proc(hwnd, msg, wparam, lparam);
         }
+        return 1;
     }
     return about_bld_proc(hwnd, msg, wparam, lparam);
 }
