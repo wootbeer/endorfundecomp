@@ -1034,11 +1034,14 @@ HWND score_show(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
  * Buttons */
 int ui_toggle_option(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
+    int on;
+    UINT check;
     UINT id = LOWORD(wparam);
-    UINT check = MF_UNCHECKED;
-    int on = 0;
 
-    if (!(GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED)) {
+    if (GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED) {
+        check = MF_UNCHECKED;
+        on = 0;
+    } else {
         check = MF_CHECKED;
         on = 1;
     }
@@ -1760,14 +1763,18 @@ int ui_sound_mode(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return 1;
 }
 
+MATCH_PAD(ui_toggle_colour_animation, 13)
 /* 0x00416230: Color Animation */
 int ui_toggle_colour_animation(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     UINT id = LOWORD(wparam);
-    UINT check = MF_UNCHECKED;
-    int on = 0;
+    UINT check;
+    int on;
 
-    if (!(GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED)) {
+    if (GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED) {
+        check = MF_UNCHECKED;
+        on = 0;
+    } else {
         check = MF_CHECKED;
         on = 1;
     }
@@ -1780,10 +1787,13 @@ int ui_toggle_colour_animation(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
 int ui_toggle_textured_cube(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     UINT id = LOWORD(wparam);
-    UINT check = MF_UNCHECKED;
-    int on = 0;
+    UINT check;
+    int on;
 
-    if (!(GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED)) {
+    if (GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED) {
+        check = MF_UNCHECKED;
+        on = 0;
+    } else {
         check = MF_CHECKED;
         on = 1;
     }
