@@ -948,9 +948,11 @@ HWND status_create(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
     return status_dialog(parent, name, (int)msg);
 }
 
+MATCH_PAD(status_proc, 4)
 /* 0x00414350: the Status Bar's dialog procedure */
 INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
+    HWND ctrl;
     int t;
 
     switch (msg) {
@@ -980,17 +982,18 @@ INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORDLG:
     case WM_CTLCOLORSCROLLBAR:
     case WM_CTLCOLORSTATIC:
+        ctrl = (HWND)lparam;
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 5);
         /* the time blinks in its last 30 seconds; the Bonus Level line shows when reached */
-        if ((GetDlgCtrlID((HWND)lparam) == 0x6d && (short)(t = game_get_time_left()) <= 30 &&
+        if ((GetDlgCtrlID(ctrl) == 0x6d && (short)(t = game_get_time_left()) <= 30 &&
              (t & 1)) ||
-            (GetDlgCtrlID((HWND)lparam) == 0x73 && game_bonus_reached())) {
+            (GetDlgCtrlID(ctrl) == 0x73 && game_bonus_reached())) {
             SetTextColor((HDC)wparam, RGB(0, 0, 0));
             SetBkMode((HDC)wparam, TRANSPARENT);
             return (INT_PTR)GetStockObject(LTGRAY_BRUSH);
         }
-        switch (GetDlgCtrlID((HWND)lparam)) {
+        switch (GetDlgCtrlID(ctrl)) {
         case 0x6c:
         case 0x6d:
         case 0x71:
@@ -998,7 +1001,7 @@ INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         case 0x73:
             SetTextColor((HDC)wparam, DIALOG_GREY);
             SetBkMode((HDC)wparam, TRANSPARENT);
-            return (INT_PTR)wm_control_brush((HWND)lparam);
+            return (INT_PTR)wm_control_brush(ctrl);
         }
         return status_bld_proc(hwnd, msg, wparam, lparam);
 
@@ -1503,7 +1506,7 @@ void play_mode_set(int mode)
     play_mode = mode;
 }
 
-MATCH_PAD(select_fill, 4)
+MATCH_PAD(select_fill, 1)
 /* 0x00415750: the list of games and the first one's description */
 void select_fill(HWND hwnd)
 {
@@ -1525,7 +1528,7 @@ INT_PTR ui_new_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00435640 */ int play_mode_buttons[4] EXE_DATA(0x00435640);   /* an experience's radio button */
 /* 0x00435650 */ int unused_buttons[4] EXE_DATA(0x00435650);
 
-MATCH_PAD(select_game_proc, 17)
+MATCH_PAD(select_game_proc, 15)
 /* 0x00415800: the Select New Game dialog: games in an owner-drawn list, coloured by
  * difficulty */
 INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)

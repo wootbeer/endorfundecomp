@@ -359,7 +359,11 @@ main.c, wm_runtime.c):
 - `score_on_create` centres the score window over the overcoat from two widths in locals
   (`w = r.right - r.left; ow = oc.right - oc.left;`, then `(ow - w) / 2`), with
   `SWP_NOSIZE | SWP_NOACTIVATE`; written in one expression CL subtracts the four fields in
-  another order. The two locals move `scores_fill`'s pad to 3 and `select_game_proc`'s to 17.
+  another order. The two locals move `scores_fill`'s pad to 3.
+- `status_proc` copies `lparam` to a local control handle at the top of the `WM_CTLCOLOR*`
+  cases, before the `WM_CTLCOLORDLG` test (the EXE loads it there), and needs 4 pads;
+  `select_fill`'s pad is then 1 and `select_game_proc`'s 15. (With these `overcoat_proc` is
+  7 bytes off without a pad of its own.)
 - WindowsMAKER's create functions take the four arguments of the function that calls them:
   `score_create` and `overcoat_create` are `(parent, msg, wparam, lparam)`, as
   `status_create` is (the callers push all four). The three named parameters each add a
