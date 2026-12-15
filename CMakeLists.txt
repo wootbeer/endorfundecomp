@@ -64,6 +64,7 @@ if(TARGET SDL2::SDL2 OR TARGET PkgConfig::SDL2)
 		src/sys/w32_user.c
 		src/sys/w32_dialog.c
 		src/sys/w32_draw.c
+		src/sys/w32_menu.c
 		src/sys/font8x8.c
 		src/sys/w32_mm.c
 		src/sys/gen_exe_data.c

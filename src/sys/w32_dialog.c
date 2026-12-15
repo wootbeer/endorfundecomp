@@ -32,7 +32,7 @@ int w32_is_control_class(const char *cls)
     return !strcasecmp(cls, "button") || !strcasecmp(cls, "static") ||
            !strcasecmp(cls, "listbox") || !strcasecmp(cls, "combobox") ||
            !strcasecmp(cls, "edit") || !strcasecmp(cls, "scrollbar") ||
-           !strcasecmp(cls, "#droplist");
+           !strcasecmp(cls, "#droplist") || !strcasecmp(cls, "#menu");
 }
 
 static int cls_is(HWND h, const char *c) { return !strcasecmp(h->u.win.cls, c); }
@@ -1458,6 +1458,8 @@ LRESULT w32_control_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return edit_proc(h, msg, wp, lp);
     if (cls_is(h, "scrollbar"))
         return scrollbar_proc(h, msg, wp, lp);
+    if (cls_is(h, "#menu"))
+        return w32_menu_proc(h, msg, wp, lp);
     return w32_DefWindowProc(h, msg, wp, lp);
 }
 
@@ -1495,7 +1497,7 @@ void w32_paint_nc(HWND h)
         hline(dc, 1, r.right - 1, r.bottom - 2, SHADOW);
         vline(dc, r.right - 2, 1, r.bottom - 1, SHADOW);
     }
-    if (!(s & WS_CHILD) && (s & WS_CAPTION) == WS_CAPTION) {
+    if (h != w32_main_window && !(s & WS_CHILD) && (s & WS_CAPTION) == WS_CAPTION) {
         RECT c;
         int b = in.left;
         c.left = b;
@@ -1517,6 +1519,10 @@ void w32_paint_nc(HWND h)
         w32_DrawText(dc, h->u.win.text ? h->u.win.text : "", -1, &c,
                      DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         dc->u.dc.font = NULL;
+    }
+    if (w32_menu_bar_height(h)) {
+        int bar = w32_menu_bar_height(h);
+        w32_menu_paint_bar(h, dc, in.left, in.top - bar, r.right - in.left - in.right);
     }
     w32_ReleaseDC(h, dc);
 }

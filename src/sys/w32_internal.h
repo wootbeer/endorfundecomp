@@ -26,6 +26,13 @@ typedef struct ListItem {
     LPARAM data;
 } ListItem;
 
+typedef struct MenuItem {
+    UINT flags;              /* MF_POPUP, MF_CHECKED, MF_GRAYED, MF_SEPARATOR... */
+    UINT id;
+    char *text;
+    struct w32_object *sub;  /* MF_POPUP */
+} MenuItem;
+
 typedef struct Prop {
     char name[24];
     HANDLE value;
@@ -101,6 +108,10 @@ struct w32_object {
         struct {
             FILE *f;
         } mmio;
+        struct {
+            struct MenuItem *items;
+            int n;
+        } menu;
     } u;
 };
 
@@ -128,6 +139,7 @@ extern const unsigned char w32_font8x8[95][8]; /* font8x8.c */
 extern HWND w32_main_window;
 extern int w32_desktop_w, w32_desktop_h;
 void w32_pump_events(void);
+void w32_post_key(WPARAM vk, int down);  /* a key, as from the keyboard (--press, gamepads) */
 /* which window each screen pixel shows (slot + 1; 0: none), for clipping DCs */
 const BYTE *w32_owner_map(void);
 int w32_slot(HWND hwnd);
@@ -143,6 +155,14 @@ LRESULT w32_dialog_wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
 HWND w32_next_window(HWND after);  /* every window, in creation order */
 void w32_paint_nc(HWND h);
 int w32_is_descendant(HWND h, HWND of);
+
+/* menus (w32_menu.c) */
+int w32_menu_bar_height(HWND h);
+void w32_menu_paint_bar(HWND h, HDC dc, int x, int y, int w);
+LRESULT w32_menu_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
+int w32_menu_bar_hit(HWND h, int sx, int sy);  /* screen coordinates: the bar item, or -1 */
+void w32_menu_track(HWND owner, int item, int keyboard, int ch);
+int w32_menu_tracking(void);
 
 /* files (w32_kernel.c) */
 const char *w32_path(const char *winpath, int for_write);

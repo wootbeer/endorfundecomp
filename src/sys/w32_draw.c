@@ -652,11 +652,12 @@ static int tall(HDC dc)
     return hgt == 0 || hgt > 10;
 }
 
+/* The VGA font's strokes are two pixels wide already, as heavy as the System font: bold
+ * fonts are drawn the same, so that text fits the controls the dialogs were laid out for */
 static int bold(HDC dc)
 {
-    HFONT f = dc ? dc->u.dc.font : NULL;
-
-    return !f || f->u.font.weight == 0 || f->u.font.weight >= 600;
+    (void)dc;
+    return 0;
 }
 
 int w32_line_height(HDC dc) { return tall(dc) ? 16 : 10; }

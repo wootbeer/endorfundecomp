@@ -26,3 +26,9 @@ __pycache__/
 *.pyc
 .vs/
 .vscode/
+
+# The owner's Visual C++ 2.0 (kept outside the repository) and its output
+MSVC20/
+msvc20/
+*.obj
+*.OBJ

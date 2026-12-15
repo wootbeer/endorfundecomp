@@ -99,8 +99,10 @@ void w32_nc_insets(HWND h, RECT *in)
     int b = 0;
 
     memset(in, 0, sizeof *in);
-    if (h == w32_main_window)
+    if (h == w32_main_window) {
+        in->top = w32_menu_bar_height(h);
         return;
+    }
     if (s & WS_CHILD) {
         if (s & WS_BORDER)
             b = 1;
@@ -115,6 +117,7 @@ void w32_nc_insets(HWND h, RECT *in)
     in->left = in->top = in->right = in->bottom = b;
     if (!(s & WS_CHILD) && (s & WS_CAPTION) == WS_CAPTION)
         in->top += 18;
+    in->top += w32_menu_bar_height(h);
 }
 
 void w32_window_rect_buffer(HWND h, RECT *r)
@@ -1085,11 +1088,52 @@ static HWND key_target(void)
 }
 
 /* a key from the port (a gamepad, --press): as if typed */
-void w32_post_key(WPARAM vk, int down)
+/* Alt and F10 open the menu bar, Alt and a letter one of its menus */
+static int alt_alone;
+
+static int menu_key(WPARAM vk, int down)
+{
+    HWND t = top_level(key_target());
+
+    if (!valid(t) || !t->u.win.menu || t->u.win.disabled || w32_menu_tracking())
+        return 0;
+    if (vk == VK_MENU) {
+        if (down)
+            alt_alone = 1;
+        else if (alt_alone) {
+            alt_alone = 0;
+            w32_PostMessage(t, WM_SYSCOMMAND, SC_KEYMENU, 0);
+        }
+        return 1;
+    }
+    if (vk == VK_F10) {
+        if (down)
+            w32_PostMessage(t, WM_SYSCOMMAND, SC_KEYMENU, 0);
+        return 1;
+    }
+    if (down && key_down[VK_MENU]) {
+        alt_alone = 0;
+        if (vk >= 'A' && vk <= 'Z') {
+            w32_PostMessage(t, WM_SYSCOMMAND, SC_KEYMENU, (LPARAM)(vk - 'A' + 'a'));
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void key_event(WPARAM vk, int down, int repeat)
 {
     if (vk < 256)
         key_down[vk] = (BYTE)down;
-    w32_PostMessage(key_target(), down ? WM_KEYDOWN : WM_KEYUP, vk, down ? 1 : 0xc0000001);
+    if (menu_key(vk, down))
+        return;
+    w32_PostMessage(key_target(), down ? WM_KEYDOWN : WM_KEYUP, vk,
+                    down ? (repeat ? 0x40000001 : 1) : 0xc0000001);
+}
+
+void w32_post_key(WPARAM vk, int down)
+{
+    key_event(vk, down, 0);
 }
 
 /* the window under the pointer that takes the mouse: not a disabled one; static controls and
@@ -1140,6 +1184,15 @@ static void post_mouse(UINT msg, int x, int y, WPARAM keys)
     p.x = x;
     p.y = y;
     buffer_to_screen(&p.x, &p.y);
+    if (!w32_GetCapture() && !is_child(h) && h->u.win.menu) {
+        RECT c;
+        w32_client_rect_screen(h, &c);
+        if (y < c.top) {
+            if (msg == WM_LBUTTONDOWN)
+                w32_PostMessage(h, WM_NCLBUTTONDOWN, HTMENU, MAKELONG(p.x, p.y));
+            return;
+        }
+    }
     w32_ScreenToClient(h, &p);
     if (msg == WM_LBUTTONDOWN) {
         Uint32 now = SDL_GetTicks();
@@ -1172,9 +1225,7 @@ void w32_pump_events(void)
             WPARAM vk = vk_of(e.key.keysym.sym);
             if (!vk)
                 break;
-            key_down[vk] = e.type == SDL_KEYDOWN;
-            w32_PostMessage(key_target(), e.type == SDL_KEYDOWN ? WM_KEYDOWN : WM_KEYUP, vk,
-                            e.key.repeat ? 0x40000001 : 1);
+            key_event(vk, e.type == SDL_KEYDOWN, e.key.repeat);
             break;
         }
         case SDL_TEXTINPUT: {
@@ -1358,6 +1409,17 @@ LRESULT w32_DefWindowProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_GETFONT:
         return valid(h) ? (LRESULT)h->u.win.font : 0;
+    case WM_SYSCOMMAND:
+        if ((wp & 0xfff0) == SC_KEYMENU && valid(h) && h->u.win.menu && !w32_menu_tracking())
+            w32_menu_track(h, -1, 1, (int)lp);
+        return 0;
+    case WM_NCLBUTTONDOWN:
+        if (wp == HTMENU && valid(h) && !w32_menu_tracking()) {
+            int item = w32_menu_bar_hit(h, (short)LOWORD(lp), (short)HIWORD(lp));
+            if (item >= 0)
+                w32_menu_track(h, item, 0, 0);
+        }
+        return 0;
     }
     return 0;
 }
@@ -1375,24 +1437,25 @@ LRESULT w32_DefMDIChildProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 
 /* --- menus, cursors, boxes ----------------------------------------------------------------- */
 
-HMENU w32_LoadMenu(HINSTANCE inst, LPCSTR name) { (void)inst; (void)name; return w32_new(OBJ_MENU); }
 HMENU w32_GetMenu(HWND h) { return valid(h) ? h->u.win.menu : NULL; }
-BOOL w32_DestroyMenu(HMENU m) { free(m); return TRUE; }
-BOOL w32_DrawMenuBar(HWND h) { (void)h; return TRUE; }
-DWORD w32_CheckMenuItem(HMENU m, UINT id, UINT flags) { (void)m, (void)id, (void)flags; return 0; }
-BOOL w32_EnableMenuItem(HMENU m, UINT id, UINT flags) { (void)m, (void)id, (void)flags; return 0; }
 
 BOOL w32_SetMenu(HWND h, HMENU m)
 {
+    if (!valid(h) || is_child(h))
+        return FALSE;
     h->u.win.menu = m;
+    repaint_all();
+    send_size(h);
     return TRUE;
 }
 
-UINT w32_GetMenuState(HMENU m, UINT id, UINT flags)
+BOOL w32_DrawMenuBar(HWND h)
 {
-    (void)m, (void)id, (void)flags;
-    return 0;
+    if (valid(h))
+        h->u.win.needs_paint = 1;
+    return TRUE;
 }
+
 
 HACCEL w32_LoadAccelerators(HINSTANCE inst, LPCSTR name)
 {

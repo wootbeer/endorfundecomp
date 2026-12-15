@@ -315,6 +315,17 @@ typedef struct {
 #define BLACK_BRUSH 4
 #define WHITE_BRUSH 0
 #define NULL_BRUSH 5
+#ifndef SC_KEYMENU
+#define SC_KEYMENU 0xF100
+#define WM_NCLBUTTONDOWN 0x00A1
+#define HTMENU 5
+#define MF_POPUP 0x0010
+#define MF_SEPARATOR 0x0800
+#define MF_END 0x0080
+#define MF_MENUBARBREAK 0x0020
+#define WM_INITMENUPOPUP 0x0117
+#define VK_F10 0x79
+#endif
 #ifndef WHITE_PEN
 #define WHITE_PEN 6
 #define BLACK_PEN 7

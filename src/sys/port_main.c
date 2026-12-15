@@ -141,11 +141,10 @@ void port_check_quit(void)
 
     for (i = 0; i < npresses; i++)
         if (!presses[i].done && SDL_GetTicks() - start >= presses[i].at) {
-            HWND to = w32_GetFocus() ? w32_GetFocus() : w32_main_window;
             presses[i].done = 1;
             fprintf(stderr, "endorfun: pressing key 0x%02x\n", (unsigned)presses[i].vk);
-            w32_PostMessage(to, WM_KEYDOWN, presses[i].vk, 1);
-            w32_PostMessage(to, WM_KEYUP, presses[i].vk, 0xc0000001);
+            w32_post_key(presses[i].vk, 1);
+            w32_post_key(presses[i].vk, 0);
         }
 
     if (!shot_file || done || SDL_GetTicks() - start < shot_at)
