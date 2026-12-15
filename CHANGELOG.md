@@ -13,3 +13,8 @@
 - The port's Win32 layer on SDL2 (`src/sys`) and the `endorfun` program: reads the player's
   ENDORF95.EXE, runs to the title screen; headless screenshots for tests
 - CI builds the program for Linux (Steam Runtime), Windows (Visual Studio) and MinGW
+- All 590 game functions in C: the rest of ui.c (menu commands, status board, dialogs) and
+  the WindowsMAKER run-time
+- The port draws the EXE's dialogs and menus with its own controls and a built-in font, clips
+  windows by z-order, and runs levels
+- CD music from ripped tracks (`MUSIC\TRACKnn.OGG` or `.WAV`), gamepads, relative mouse

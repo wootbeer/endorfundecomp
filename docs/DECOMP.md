@@ -47,11 +47,11 @@ of `0xCC` padding the incremental linker leaves between them), in address order:
 | 0x00408f90 | textsize.c | 1 | text extent |
 | 0x00409020 | matrix.c | 2 | transform and product |
 | 0x00409290 | ilbm.c | 16 | IFF picture loader |
-| 0x0040a2b0 | (wm_runtime) | 90 | WindowsMAKER run-time: not yet |
+| 0x0040a2b0 | wm_runtime.c | 90 | WindowsMAKER run-time: owner-draw buttons, scrolled windows, dialogs as child windows and toolbars, control fonts and brushes, help, modeless dialogs; the `BLD_` wrappers |
 | 0x0040e300 | strings.c | 1 | string resources |
 | 0x0040e370 | sound.c | 17 | music loops, effects, CD |
 | 0x0040ef40 | files.c | 55 | level sets, options, saves, scores, messages |
-| 0x00411c60 | ui.c | 77 | WindowsMAKER windows and dialogs, keyboard map: 19 in C |
+| 0x00411c60 | ui.c | 77 | WindowsMAKER windows and dialogs, status board, menu commands, keyboard map |
 | 0x00418300 | game.c | 110 | the rules, levels, timing, high scores |
 | 0x0041b850 | memory.c | 3 | allocator (Cinematronics) |
 | 0x0041b910 | gdrv.c | 22 | 8-bit bitmaps, palette (Cinematronics) |

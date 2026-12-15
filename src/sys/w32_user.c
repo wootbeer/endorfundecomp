@@ -32,6 +32,7 @@ static int qhead, qtail;
 static int quit_posted, quit_code;
 static HWND desktop;
 static int mouse_x, mouse_y;
+static int relative_mouse;      /* see w32_ShowCursor */
 static int cursor_count;
 static BYTE *owner;
 static int owner_w, owner_h, owner_dirty = 1;
@@ -1211,12 +1212,89 @@ static void post_mouse(UINT msg, int x, int y, WPARAM keys)
     w32_PostMessage(h, msg, keys, MAKELONG(p.x, p.y));
 }
 
+/* --- gamepads: keys ------------------------------------------------------------------------
+ * The d-pad and the left stick are the arrows (the cube, menus, dialogs); A is Enter (play,
+ * OK), B Escape (pause, Cancel), Start Enter, Back the menu bar (F10), X Select New Game (F2),
+ * Y Resume Game (F3), the shoulder buttons Shift+Tab and Tab (the dialogs' fields). */
+static WPARAM pad_key(int button)
+{
+    switch (button) {
+    case SDL_CONTROLLER_BUTTON_DPAD_UP: return VK_UP;
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return VK_DOWN;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return VK_LEFT;
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return VK_RIGHT;
+    case SDL_CONTROLLER_BUTTON_A: return VK_RETURN;
+    case SDL_CONTROLLER_BUTTON_B: return VK_ESCAPE;
+    case SDL_CONTROLLER_BUTTON_START: return VK_RETURN;
+    case SDL_CONTROLLER_BUTTON_BACK: return VK_F10;
+    case SDL_CONTROLLER_BUTTON_X: return VK_F1 + 1;
+    case SDL_CONTROLLER_BUTTON_Y: return VK_F1 + 2;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return VK_TAB;
+    }
+    return 0;
+}
+
+static void pad_button(int button, int down)
+{
+    WPARAM vk = pad_key(button);
+
+    if (!vk)
+        return;
+    if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER && down)
+        key_event(VK_SHIFT, 1, 0);
+    key_event(vk, down, 0);
+    if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER && !down)
+        key_event(VK_SHIFT, 0, 0);
+}
+
+/* the left stick as the arrows, with some hysteresis */
+static void pad_axis(int axis, int value)
+{
+    static int held[2]; /* -1, 0, 1 per axis */
+    int a = axis == SDL_CONTROLLER_AXIS_LEFTX ? 0 : axis == SDL_CONTROLLER_AXIS_LEFTY ? 1 : -1;
+    int now;
+
+    if (a < 0)
+        return;
+    now = held[a];
+    if (value > 16000)
+        now = 1;
+    else if (value < -16000)
+        now = -1;
+    else if (value > -8000 && value < 8000)
+        now = 0;
+    if (now == held[a])
+        return;
+    if (held[a])
+        key_event(a ? (held[a] > 0 ? VK_DOWN : VK_UP) : (held[a] > 0 ? VK_RIGHT : VK_LEFT), 0, 0);
+    held[a] = now;
+    if (now)
+        key_event(a ? (now > 0 ? VK_DOWN : VK_UP) : (now > 0 ? VK_RIGHT : VK_LEFT), 1, 0);
+}
+
 void w32_pump_events(void)
 {
     SDL_Event e;
+    static int pads_on;
 
+    if (!pads_on) {
+        pads_on = 1;
+        SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
+    }
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
+        case SDL_CONTROLLERDEVICEADDED:
+            if (SDL_IsGameController(e.cdevice.which))
+                SDL_GameControllerOpen(e.cdevice.which);
+            break;
+        case SDL_CONTROLLERBUTTONDOWN:
+        case SDL_CONTROLLERBUTTONUP:
+            pad_button(e.cbutton.button, e.type == SDL_CONTROLLERBUTTONDOWN);
+            break;
+        case SDL_CONTROLLERAXISMOTION:
+            pad_axis(e.caxis.axis, e.caxis.value);
+            break;
         case SDL_QUIT:
             w32_PostMessage(w32_main_window, WM_CLOSE, 0, 0);
             break;
@@ -1236,16 +1314,23 @@ void w32_pump_events(void)
             break;
         }
         case SDL_MOUSEMOTION:
-            mouse_x = e.motion.x;
-            mouse_y = e.motion.y;
+            if (relative_mouse) {
+                mouse_x += e.motion.xrel;
+                mouse_y += e.motion.yrel;
+            } else {
+                mouse_x = e.motion.x;
+                mouse_y = e.motion.y;
+            }
             post_mouse(WM_MOUSEMOVE, mouse_x, mouse_y,
                        (e.motion.state & SDL_BUTTON_LMASK ? MK_LBUTTON : 0) |
                            (e.motion.state & SDL_BUTTON_RMASK ? MK_RBUTTON : 0));
             break;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
-            mouse_x = e.button.x;
-            mouse_y = e.button.y;
+            if (!relative_mouse) {
+                mouse_x = e.button.x;
+                mouse_y = e.button.y;
+            }
             if (e.button.button == SDL_BUTTON_LEFT)
                 post_mouse(e.type == SDL_MOUSEBUTTONDOWN ? WM_LBUTTONDOWN : WM_LBUTTONUP,
                            mouse_x, mouse_y, e.type == SDL_MOUSEBUTTONDOWN ? MK_LBUTTON : 0);
@@ -1477,10 +1562,16 @@ HCURSOR w32_LoadCursor(HINSTANCE inst, LPCSTR name)
 
 HCURSOR w32_SetCursor(HCURSOR c) { (void)c; return NULL; }
 
+/* While the game hides the cursor it steers with the mouse, re-centring it after each move:
+ * the port then takes the mouse's relative motion (no warping, which some systems refuse) */
+
 int w32_ShowCursor(BOOL show)
 {
     cursor_count += show ? 1 : -1;
     SDL_ShowCursor(cursor_count >= 0 ? SDL_ENABLE : SDL_DISABLE);
+    relative_mouse = cursor_count < 0 && SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
+    if (!relative_mouse)
+        SDL_SetRelativeMouseMode(SDL_FALSE);
     return cursor_count;
 }
 
@@ -1502,7 +1593,8 @@ BOOL w32_SetCursorPos(int x, int y)
     }
     mouse_x = x;
     mouse_y = y;
-    port_warp_mouse(mouse_x, mouse_y);
+    if (!relative_mouse)
+        port_warp_mouse(mouse_x, mouse_y);
     return TRUE;
 }
 
