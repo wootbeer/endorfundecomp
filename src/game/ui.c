@@ -1512,7 +1512,7 @@ INT_PTR ui_new_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00435640 */ int play_mode_buttons[4] EXE_DATA(0x00435640);   /* an experience's radio button */
 /* 0x00435650 */ int unused_buttons[4] EXE_DATA(0x00435650);
 
-MATCH_PAD(select_game_proc, 16)
+MATCH_PAD(select_game_proc, 14)
 /* 0x00415800: the Select New Game dialog: games in an owner-drawn list, coloured by
  * difficulty */
 INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
