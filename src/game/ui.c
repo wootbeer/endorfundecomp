@@ -746,7 +746,7 @@ LRESULT CALLBACK score_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x004147c0: WM_PAINT of the score window: keep it on top */
 LRESULT score_paint(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER);
+    SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
     return bld_def_proc(hwnd, msg, wparam, lparam);
 }
 

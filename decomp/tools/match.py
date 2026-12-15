@@ -198,8 +198,12 @@ def check_reloc(exe, syms, addr, mine, off, sym, typ):
         return exe.imports.get(have, (None, None))[1] == name if typ == 6 else None
     if name not in syms:
         return None
-    if typ == 6:      # DIR32
-        return have == (syms[name] + addend) & 0xffffffff
+    if typ == 6:      # DIR32: the address, or (a function's) its incremental linker's jmp thunk
+        if have == (syms[name] + addend) & 0xffffffff:
+            return True
+        if addend == 0 and exe.read(have, 1) == b'\xe9':
+            return (have + 5 + struct.unpack('<i', exe.read(have + 1, 4))[0]) & 0xffffffff == syms[name]
+        return False
     if typ == 0x14:   # REL32: through the incremental linker's jmp thunk, or straight
         dest = (addr + off + 4 + struct.unpack('<i', exe.read(addr + off, 4))[0]) & 0xffffffff
         if dest == syms[name]:
