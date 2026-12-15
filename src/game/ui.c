@@ -1177,8 +1177,12 @@ INT_PTR CALLBACK scores_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     RECT r;
     HWND h;
     int idx;
+    WORD notify;
 
-    if (msg == WM_INITDIALOG) {
+    switch (msg) {
+    default:
+        return high_scores_bld_proc(hwnd, msg, wparam, lparam);
+    case WM_INITDIALOG:
         if (scores_new_index() == -1)
             games_remember();
         games_fill_combo(GetDlgItem(hwnd, 0xd4), scores_mode);
@@ -1210,8 +1214,12 @@ INT_PTR CALLBACK scores_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         }
         CheckDlgButton(hwnd, 0xd5, scores_get_record());
         ui_center_dialog(main_hwnd, hwnd);
-    } else if (msg == WM_COMMAND) {
+        return high_scores_bld_proc(hwnd, msg, wparam, lparam);
+    case WM_COMMAND:
+        notify = HIWORD(wparam);
         switch (LOWORD(wparam)) {
+        default:
+            return high_scores_bld_proc(hwnd, msg, wparam, lparam);
         case IDOK:
             if (scores_new_index() != -1) {
                 idx = (int)SendMessage(GetDlgItem(hwnd, 0xd3), WM_GETTEXT, 20, (LPARAM)text);
@@ -1220,13 +1228,13 @@ INT_PTR CALLBACK scores_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
             }
             if (!high_scores_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDOK);
-            return 1;
+            break;
         case IDCANCEL:
             if (!high_scores_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDCANCEL);
-            return 1;
+            break;
         case 0x64: /* Clear */
-            if (HIWORD(wparam) == BN_CLICKED) {
+            if (notify == BN_CLICKED) {
                 ShowWindow(GetDlgItem(hwnd, 0xd3), SW_HIDE);
                 games_remember();
                 h = GetDlgItem(hwnd, 0xd4);
@@ -1237,9 +1245,9 @@ INT_PTR CALLBACK scores_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
                 scores_save();
                 games_restore();
             }
-            return 1;
+            break;
         case 0xd4: /* the game */
-            if (HIWORD(wparam) == CBN_SELCHANGE) {
+            if (notify == CBN_SELCHANGE) {
                 games_remember();
                 h = GetDlgItem(hwnd, 0xd4);
                 SendMessage(h, CB_GETLBTEXT, SendMessage(h, CB_GETCURSEL, 0, 0), (LPARAM)text);
@@ -1247,14 +1255,15 @@ INT_PTR CALLBACK scores_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
                 scores_fill(hwnd);
                 games_restore();
             }
-            return 1;
+            break;
         case 0xd5: /* Record */
-            if (HIWORD(wparam) == BN_CLICKED)
+            if (notify == BN_CLICKED)
                 scores_toggle_record();
-            return 1;
+            break;
         }
+        break;
     }
-    return high_scores_bld_proc(hwnd, msg, wparam, lparam);
+    return 1;
 }
 
 /* 0x00415110: Save Game */
