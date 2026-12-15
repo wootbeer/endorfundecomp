@@ -47,6 +47,7 @@ int gdrv_display_palette(const RGBQUAD *pal)
     HDC dc;
     HPALETTE old;
     int i;
+    PALETTEENTRY *e;
 
     if (gdrv_palette)
         DeleteObject(gdrv_palette);
@@ -61,12 +62,13 @@ int gdrv_display_palette(const RGBQUAD *pal)
     for (i = 0; i < 256; i++)
         gdrv_current_palette.entry[i].peFlags = 0;
     for (i = 10; i < 246; i++) {
+        e = &gdrv_current_palette.entry[i];
         if (pal) {
-            gdrv_current_palette.entry[i].peRed = pal[i].rgbRed;
-            gdrv_current_palette.entry[i].peGreen = pal[i].rgbGreen;
-            gdrv_current_palette.entry[i].peBlue = pal[i].rgbBlue;
+            e->peRed = pal[i].rgbRed;
+            e->peGreen = pal[i].rgbGreen;
+            e->peBlue = pal[i].rgbBlue;
         }
-        gdrv_current_palette.entry[i].peFlags = PC_NOCOLLAPSE;
+        e->peFlags = PC_NOCOLLAPSE;
     }
     ResizePalette(gdrv_palette, 256);
     SetPaletteEntries(gdrv_palette, 0, 256, gdrv_current_palette.entry);

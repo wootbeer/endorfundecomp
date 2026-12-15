@@ -415,6 +415,10 @@ main.c, wm_runtime.c):
     (the `cmp [mem], reg` direction and the two results of the flip),
     `wm_free_control_font` (14 bytes: `id`, the control and the font get `edi`, `ebx`,
     `ebp` in the EXE, as in `wm_set_control_font`, and `ebp`, `edi`, `ebx` here).
+  - `gdrv_display_palette` (12 bytes; 6 with 25 to 28 pads, not kept): with a pointer to the
+    entry (`e = &...entry[i]`) the loop has the EXE's registers only with the pads, and then
+    the entry pointer's first value is still loaded after `pal` where the EXE loads it before.
+    No order of the locals or form of the loop moves it.
   - `wm_ctl_colour` (3 bytes): the EXE has two `return 0` blocks after the shared tail, one
     for a `STATIC` control without its grey bit and one for any other class. The `if` /
     `else` chain gives the bit's `return 0` in line; `lstrcmpi(...) || !(bit)` gives one
