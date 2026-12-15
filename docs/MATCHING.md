@@ -409,6 +409,20 @@ main.c, wm_runtime.c):
 - A block-scoped `RECT` at the end of `wm_create_dialog` shares its slot with the template
   handle, as in the EXE (frame 0x14); the switch's `default` still comes first in CL's code
   and last in the EXE's, wherever it is written (378 bytes).
+- `levels_from_v7` uses a `LifeForce *` beside each inner count, set before the inner `for`
+  in the first loop and in its first clause in the second, and the second loop's counters are
+  the other way round (`k` outside, `i` inside), declared `int k; int i;` first; with
+  `MATCH_PAD(levels_from_v7, 9)` it matches. `levels_from_v5` reads the old 12-byte life
+  forces' `points` and `pos` as ints (`(short)*(int *)src`), starts `dst` at the last one
+  (`*dst-- = st`), counts `k++` right after `pos` (the loop has no third clause), declares
+  `int i, k` before `dst`, and matches with `MATCH_PAD(levels_from_v5, 3)` (the later pads
+  stay). `game_new` counts the levels with `levels[i].continued` and an up-counting `i` (CL's
+  own down-counter and pointer then match the EXE's) and divides `cd_play`'s result as an
+  int: 97 bytes to 12, all the zero kept in `edi` where the EXE keeps it in `esi` (no pad up
+  to 48 moves it).
+- A local that is not used still moves the code after it: taking `game_new`'s unused `lv`
+  out loses `scores_add` and `levels_from_v5` (CL 9.00 counts it with the symbols, though
+  `pad.py`'s notes say locals do not count), so it stays.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in

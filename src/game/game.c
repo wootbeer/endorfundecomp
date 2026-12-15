@@ -732,7 +732,7 @@ void next_level(int continuing)
 void game_new(void)
 {
     int i;
-    Level *lv;
+    Level *lv;             /* not used, but taking it out changes the functions after this one */
 
     game_unsaved = 1;
     game.state = GS_STARTING;
@@ -751,11 +751,11 @@ void game_new(void)
     window_start_playing();
     game_set_started();
     if (level_set_get_experience() != EXP_LONGEVITY)
-        for (i = level_count, lv = levels; i > 0; i--, lv++)
-            if (!lv->continued)
+        for (i = 0; i < level_count; i++)
+            if (!levels[i].continued)
                 game.level_count++;
     if (game.music_mode == 0)
-        game.time_left = (short)(cd_play(current_level->cd_track) / 1000);
+        game.time_left = (short)((int)cd_play(current_level->cd_track) / 1000);
     next_level(0);
     game.second_timer = 1000;
     palette_cycling_start();
@@ -1545,6 +1545,7 @@ int game_level_count(void)
     return game.level_count;
 }
 
+MATCH_PAD(levels_from_v5, 3)
 /* 0x0041aad0: .ELV version 5 to 6: the records were 0x281 bytes with 12-byte life_forces. Done from
  * the last level to the first. */
 void levels_from_v5(void)
@@ -1553,22 +1554,22 @@ void levels_from_v5(void)
     BYTE *old = (BYTE *)levels + level_count * 0x281 - 0x281;
     BYTE *src;
     LifeForce st; /* only points, pos and sound are set: distance and time keep what was there */
-    LifeForce *dst;
     int i, k;
+    LifeForce *dst;
 
     for (i = 0; i < level_count; i++) {
         /* BUG: 0x281 bytes go into a 0x1cf-byte record, over the start of the next level,
          * which is already done */
         memmove(lv, old, 0x281);
         src = (BYTE *)lv + 0xdf + lv->life_force_count * 12 - 12;
-        dst = &lv->life_forces[lv->life_force_count];
-        for (k = 0; k < lv->life_force_count; k++) {
-            st.points = *(short *)src;
-            st.pos = *(short *)(src + 4);
+        dst = &lv->life_forces[lv->life_force_count - 1];
+        for (k = 0; k < lv->life_force_count; ) {
+            st.points = (short)*(int *)src;
+            st.pos = (short)*(int *)(src + 4);
+            k++;
             st.sound = (char)src[8];
             src -= 12;
-            dst--;
-            *dst = st;
+            *dst-- = st;
         }
         lv--;
         old -= 0x281;
@@ -1608,18 +1609,23 @@ void levels_from_v6(void)
     }
 }
 
+MATCH_PAD(levels_from_v7, 9)
 /* 0x0041ad50: version 7 to 8: points were a hundred times bigger */
 void levels_from_v7(void)
 {
+    int k;
+    int i;
     Level *lv;
-    int i, k;
+    LifeForce *lf;
 
     for (i = 0, lv = levels; i < level_count; i++, lv++) {
         lv->points /= 100;
-        for (k = 0; k < lv->life_force_count; k++)
-            lv->life_forces[k].points /= 100;
+        lf = lv->life_forces;
+        for (k = 0; k < lv->life_force_count; k++, lf++)
+            lf->points /= 100;
     }
-    for (i = 0, lv = bonus_levels; i < bonus_level_count; i++, lv++)
-        for (k = 0; k < lv->life_force_count; k++)
-            lv->life_forces[k].points /= 100;
+    for (k = 0, lv = bonus_levels; k < bonus_level_count; k++, lv++) {
+        for (i = 0, lf = lv->life_forces; i < lv->life_force_count; i++, lf++)
+            lf->points /= 100;
+    }
 }
