@@ -361,11 +361,14 @@ int w32_FillRect(HDC dc, const RECT *r, HBRUSH b)
 int w32_StretchDIBits(HDC dc, int xd, int yd, int wd, int hd, int xs, int ys, int ws, int hs,
                       const void *bits, const BITMAPINFO *bi, UINT usage, DWORD rop)
 {
-    const BITMAPINFOHEADER *h = &bi->bmiHeader;
+    const BITMAPINFOHEADER *h;
     BYTE map[256];
     int ox, oy, x, y, i, stride, height, ncol;
 
     (void)rop;
+    if (!bits || !bi)
+        return 0;
+    h = &bi->bmiHeader;
     if (!w32_screen || h->biBitCount != 8 || wd <= 0 || hd <= 0 || ws <= 0 || hs <= 0)
         return 0;
     ncol = h->biClrUsed ? (int)h->biClrUsed : 256;
@@ -564,5 +567,33 @@ BOOL w32_OffsetRect(RECT *r, int dx, int dy)
     r->right += dx;
     r->top += dy;
     r->bottom += dy;
+    return TRUE;
+}
+
+/* --- the rest of what ui.c uses ----------------------------------------------------------- */
+
+HBRUSH w32_CreateSolidBrush(COLORREF c)
+{
+    HBRUSH b = w32_new(OBJ_BRUSH);
+    b->u.brush.colour = c;
+    return b;
+}
+
+BOOL w32_DrawFocusRect(HDC dc, const RECT *r) { (void)dc, (void)r; return TRUE; }
+
+DWORD w32_GetSysColor(int what)
+{
+    return what == COLOR_WINDOW ? RGB(255, 255, 255) : RGB(192, 192, 192);
+}
+
+BOOL w32_TextOut(HDC dc, int x, int y, LPCSTR text, int n)
+{
+    RECT r;
+
+    r.left = x;
+    r.top = y;
+    r.right = x + 8 * n;
+    r.bottom = y + 16;
+    w32_DrawText(dc, text, n, &r, DT_SINGLELINE | DT_NOPREFIX);
     return TRUE;
 }

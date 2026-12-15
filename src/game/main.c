@@ -8,47 +8,6 @@
  */
 #include "endorfun.h"
 
-/* The menu commands (the names are those of the resources' IDM_ symbols) */
-enum {
-    IDM_SelectNewGame = 4000,
-    IDM_ReplayGame,
-    IDM_ResumeGame,
-    IDM_SaveGame,
-    IDM_SaveGameAs,
-    IDM_PlaySavedGame,
-    IDM_Exit,
-    IDM_Music,
-    IDM_SoundEffects,
-    IDM_NoSound,
-    IDM_ColorAnimation,
-    IDM_TexturedCube,
-    IDM_ShowGameStatus,
-    IDM_SaveGameAlert,
-    IDM_QuickPlayButtons,
-    IDM_ShowBestTimes,
-    IDM_ShowHighScores,
-    IDM_SetMouseSensitivity,
-    IDM_SetKeyboardControl,
-    IDM_Contents,
-    IDM_AboutEndorfun,
-    /* the level editor's, not in the game's menu */
-    IDM_SetLightBodyStart,
-    IDM_SetLifeForcePosition,
-    IDM_ResetBoard,
-    IDM_OpenLevelDefs,
-    IDM_Save,
-    IDM_SaveAs,
-    IDM_Close,
-    IDM_CopyLevel,
-    IDM_PasteLevel,
-    IDM_SetupBoardViews,
-    IDM_EditExperienceSettings,
-    IDM_EditBonusLevels,
-    IDM_EditGameLevels,
-    IDM_Save4034,
-    IDM_Restore,
-    IDM_Close4036
-};
 
 /* .bss */
 /* 0x0042bc5c */ int main_loop_running;
@@ -78,10 +37,10 @@ int bld_register_classes(HINSTANCE hinst)
 {
     int ok = bld_register_main_class_thunk(hinst);
 
-    sub_414610(hinst);
+    score_register(hinst);
     editor_register_a(hinst);
     editor_register_b(hinst);
-    sub_415130(hinst);
+    overcoat_register(hinst);
     return ok;
 }
 
@@ -102,10 +61,10 @@ int bld_load_accelerators(HWND hwnd)
 int bld_exit_app(void)
 {
     bld_exit_hook_thunk();
-    sub_414620();
+    score_init_2();
     editor_exit_a();
     editor_exit_b();
-    sub_415140();
+    overcoat_init_2();
     return 1;
 }
 
@@ -192,67 +151,67 @@ int bld_command(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     switch (LOWORD(wparam)) {
     case IDM_SelectNewGame:
-        sub_4157e0(hwnd, msg, wparam, lparam);
+        ui_new_game(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_ReplayGame:
-        sub_416350(hwnd, msg, wparam, lparam);
+        ui_replay(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_ResumeGame:
-        sub_416360(hwnd, msg, wparam, lparam);
+        ui_resume(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_SaveGame:
-        sub_415110(hwnd, msg, wparam, lparam);
+        ui_save_game(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_SaveGameAs:
         files_save_as(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_PlaySavedGame:
-        sub_415120(hwnd, msg, wparam, lparam);
+        ui_load_game(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_Exit:
-        sub_4142e0(hwnd, msg, wparam, lparam);
+        ui_send_destroy(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_Music:
-        sub_416190(hwnd, msg, wparam, lparam);
+        ui_sound_mode(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_SoundEffects:
-        sub_416190(hwnd, msg, wparam, lparam);
+        ui_sound_mode(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_NoSound:
-        sub_416190(hwnd, msg, wparam, lparam);
+        ui_sound_mode(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_ColorAnimation:
-        sub_416230(hwnd, msg, wparam, lparam);
+        ui_toggle_colour_animation(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_TexturedCube:
-        sub_416290(hwnd, msg, wparam, lparam);
+        ui_toggle_textured_cube(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_ShowGameStatus:
-        sub_4146a0(hwnd, msg, wparam, lparam);
+        ui_toggle_option(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_SaveGameAlert:
-        sub_4146a0(hwnd, msg, wparam, lparam);
+        ui_toggle_option(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_QuickPlayButtons:
-        sub_4146a0(hwnd, msg, wparam, lparam);
+        ui_toggle_option(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_ShowBestTimes:
-        sub_414a10(hwnd, msg, wparam, lparam);
+        scores_show_times(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_ShowHighScores:
-        sub_4149f0(hwnd, msg, wparam, lparam);
+        scores_show_high(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_SetMouseSensitivity:
-        sub_415f70(hwnd, msg, wparam, lparam);
+        ui_mouse_sensitivity(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_SetKeyboardControl:
-        sub_416650(hwnd, msg, wparam, lparam);
+        ui_keymap(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_Contents:
-        sub_416370(hwnd, msg, wparam, lparam);
+        ui_help(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_AboutEndorfun:
-        sub_416390(hwnd, msg, wparam, lparam);
+        ui_about(hwnd, msg, wparam, lparam);
         return 1;
     case IDM_SetLightBodyStart:
         editor_set_light_body_start(hwnd, msg, wparam, lparam);
@@ -494,17 +453,17 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
     } else
         ShowWindow(main_hwnd, SW_MAXIMIZE);
 
-    sub_415150(main_hwnd, 0, 0, 0);
+    overcoat_show(main_hwnd, 0, 0, 0);
     board_clear();
     if (board_init(640, 480)) {
-        sub_4152d0();
+        overcoat_hide();
         gdrv_uninit();
         DestroyWindow(main_hwnd);
         return 0;
     }
     sound_init();
     if (game_init()) {
-        sub_4152d0();
+        overcoat_hide();
         MessageBox(main_hwnd, load_string(0x44, 0), "", MB_ICONHAND);
         sound_shutdown();
         board_free();
@@ -648,9 +607,9 @@ LRESULT main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         if (bld_command(hwnd, msg, wparam, lparam))
             return 0;
         if (LOWORD(wparam) == 100)
-            sub_416350(hwnd, msg, wparam, lparam);
+            ui_replay(hwnd, msg, wparam, lparam);
         else if (LOWORD(wparam) == 101)
-            sub_4157e0(hwnd, msg, wparam, lparam);
+            ui_new_game(hwnd, msg, wparam, lparam);
         return bld_default_proc(hwnd, msg, wparam, lparam);
 
     case WM_INITMENU:

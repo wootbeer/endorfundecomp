@@ -702,7 +702,7 @@ void board_clear_window(void)
 {
     if (!board_need_full_redraw)
         return;
-    sub_415330();
+    overcoat_clear();
     window_clear();
     gdrv_copy_bitmap(&background_bitmap, background_bitmap.width, background_bitmap.height, 0, 0,
                      &texture_bitmap, 0, 0);
@@ -947,7 +947,7 @@ void board_load_level_art(void)
     bg_changed = strcmp(board_bg_name, level_background()) != 0;
     pal_changed = strcmp(board_palette_name, level_palette()) != 0;
     if (tex_changed || bg_changed || pal_changed) {
-        sub_415330();
+        overcoat_clear();
         window_clear();
         if (game_running()) {
             if (game_levels_played() || game_in_bonus())
@@ -1184,7 +1184,7 @@ void board_update_window_origin(void)
     HWND old;
     RECT r;
 
-    w = sub_415320();
+    w = overcoat_get();
     if (!w)
         return;
     old = gdrv_set_hwnd(w);
@@ -1196,7 +1196,7 @@ void board_update_window_origin(void)
 /* 0x00407130 */
 void board_clear(void)
 {
-    sub_415330();
+    overcoat_clear();
     window_clear();
 }
 

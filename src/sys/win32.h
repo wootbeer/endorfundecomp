@@ -261,6 +261,19 @@ typedef struct {
     DWORD_PTR dwCallback;
 } MCI_GENERIC_PARMS;
 
+/* owner-drawn controls */
+typedef struct {
+    UINT CtlType, CtlID, itemID, itemAction, itemState;
+    HWND hwndItem;
+    HDC hDC;
+    RECT rcItem;
+    DWORD_PTR itemData;
+} DRAWITEMSTRUCT;
+typedef struct {
+    UINT CtlType, CtlID, itemID, itemWidth, itemHeight;
+    DWORD_PTR itemData;
+} MEASUREITEMSTRUCT;
+
 /* --- constants ----------------------------------------------------------------------------- */
 
 #define OF_READ 0x0000
@@ -286,6 +299,7 @@ typedef struct {
 #define BI_BITFIELDS 3
 #define SRCCOPY 0x00CC0020
 #define CBM_INIT 0x04
+#define LTGRAY_BRUSH 1
 #define BLACK_BRUSH 4
 #define WHITE_BRUSH 0
 #define NULL_BRUSH 5
@@ -438,6 +452,9 @@ typedef struct {
 #define LB_ADDSTRING 0x0180
 #define LB_INSERTSTRING 0x0181
 #define LB_DELETESTRING 0x0182
+#define EM_LIMITTEXT 0x00C5
+#define BN_CLICKED 0
+#define CBN_SELCHANGE 1
 #define LB_RESETCONTENT 0x0184
 #define LB_SETCURSEL 0x0186
 #define LB_GETCURSEL 0x0188
@@ -514,6 +531,9 @@ typedef struct {
 #define MA_ACTIVATE 1
 #define GWL_STYLE (-16)
 #define SW_MAXIMIZE 3
+#define SWP_NOSIZE 0x0001
+#define SWP_NOMOVE 0x0002
+#define SWP_NOZORDER 0x0004
 #define SWP_SHOWWINDOW 0x0040
 #define PM_REMOVE 0x0001
 
@@ -794,6 +814,82 @@ LRESULT w32_DefWindowProc(HWND, UINT, WPARAM, LPARAM);
 BOOL w32_ShowWindow(HWND, int);
 BOOL w32_UpdateWindow(HWND);
 BOOL w32_SetWindowText(HWND, LPCSTR);
+
+/* --- controls, dialogs, menus (ui.c and the WindowsMAKER run-time) -------------------------- */
+#define WM_MEASUREITEM 0x002C
+#define WM_HSCROLL 0x0114
+#define WM_VSCROLL 0x0115
+#define ODT_LISTBOX 2
+#define ODT_BUTTON 4
+#define ODA_DRAWENTIRE 1
+#define ODS_SELECTED 0x0001
+#define ODS_FOCUS 0x0010
+#define COLOR_WINDOW 5
+#define COLOR_BTNFACE 15
+#define LBN_SELCHANGE 1
+#define LBN_DBLCLK 2
+#define BM_GETCHECK 0x00F0
+#define BM_SETCHECK 0x00F1
+#define SB_HORZ 0
+#define SB_VERT 1
+#define SB_CTL 2
+#define SB_LINELEFT 0
+#define SB_LINERIGHT 1
+#define SB_PAGELEFT 2
+#define SB_PAGERIGHT 3
+#define SB_THUMBPOSITION 4
+#define SB_THUMBTRACK 5
+#define SB_ENDSCROLL 8
+#define MF_BYCOMMAND 0x0000
+#define MF_UNCHECKED 0x0000
+#define MF_GRAYED 0x0001
+#define MF_DISABLED 0x0002
+#define MB_YESNO 0x0004
+#define MB_ICONQUESTION 0x0020
+#define MB_ICONEXCLAMATION 0x0030
+#define IDYES 6
+#define IDNO 7
+#define HELP_CONTEXT 0x0001
+#define HELP_QUIT 0x0002
+#define HELP_FINDER 0x000B
+#define DT_TOP 0x0000
+#define DT_LEFT 0x0000
+#define DT_CENTER 0x0001
+#define DT_RIGHT 0x0002
+#define DT_VCENTER 0x0004
+#define DT_WORDBREAK 0x0010
+#define DT_SINGLELINE 0x0020
+#define DT_NOPREFIX 0x0800
+#define DT_CALCRECT 0x0400
+
+#define CheckDlgButton w32_CheckDlgButton
+#define CreateSolidBrush w32_CreateSolidBrush
+#define DrawFocusRect w32_DrawFocusRect
+#define GetKeyNameText w32_GetKeyNameText
+#define GetMenuState w32_GetMenuState
+#define GetScrollPos w32_GetScrollPos
+#define GetSysColor w32_GetSysColor
+#define GetTextExtentPoint w32_GetTextExtentPoint32
+#define MapVirtualKey w32_MapVirtualKey
+#define ScreenToClient w32_ScreenToClient
+#define SendDlgItemMessage w32_SendDlgItemMessage
+#define SetScrollPos w32_SetScrollPos
+#define SetScrollRange w32_SetScrollRange
+#define TextOut w32_TextOut
+
+BOOL w32_CheckDlgButton(HWND, int, UINT);
+HBRUSH w32_CreateSolidBrush(COLORREF);
+BOOL w32_DrawFocusRect(HDC, const RECT *);
+int w32_GetKeyNameText(LONG, LPSTR, int);
+UINT w32_GetMenuState(HMENU, UINT, UINT);
+int w32_GetScrollPos(HWND, int);
+DWORD w32_GetSysColor(int);
+UINT w32_MapVirtualKey(UINT, UINT);
+BOOL w32_ScreenToClient(HWND, POINT *);
+LRESULT w32_SendDlgItemMessage(HWND, int, UINT, WPARAM, LPARAM);
+int w32_SetScrollPos(HWND, int, int, BOOL);
+BOOL w32_SetScrollRange(HWND, int, int, int, BOOL);
+BOOL w32_TextOut(HDC, int, int, LPCSTR, int);
 
 #ifdef __cplusplus
 }

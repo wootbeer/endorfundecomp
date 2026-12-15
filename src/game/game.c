@@ -535,7 +535,7 @@ int square_land(int pos)
         sound_effect(6, STAGE()->sound);
         game.stages_left--;
         game.target_pos = -1;
-        sub_414800(1);
+        status_show_level(1);
         break;
     }
     return sq->points;
@@ -697,14 +697,14 @@ void next_level(int continuing)
         if (!continuing && (game_levels_played() || game_in_bonus())) {
             window_draw_text(load_string(0x52, 0));
         } else {
-            sub_415da0(1);
-            sub_414800(1);
+            status_show_time(1);
+            status_show_level(1);
         }
         sound_play_loop(current_level->loop);
     }
     if (!continuing) {
-        sub_415da0(1);
-        sub_414800(1);
+        status_show_time(1);
+        status_show_level(1);
         board_start();
         cube_landed(current_level->start, -1);
         cube_place(game_cube_pos(), game_cube_set());
@@ -731,7 +731,7 @@ void game_new(void)
     game.seconds = 0;
     if (level_set_reload() == 1) {
         game.state = GS_IDLE;
-        sub_416330();
+        ui_game_not_available();
         return;
     }
     window_start_playing();
@@ -790,7 +790,7 @@ void game_save_alert(void)
 {
     if (save_game_alert && game_unsaved &&
         (game.state == GS_PLAYING || game.state == GS_INACTIVE || game.state == GS_PAUSED))
-        sub_4162f0();
+        ui_ask_save();
 }
 
 /* 0x00419a10: File/Save (only while paused) */
@@ -872,7 +872,7 @@ void game_stop(void)
     timing_stop();
     game_wait(2000);
     cd_stop_now();
-    sub_415d70();
+    score_hide();
 }
 
 /* 0x00419c50: the last level is done */
@@ -880,7 +880,7 @@ void game_won(void)
 {
     const char *loop;
 
-    sub_414800(1);
+    status_show_level(1);
     game_stop();
     board_clear();
     window_draw_text(messages_win());
@@ -943,7 +943,7 @@ void game_set_score(int score)
 {
     if (level_set_get_flag_a() == 1) {
         game.score = score;
-        sub_415da0(1);
+        status_show_time(1);
     }
 }
 
@@ -1090,7 +1090,7 @@ void game_second(void)
         game.time_left--;
     if (level_set_get_flag_a() != 1)
         game.bonus_countdown--;
-    sub_415da0(1);
+    status_show_time(1);
     game.level_time--;
     if (game.time_left == 0 || !can_move()) {
         game_lost();
@@ -1239,7 +1239,7 @@ void game_tick(void)
     if (title_countdown > 0) {
         title_countdown -= ms;
         if (title_countdown <= 0)
-            sub_415ef0();
+            overcoat_show_continue();
     }
     if (!game_timing) {
         board_palette_tick(ms);
@@ -1458,7 +1458,7 @@ void scores_add(int value, int levels_played)
     if (at != -1) {
         scores_saved = 0;
         new_score_index = at;
-        sub_4149d0(level_set_get_flag_a());
+        scores_show(level_set_get_flag_a());
         new_score_index = -1;
     }
 }

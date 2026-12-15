@@ -20,6 +20,14 @@
 
 #define DIALOG_GREY RGB(192, 192, 192)
 
+LRESULT CALLBACK score_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+LRESULT CALLBACK overcoat_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK scores_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK mouse_sensitivity_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+INT_PTR CALLBACK about_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+
 /* --- the score board window, "ef_score" ------------------------------------------------------ */
 
 
@@ -29,7 +37,7 @@ ATOM score_register_class(HINSTANCE hinst)
     WNDCLASS wc;
 
     wc.style = CS_DBLCLKS;
-    wc.lpfnWndProc = (WNDPROC)sub_414760;
+    wc.lpfnWndProc = score_proc;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
     wc.hInstance = hinst;
@@ -71,7 +79,7 @@ HWND score_create(HWND parent)
     return hwnd;
 }
 
-/* 0x00411dc0: the generated part of the window procedure (sub_414760 calls it) */
+/* 0x00411dc0: the generated part of the window procedure (score_proc calls it) */
 LRESULT score_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     LRESULT result = 0;
@@ -80,7 +88,7 @@ LRESULT score_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         return result;
     switch (msg) {
     case WM_CREATE:
-        return sub_414950(hwnd, msg, wparam, lparam);
+        return score_on_create(hwnd, msg, wparam, lparam);
     case WM_MOVE:
         sub_40d320(hwnd);
         return 0;
@@ -91,7 +99,7 @@ LRESULT score_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         sub_40d310(hwnd);
         return 0;
     case WM_PAINT:
-        return sub_4147c0(hwnd, msg, wparam, lparam);
+        return score_paint(hwnd, msg, wparam, lparam);
     }
     return DefWindowProc(hwnd, msg, wparam, lparam);
 }
@@ -105,7 +113,7 @@ ATOM overcoat_register_class(HINSTANCE hinst)
     WNDCLASS wc;
 
     wc.style = CS_DBLCLKS;
-    wc.lpfnWndProc = (WNDPROC)sub_4151b0;
+    wc.lpfnWndProc = overcoat_proc;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
     wc.hInstance = hinst;
@@ -174,7 +182,7 @@ LRESULT overcoat_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00412110: run the dialog (template NULL: HIGH_SCORES) */
 INT_PTR high_scores_dialog(HWND parent, LPCSTR name)
 {
-    INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "HIGH_SCORES", parent, (DLGPROC)sub_414c30,
+    INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "HIGH_SCORES", parent, scores_proc,
                                0);
     if (r == -1)
         sub_40d010(parent, 4001, name ? name : "HIGH_SCORES", MB_ICONHAND);
@@ -186,7 +194,7 @@ static const short high_scores_controls[] = {
     0xd5, 0xb5, 0xb6, 0xbf, 0xc9, 0xc0, 0xca, 0xb7, 0xc1, 0xcb, 0xd0, 0xb8, 0xc2, 0xcc, 0xb9, 0xc3,
     0xcd, 0xba, 0xc4, 0xce, 0xbb, 0xc5, 0xcf, 0xbc, 0xc6, 0xbd, 0xc7, 0xd1, 0xbe, 0xc8, 0xd2, 0xd6};
 
-/* 0x00412170: the generated part of the dialog procedure (sub_414c30 calls it) */
+/* 0x00412170: the generated part of the dialog procedure (scores_proc calls it) */
 INT_PTR high_scores_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     int handled = 0;
@@ -239,7 +247,7 @@ INT_PTR high_scores_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00412b70 */
 INT_PTR select_game_dialog(HWND parent, LPCSTR name)
 {
-    INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "SEL_GAME_EXP", parent, (DLGPROC)sub_415800,
+    INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "SEL_GAME_EXP", parent, select_game_proc,
                                0);
     if (r == -1)
         sub_40d010(parent, 4001, name ? name : "SEL_GAME_EXP", MB_ICONHAND);
@@ -333,7 +341,7 @@ INT_PTR select_game_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 INT_PTR mouse_sensitivity_dialog(HWND parent, LPCSTR name)
 {
     INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "MOUSE_SENSITIVITY", parent,
-                               (DLGPROC)sub_415f80, 0);
+                               mouse_sensitivity_proc, 0);
     if (r == -1)
         sub_40d010(parent, 4001, name ? name : "MOUSE_SENSITIVITY", MB_ICONHAND);
     return r;
@@ -390,7 +398,7 @@ INT_PTR mouse_sensitivity_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 /* 0x004132e0 */
 INT_PTR about_dialog(HWND parent, LPCSTR name)
 {
-    INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "EF_ABOUT", parent, (DLGPROC)sub_4163a0, 0);
+    INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "EF_ABOUT", parent, about_proc, 0);
     if (r == -1)
         sub_40d010(parent, 4001, name ? name : "EF_ABOUT", MB_ICONHAND);
     return r;
@@ -461,6 +469,1063 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return handled;
 }
 
+/* --- the status board (a modeless dialog in the score window) ------------------------------ */
+
+/* 0x0042c59c */ HWND overcoat_hwnd;    /* the strip over the game window's caption and menu */
+/* 0x0042c5a0 */ HWND play_button;      /* the quick play buttons */
+/* 0x0042c5a4 */ int quick_play_buttons;
+/* 0x0042c5a8 */ HWND new_game_button;
+/* 0x0042c5b8 */ HWND status_hwnd;      /* the status board dialog */
+/* 0x0042c5bc */ HWND score_hwnd;       /* the score window that holds it */
+/* 0x0042c5c0 */ int scores_mode;       /* the high scores dialog: 1 scores, 0 best times */
+
+/* 0x00413c00: create the status board dialog (template NULL: SCBD_CLIENT_LONG) */
+HWND status_dialog(HWND parent, LPCSTR name, int param)
+{
+    HWND hwnd = (HWND)sub_40d330(name ? name : "SCBD_CLIENT_LONG", parent, param, status_proc, 5, 0);
+
+    if (!hwnd) {
+        sub_40d010(parent, 4001, name ? name : "SCBD_CLIENT_LONG", MB_ICONHAND);
+        return NULL;
+    }
+    if (!sub_40d5e0(hwnd, status_proc)) {
+        sub_40d010(parent, 4001, name ? name : "SCBD_CLIENT_LONG", MB_ICONHAND);
+        DestroyWindow(hwnd);
+        return NULL;
+    }
+    ShowWindow(hwnd, SW_SHOW);
+    return hwnd;
+}
+
+static const short status_controls[] = {0x6c, 0x6d, 0x71, 0x72, 0x73};
+
+/* 0x00413ca0: the generated part of the status board's procedure */
+INT_PTR status_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    int handled = 0;
+    size_t i;
+    int id;
+
+    if (bld_dialog_user_proc(hwnd, msg, wparam, lparam, 5, 0, &handled))
+        return handled;
+    switch (msg) {
+    case WM_DESTROY:
+        for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
+            sub_40d4e0(GetDlgItem(hwnd, status_controls[i]));
+        break;
+    case WM_DRAWITEM:
+        if (sub_40d180(hwnd, lparam))
+            return 1;
+        break;
+    case WM_NCDESTROY:
+        sub_40d600(hwnd);
+        break;
+    case WM_INITDIALOG:
+        handled = 1;
+        if (GetParent(hwnd))
+            sub_40d2f0(GetParent(hwnd), hwnd);
+        for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
+            sub_40d4a0(GetDlgItem(hwnd, status_controls[i]), RGB(0, 0, 0));
+        break;
+    case WM_CTLCOLORMSGBOX:
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
+    case WM_CTLCOLORBTN:
+    case WM_CTLCOLORDLG:
+    case WM_CTLCOLORSCROLLBAR:
+    case WM_CTLCOLORSTATIC:
+        if (msg == WM_CTLCOLORDLG)
+            return sub_40d4f0(hwnd, 5);
+        id = GetDlgCtrlID((HWND)lparam);
+        for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
+            if (status_controls[i] == id) {
+                SetTextColor((HDC)wparam, DIALOG_GREY);
+                SetBkMode((HDC)wparam, TRANSPARENT);
+                return sub_40d510((HWND)lparam);
+            }
+        break;
+    }
+    return handled;
+}
+
+/* --- the keyboard dialog, "KEYMAP" ------------------------------------------------------------ */
+
+/* 0x00413ff0 */
+INT_PTR keymap_dialog(HWND parent, LPCSTR name)
+{
+    INT_PTR r = DialogBoxParam(main_hinstance, name ? name : "KEYMAP", parent,
+                               (DLGPROC)sub_4166b0, 0);
+    if (r == -1)
+        sub_40d010(parent, 4001, name ? name : "KEYMAP", MB_ICONHAND);
+    return r;
+}
+
+static const short keymap_controls[] = {0x6f, 0x69, 0x6c, 0x6b, 0x6a};
+
+/* 0x00414050 */
+INT_PTR keymap_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    int handled = 0;
+    size_t i;
+    int id;
+
+    if (bld_dialog_user_proc(hwnd, msg, wparam, lparam, 6, 0, &handled))
+        return handled;
+    switch (msg) {
+    case WM_DESTROY:
+        for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
+            sub_40d4e0(GetDlgItem(hwnd, keymap_controls[i]));
+        break;
+    case WM_DRAWITEM:
+        if (sub_40d180(hwnd, lparam))
+            return 1;
+        break;
+    case WM_INITDIALOG:
+        handled = 1;
+        for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
+            sub_40d4a0(GetDlgItem(hwnd, keymap_controls[i]), DIALOG_GREY);
+        break;
+    case WM_COMMAND:
+        if (lparam == 0 && bld_command(hwnd, msg, wparam, lparam))
+            return 1;
+        break;
+    case WM_CTLCOLORMSGBOX:
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
+    case WM_CTLCOLORBTN:
+    case WM_CTLCOLORDLG:
+    case WM_CTLCOLORSCROLLBAR:
+    case WM_CTLCOLORSTATIC:
+        if (msg == WM_CTLCOLORDLG)
+            return sub_40d4f0(hwnd, 1);
+        id = GetDlgCtrlID((HWND)lparam);
+        for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
+            if (keymap_controls[i] == id) {
+                SetBkMode((HDC)wparam, TRANSPARENT);
+                return sub_40d510((HWND)lparam);
+            }
+        break;
+    }
+    return handled;
+}
+
+/* --- the hand-written parts --------------------------------------------------------------------- */
+
+/* 0x004142e0 */
+int ui_send_destroy(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    SendMessage(hwnd, WM_DESTROY, 0, 0);
+    return 1;
+}
+
+/* 0x00414300: the status board that fits the game window: wide, normal or narrow */
+HWND status_create(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    RECT r;
+    LPCSTR name;
+
+    GetWindowRect(overcoat_hwnd, &r);
+    if (r.right - r.left >= 640)
+        name = NULL;
+    else if (r.right - r.left >= 432)
+        name = "SCBD_CLIENT";
+    else
+        name = "SCBD_CLIENT_SHORT";
+    /* the third argument is the message, as in the original */
+    return status_dialog(parent, name, (int)msg);
+}
+
+/* 0x00414350: the status board's dialog procedure */
+INT_PTR CALLBACK status_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    int id;
+
+    switch (msg) {
+    case WM_INITDIALOG:
+        status_hwnd = hwnd;
+        SetWindowText(GetDlgItem(hwnd, 0x71), level_set_get_title());
+        status_show_level(0);
+        status_show_time(0);
+        break;
+    case WM_CTLCOLORMSGBOX:
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
+    case WM_CTLCOLORBTN:
+    case WM_CTLCOLORDLG:
+    case WM_CTLCOLORSCROLLBAR:
+    case WM_CTLCOLORSTATIC:
+        if (msg == WM_CTLCOLORDLG)
+            return sub_40d4f0(hwnd, 5);
+        /* the time blinks in its last 30 seconds; the bonus line shows when reached */
+        if ((GetDlgCtrlID((HWND)lparam) == 0x6d && (short)game_get_time_left() <= 30 &&
+             (game_get_time_left() & 1)) ||
+            (GetDlgCtrlID((HWND)lparam) == 0x73 && game_bonus_reached())) {
+            SetTextColor((HDC)wparam, RGB(0, 0, 0));
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)GetStockObject(LTGRAY_BRUSH);
+        }
+        id = GetDlgCtrlID((HWND)lparam);
+        if (id == 0x6c || id == 0x6d || id == 0x71 || id == 0x72 || id == 0x73) {
+            SetTextColor((HDC)wparam, DIALOG_GREY);
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return sub_40c620((HWND)lparam);
+        }
+        break;
+    }
+    return status_bld_proc(hwnd, msg, wparam, lparam);
+}
+
+/* 0x00414610 */
+ATOM score_register(HINSTANCE hinst)
+{
+    return score_register_class(hinst);
+}
+
+/* 0x00414620 */
+int score_init_2(void)
+{
+    return score_init();
+}
+
+/* 0x00414630: the score window, when Show Game Status is checked and the window is wide enough */
+HWND score_show(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    RECT r;
+
+    if (GetMenuState(GetMenu(window_get_hwnd()), IDM_ShowGameStatus, MF_BYCOMMAND) & MF_CHECKED) {
+        GetWindowRect(overcoat_hwnd, &r);
+        if (r.right - r.left >= 240) {
+            score_hwnd = score_create(parent);
+            return score_hwnd;
+        }
+    }
+    return NULL;
+}
+
+/* 0x004146a0: the menu's check marks for Show Game Status, Save Game Alert and Quick Play
+ * Buttons */
+int ui_toggle_option(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    UINT id = LOWORD(wparam);
+    UINT check = MF_UNCHECKED;
+    int on = 0;
+
+    if (!(GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED)) {
+        check = MF_CHECKED;
+        on = 1;
+    }
+    CheckMenuItem(GetMenu(hwnd), id, check);
+    if (id == IDM_ShowGameStatus) {
+        game_set_show_status(on);
+        return 1;
+    }
+    if (id == IDM_SaveGameAlert) {
+        game_set_save_alert(on);
+        return 1;
+    }
+    if (id == IDM_QuickPlayButtons) {
+        quick_buttons_set(on);
+        if (on) {
+            quick_buttons_show();
+            return 1;
+        }
+        if (play_button)
+            quick_buttons_hide();
+    }
+    return 1;
+}
+
+/* 0x00414760: the score window's procedure */
+LRESULT CALLBACK score_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    if (msg == WM_COMMAND && bld_command(hwnd, msg, wparam, lparam))
+        return 0;
+    return score_bld_proc(hwnd, msg, wparam, lparam);
+}
+
+/* 0x004147c0: WM_PAINT of the score window: keep it on top */
+LRESULT score_paint(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER);
+    return sub_40d5c0(hwnd, msg, wparam, lparam);
+}
+
+/* 0x00414800: the status board's life force and level lines */
+void status_show_level(int unused)
+{
+    char text[40];
+    int kind;
+
+    if (!status_hwnd)
+        return;
+    sprintf(text, load_string(48, 0), game_stages_left());          /* "Life Force: %2d" */
+    SetWindowText(GetDlgItem(status_hwnd, 0x6c), text);
+    kind = level_set_get_flag_a();
+    if (game_in_bonus_2() && kind != 2) {
+        if (kind == 1)
+            strcpy(text, load_string(88, 0));                       /* "Bonus Level" */
+        else
+            strcpy(text, load_string(50, 1));                       /* "Challenge!" */
+    } else {
+        sprintf(text, load_string(49, 1), game_levels_played() + 1); /* "Level: %3d " */
+        if (kind != 2)
+            sprintf(text + strlen(text), load_string(89, 0), game_level_count()); /* "of %3d " */
+    }
+    SetWindowText(GetDlgItem(status_hwnd, 0x72), text);
+}
+
+/* 0x00414950: WM_CREATE of the score window: the status board in it, centred under the
+ * overcoat */
+LRESULT score_on_create(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    RECT oc, r;
+
+    status_create(hwnd, msg, wparam, lparam);
+    GetWindowRect(overcoat_hwnd, &oc);
+    GetWindowRect(hwnd, &r);
+    SetWindowPos(hwnd, NULL, oc.left + ((oc.right - oc.left) - (r.right - r.left)) / 2, oc.top, 0,
+                 0, SWP_NOSIZE | SWP_NOZORDER);
+    return 0;
+}
+
+/* 0x004149d0 */
+INT_PTR scores_show(int mode)
+{
+    scores_mode = mode;
+    return high_scores_dialog(window_get_hwnd(), NULL);
+}
+
+/* 0x004149f0: Show High Scores */
+INT_PTR scores_show_high(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    scores_mode = 1;
+    return high_scores_dialog(hwnd, NULL);
+}
+
+/* 0x00414a10: Show Best Times */
+INT_PTR scores_show_times(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    scores_mode = 0;
+    return high_scores_dialog(hwnd, NULL);
+}
+
+/* 0x00414a30: the ten lines of the high scores dialog */
+void scores_fill(HWND hwnd)
+{
+    char text[100];
+    int n = scores_count();
+    int i, valid;
+
+    for (i = 0; i < 10; i++) {
+        valid = i < n;
+        SetWindowText(GetDlgItem(hwnd, 0xb5 + i), valid ? scores_name(i) : "");
+        /* a time of 2 hours (7200 s) is an unfinished timed game: no time shown */
+        if (valid && (level_set_get_flag_a() != 0 || scores_value(i) != 7200)) {
+            if (scores_mode == 1)
+                sprintf(text, "%ld00", (long)scores_value(i));
+            else
+                sprintf(text, "%02ld:%02ld", (long)(scores_value(i) / 60),
+                        (long)(scores_value(i) % 60));
+        } else
+            text[0] = 0;
+        SetWindowText(GetDlgItem(hwnd, 0xbf + i), text);
+        if (valid && (level_set_get_flag_a() != 0 || scores_value(i) == 7200))
+            sprintf(text, load_string(80, 0), scores_levels(i) + 1);  /* "Level %2d" */
+        else
+            text[0] = 0;
+        SetWindowText(GetDlgItem(hwnd, 0xc9 + i), valid ? text : "");
+    }
+    if (scores_mode != 1) {
+        strcpy(text, load_string(74, 0));                          /* "Endorfun Best Times: " */
+        strcat(text, load_string(level_set_get_flag_a() == 0 ? 90 : 91, 0));
+        SetWindowText(hwnd, text);
+    }
+}
+
+/* 0x00414c30: the high scores dialog: a new score's name is typed over its line */
+INT_PTR CALLBACK scores_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    char text[100];
+    RECT r;
+    HWND h;
+    int idx;
+
+    if (msg == WM_INITDIALOG) {
+        if (scores_new_index() == -1)
+            games_remember();
+        games_fill_combo(GetDlgItem(hwnd, 0xd4), scores_mode);
+        scores_fill(hwnd);
+        if (scores_mode == 1) {
+            SetWindowText(hwnd, load_string(77, 0));                  /* "Endorfun High Scores" */
+            SetWindowText(GetDlgItem(hwnd, 0xd5), load_string(78, 0)); /* "Record High Scores" */
+            SetWindowText(GetDlgItem(hwnd, 0x64), load_string(79, 0)); /* "Clear Scores" */
+        } else {
+            SetWindowText(GetDlgItem(hwnd, 0xd5), load_string(75, 0)); /* "Record Best Times" */
+            SetWindowText(GetDlgItem(hwnd, 0x64), load_string(76, 0)); /* "Clear Times" */
+        }
+        idx = scores_new_index();
+        if (idx != -1) {
+            /* the edit box takes the place of the new line's name */
+            h = GetDlgItem(hwnd, 0xb5 + idx);
+            GetWindowRect(h, &r);
+            ShowWindow(h, SW_HIDE);
+            ScreenToClient(hwnd, (POINT *)&r);
+            h = GetDlgItem(hwnd, 0xd3);
+            SetWindowPos(h, NULL, r.left, r.top - 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+            SendMessage(h, EM_LIMITTEXT, 19, 0);
+            ShowWindow(GetDlgItem(hwnd, 0xd4), SW_HIDE);
+            SetWindowText(GetDlgItem(hwnd, 0xd6), level_set_get_title());
+        } else {
+            ShowWindow(GetDlgItem(hwnd, 0xd3), SW_HIDE);
+            ShowWindow(GetDlgItem(hwnd, 0xd6), SW_HIDE);
+            games_restore();
+        }
+        CheckDlgButton(hwnd, 0xd5, scores_get_record());
+        ui_center_dialog(main_hwnd, hwnd);
+    } else if (msg == WM_COMMAND) {
+        switch (LOWORD(wparam)) {
+        case IDOK:
+            if (scores_new_index() != -1) {
+                idx = (int)SendMessage(GetDlgItem(hwnd, 0xd3), WM_GETTEXT, 20, (LPARAM)text);
+                text[idx] = 0;
+                scores_set_name(text);
+            }
+            if (!high_scores_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDOK);
+            return 1;
+        case IDCANCEL:
+            if (!high_scores_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDCANCEL);
+            return 1;
+        case 0x64: /* Clear */
+            if (HIWORD(wparam) == BN_CLICKED) {
+                ShowWindow(GetDlgItem(hwnd, 0xd3), SW_HIDE);
+                games_remember();
+                h = GetDlgItem(hwnd, 0xd4);
+                SendMessage(h, CB_GETLBTEXT, SendMessage(h, CB_GETCURSEL, 0, 0), (LPARAM)text);
+                games_select(text);
+                scores_clear();
+                scores_fill(hwnd);
+                scores_save();
+                games_restore();
+            }
+            return 1;
+        case 0xd4: /* the game */
+            if (HIWORD(wparam) == CBN_SELCHANGE) {
+                games_remember();
+                h = GetDlgItem(hwnd, 0xd4);
+                SendMessage(h, CB_GETLBTEXT, SendMessage(h, CB_GETCURSEL, 0, 0), (LPARAM)text);
+                games_select(text);
+                scores_fill(hwnd);
+                games_restore();
+            }
+            return 1;
+        case 0xd5: /* Record */
+            if (HIWORD(wparam) == BN_CLICKED)
+                scores_toggle_record();
+            return 1;
+        }
+    }
+    return high_scores_bld_proc(hwnd, msg, wparam, lparam);
+}
+
+/* 0x00415110: Save Game */
+int ui_save_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    game_save();
+    return 1;
+}
+
+/* 0x00415120: Play Saved Game */
+int ui_load_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    game_load();
+    return 1;
+}
+
+/* 0x00415130 */
+ATOM overcoat_register(HINSTANCE hinst)
+{
+    return overcoat_register_class(hinst);
+}
+
+/* 0x00415140 */
+int overcoat_init_2(void)
+{
+    return overcoat_init();
+}
+
+/* 0x00415150: the overcoat while a game is on, and the score window when it is running */
+HWND overcoat_show(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    HWND hwnd;
+    int running;
+
+    if (overcoat_hwnd)
+        return overcoat_hwnd;
+    quick_buttons_hide();
+    running = game_running();
+    hwnd = overcoat_create(parent);
+    if (running)
+        score_hwnd = score_show(hwnd, msg, wparam, lparam);
+    window_focus();
+    return hwnd;
+}
+
+/* 0x004151b0: the overcoat's procedure. It covers the game window's caption and menu bar. */
+LRESULT CALLBACK overcoat_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    RECT wr, cr;
+    PAINTSTRUCT ps;
+    HWND game;
+    int width, dx;
+
+    switch (msg) {
+    case WM_CREATE:
+        overcoat_hwnd = hwnd;
+        game = window_get_hwnd();
+        GetWindowRect(game, &wr);
+        GetClientRect(game, &cr);
+        width = cr.right - cr.left;
+        ClientToScreen(game, (POINT *)&cr);
+        dx = cr.left - wr.left;
+        MoveWindow(hwnd, wr.left + dx, wr.top + dx, width, (cr.top - wr.top) - dx, FALSE);
+        return 0;
+    case WM_PAINT:
+        BeginPaint(hwnd, &ps);
+        EndPaint(hwnd, &ps);
+        board_update_window_origin();
+        return 0;
+    case WM_COMMAND:
+        if (bld_command(hwnd, msg, wparam, lparam))
+            return 0;
+        break;
+    }
+    return overcoat_bld_proc(hwnd, msg, wparam, lparam);
+}
+
+/* 0x004152d0 */
+void overcoat_hide(void)
+{
+    if (score_hwnd) {
+        DestroyWindow(score_hwnd);
+        score_hwnd = NULL;
+        status_hwnd = NULL;
+    }
+    DestroyWindow(overcoat_hwnd);
+    overcoat_hwnd = NULL;
+    quick_buttons_show();
+}
+
+/* 0x00415320 */
+HWND overcoat_get(void)
+{
+    return overcoat_hwnd;
+}
+
+/* 0x00415330 */
+void overcoat_clear(void)
+{
+    RECT r;
+    HDC dc;
+
+    if (!overcoat_hwnd)
+        return;
+    GetClientRect(overcoat_hwnd, &r);
+    dc = GetDC(overcoat_hwnd);
+    FillRect(dc, &r, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    ReleaseDC(overcoat_hwnd, dc);
+}
+
+/* 0x00415380 */
+int quick_buttons_shown(void)
+{
+    return play_button != NULL;
+}
+
+/* 0x00415390: the two quick play buttons at the bottom of the title screen, side by side or
+ * one over the other */
+void quick_buttons_show(void)
+{
+    RECT rc;
+    char text[128];
+    SIZE size;
+    HDC dc;
+    int width, w, w_new, h, x, y, gap, stacked;
+
+    if (!quick_play_buttons || play_button || overcoat_hwnd || game_paused()) {
+        if (play_button) {
+            InvalidateRect(play_button, NULL, TRUE);
+            InvalidateRect(new_game_button, NULL, TRUE);
+        }
+        return;
+    }
+    GetClientRect(main_hwnd, &rc);
+    strcpy(text, load_string(game_get_started() ? 70 : 64, 0)); /* "&Replay Game", "&Play Game" */
+    strcat(text, ": ");
+    strcat(text, level_set_get_title());
+    dc = GetDC(main_hwnd);
+    GetTextExtentPoint(dc, text, (int)strlen(text), &size);
+    w = size.cx + (unsigned)(size.cx * 4) / strlen(text);
+    h = size.cy * 7 / 4;
+    /* BUG: measures the Play button's text with the New Game text's length */
+    GetTextExtentPoint(dc, text, (int)strlen(load_string(73, 0)), &size);
+    w_new = size.cx + (unsigned)(size.cx * 4) / strlen(load_string(73, 0));
+    ReleaseDC(main_hwnd, dc);
+
+    width = rc.right - rc.left;
+    if (w * 2 > width) {
+        if (width < w) {
+            if (width < w_new)
+                return;
+            strcpy(text, load_string(64, 0));                   /* "&Play Game" */
+            w = w_new;
+        }
+        stacked = 1;
+    } else
+        stacked = 0;
+    if (w_new >= w)
+        w = w_new;
+    y = rc.bottom - h * 3 / 2 - rc.top;
+    if (!stacked) {
+        width -= w * 2;
+        gap = width / 3;
+        if (h < gap)
+            gap = h;
+        x = (width - gap) / 2;
+    } else {
+        y -= h / 2;
+        x = (width - w) / 2;
+        if (y + h * 2 > rc.bottom)
+            y = rc.bottom - h * 2;
+    }
+    play_button = CreateWindowEx(0, "button", text, WS_CHILD | WS_VISIBLE, x, y, w, h, main_hwnd,
+                                 (HMENU)100, main_hinstance, NULL);
+    if (!stacked)
+        x += w + gap;
+    else
+        y += h;
+    new_game_button = CreateWindowEx(0, "button", load_string(73, 0), WS_CHILD | WS_VISIBLE, x, y,
+                                     w, h, main_hwnd, (HMENU)101, main_hinstance, NULL);
+}
+
+/* 0x004156f0 */
+void quick_buttons_hide(void)
+{
+    if (play_button) {
+        DestroyWindow(play_button);
+        DestroyWindow(new_game_button);
+        play_button = NULL;
+        new_game_button = NULL;
+    }
+}
+
+/* --- choosing a game ------------------------------------------------------------------------- */
+
+/* 0x0042bab8 */ int select_kind;                         /* the list's kind of games */
+/* 0x00435660 */ int play_mode EXE_DATA(0x00435660);       /* 3: all; "Play Mode Showing" */
+/* 0x00435664 */ int select_unused EXE_DATA(0x00435664);   /* 3; passed, never read */
+
+/* 0x00415730 */
+int play_mode_get(void)
+{
+    return play_mode;
+}
+
+/* 0x00415740 */
+void play_mode_set(int mode)
+{
+    play_mode = mode;
+}
+
+/* 0x00415750: the list of games and the first one's description */
+void select_fill(HWND hwnd)
+{
+    char title[128];
+
+    /* the original passes select_unused as a fourth argument */
+    games_fill_listbox(GetDlgItem(hwnd, 0x67), select_kind, play_mode);
+    SendDlgItemMessage(hwnd, 0x67, LB_SETCURSEL, 0, 0);
+    SendDlgItemMessage(hwnd, 0x67, LB_GETTEXT, 0, (LPARAM)title);
+    SetWindowText(GetDlgItem(hwnd, 0x76), games_description(title));
+}
+
+/* 0x004157e0: Select New Game */
+INT_PTR ui_new_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    game_save_alert();
+    return select_game_dialog(hwnd, NULL);
+}
+
+/* 0x00435640 */ int play_mode_buttons[4] EXE_DATA(0x00435640);   /* the radio button of each mode */
+/* 0x00435650 */ int unused_buttons[4] EXE_DATA(0x00435650);
+
+/* 0x00415800: the Select New Game dialog: games in an owner-drawn list, coloured by
+ * difficulty */
+INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    char text[128];
+    COLORREF colours[3];
+    DRAWITEMSTRUCT *dis;
+    COLORREF bg, fg;
+    HBRUSH brush;
+    HWND lb;
+    int i, height;
+
+    switch (msg) {
+    case WM_DRAWITEM:
+        dis = (DRAWITEMSTRUCT *)lparam;
+        colours[0] = RGB(0, 0, 255);
+        colours[1] = RGB(255, 0, 0);
+        colours[2] = RGB(0, 0, 0);
+        SendMessage(dis->hwndItem, LB_GETTEXT, dis->itemID, (LPARAM)text);
+        bg = GetSysColor(COLOR_WINDOW);
+        i = (int)SendMessage(dis->hwndItem, LB_GETITEMDATA, dis->itemID, 0);
+        if (i > 2)
+            i = 0;
+        fg = colours[i];
+        if (dis->itemState & ODS_SELECTED) {
+            bg = RGB(0, 0, 0);
+            if (i == 2)
+                fg = RGB(255, 255, 255);
+        }
+        if (dis->itemState & ODS_FOCUS)
+            DrawFocusRect(dis->hDC, &dis->rcItem);
+        brush = CreateSolidBrush(bg);
+        FillRect(dis->hDC, &dis->rcItem, brush);
+        SetTextColor(dis->hDC, fg);
+        SetBkMode(dis->hDC, TRANSPARENT);
+        TextOut(dis->hDC, dis->rcItem.left, dis->rcItem.top, text, lstrlen(text));
+        DeleteObject(brush);
+        return 1;
+    case WM_MEASUREITEM:
+        text_size(hwnd, load_string(48, 0), NULL, &height);
+        ((MEASUREITEMSTRUCT *)lparam)->itemHeight = height;
+        return 1;
+    case WM_INITDIALOG:
+        select_kind = game_get_music_mode();
+        SendMessage(GetDlgItem(hwnd, play_mode_buttons[play_mode]), BM_SETCHECK, 1, 0);
+        SendMessage(GetDlgItem(hwnd, unused_buttons[select_unused]), BM_SETCHECK, 1, 0);
+        select_fill(hwnd);
+        ui_center_dialog(main_hwnd, hwnd);
+        return select_game_bld_proc(hwnd, msg, wparam, lparam);
+    case WM_COMMAND:
+        switch (LOWORD(wparam)) {
+        case IDCANCEL:
+            if (!select_game_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDCANCEL);
+            return 1;
+        case 0x64:
+            play_mode = 2;
+            select_fill(hwnd);
+            return 1;
+        case 0x65:
+            play_mode = 0;
+            select_fill(hwnd);
+            return 1;
+        case 0x66:
+            play_mode = 1;
+            select_fill(hwnd);
+            return 1;
+        case 0x6b:
+            play_mode = 3;
+            select_fill(hwnd);
+            return 1;
+        case 0x67:
+            if (HIWORD(wparam) != LBN_DBLCLK) {
+                lb = GetDlgItem(hwnd, 0x67);
+                i = (int)SendMessage(lb, LB_GETCURSEL, 0, 0);
+                if (i >= 0) {
+                    SendMessage(lb, LB_GETTEXT, i, (LPARAM)text);
+                    SetWindowText(GetDlgItem(hwnd, 0x76), games_description(text));
+                }
+                return 1;
+            }
+            /* a double click is OK */
+        case IDOK:
+            lb = GetDlgItem(hwnd, 0x67);
+            i = (int)SendMessage(lb, LB_GETCURSEL, 0, 0);
+            if (i >= 0) {
+                game_set_music_mode(select_kind);
+                SendMessage(lb, LB_GETTEXT, i, (LPARAM)text);
+                games_select(text);
+                EndDialog(hwnd, IDOK);
+                game_new();
+            } else
+                files_error(hwnd, load_string(57, 0), "");      /* "No Game Experience selected!" */
+            return 1;
+        }
+        break;
+    }
+    return select_game_bld_proc(hwnd, msg, wparam, lparam);
+}
+
+/* 0x00415d70 */
+void score_hide(void)
+{
+    if (score_hwnd) {
+        DestroyWindow(score_hwnd);
+        score_hwnd = NULL;
+        status_hwnd = NULL;
+    }
+}
+
+/* 0x00415da0: the status board's time and score lines; a star while the bonus can still be
+ * reached */
+void status_show_time(int unused)
+{
+    char text[40];
+    int t, score;
+
+    if (!status_hwnd)
+        return;
+    t = game_get_time_left();
+    sprintf(text, load_string(51, 0), t / 60, t % 60);             /* "Timer %02d:%02d" */
+    if (level_set_get_flag_a() == 0 && game_bonus_possible())
+        strcat(text, " *");
+    SetWindowText(GetDlgItem(status_hwnd, 0x6d), text);
+    if (level_set_get_flag_a() != 1) {
+        t = game_get_seconds();
+        sprintf(text, load_string(52, 1), t / 60, t % 60);         /* "Elapsed Time %02d:%02d" */
+    } else {
+        score = game_get_score();
+        sprintf(text, score ? load_string(71, 1) : load_string(81, 0), game_get_score());
+        if (game_bonus_possible())
+            strcat(text, " *");
+    }
+    SetWindowText(GetDlgItem(status_hwnd, 0x73), text);
+}
+
+/* 0x00415ef0: "Click left mouse button or hit spacebar to continue..." on the overcoat */
+void overcoat_show_continue(void)
+{
+    RECT r;
+    HDC dc;
+    int old;
+
+    GetClientRect(overcoat_hwnd, &r);
+    dc = GetDC(overcoat_hwnd);
+    SetTextColor(dc, RGB(255, 255, 255));
+    old = SetBkMode(dc, TRANSPARENT);
+    DrawText(dc, load_string(53, 0), -1, &r, DT_CENTER | DT_WORDBREAK);
+    SetBkMode(dc, old);
+    SetTextColor(dc, RGB(0, 0, 0));
+    ReleaseDC(overcoat_hwnd, dc);
+}
+
+/* 0x00415f70: Set Mouse Sensitivity */
+INT_PTR ui_mouse_sensitivity(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    return mouse_sensitivity_dialog(hwnd, NULL);
+}
+
+/* 0x0042bacc */ int mouse_slider EXE_DATA(0x0042bacc); /* 50 - the sensitivity, 0-49 */
+
+/* 0x00415f80: the mouse sensitivity dialog: a scroll bar */
+INT_PTR CALLBACK mouse_sensitivity_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    int pos;
+
+    switch (msg) {
+    case WM_INITDIALOG:
+        mouse_slider = 50 - window_get_mouse_sensitivity();
+        SetScrollRange(GetDlgItem(hwnd, 0x64), SB_CTL, 1, 49, FALSE);
+        SetScrollPos(GetDlgItem(hwnd, 0x64), SB_CTL, mouse_slider, TRUE);
+        ui_center_dialog(main_hwnd, hwnd);
+        break;
+    case WM_COMMAND:
+        if (LOWORD(wparam) == IDOK) {
+            window_set_mouse_sensitivity(50 - mouse_slider);
+            if (!mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDOK);
+            return 1;
+        }
+        if (LOWORD(wparam) == IDCANCEL) {
+            if (!mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDCANCEL);
+            return 1;
+        }
+        break;
+    case WM_HSCROLL:
+        switch (LOWORD(wparam)) {
+        case SB_LINELEFT:
+            pos = mouse_slider - 1;
+            break;
+        case SB_LINERIGHT:
+            pos = mouse_slider + 1;
+            break;
+        case SB_PAGELEFT:
+            pos = mouse_slider - 10;
+            break;
+        case SB_PAGERIGHT:
+            pos = mouse_slider + 10;
+            break;
+        case SB_THUMBPOSITION:
+            pos = HIWORD(wparam);
+            break;
+        default:
+            pos = mouse_slider;
+            break;
+        }
+        if (pos < 0)
+            pos = 0;
+        else if (pos > 49)
+            pos = 49;
+        mouse_slider = pos;
+        if (GetScrollPos(GetDlgItem(hwnd, 0x64), SB_CTL) != pos)
+            SetScrollPos(GetDlgItem(hwnd, 0x64), SB_CTL, mouse_slider, TRUE);
+        return 1;
+    }
+    return mouse_sensitivity_bld_proc(hwnd, msg, wparam, lparam);
+}
+
+/* 0x00416190: Music, Sound Effects, No Sound */
+int ui_sound_mode(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    UINT id = LOWORD(wparam);
+
+    CheckMenuItem(GetMenu(hwnd), IDM_NoSound, MF_UNCHECKED);
+    CheckMenuItem(GetMenu(hwnd), IDM_SoundEffects, MF_UNCHECKED);
+    CheckMenuItem(GetMenu(hwnd), IDM_Music, MF_UNCHECKED);
+    CheckMenuItem(GetMenu(hwnd), id, MF_CHECKED);
+    if (id == IDM_NoSound)
+        sound_set_mode(1);
+    else if (id == IDM_Music)
+        sound_set_mode(0);
+    else
+        sound_set_mode(2);
+    return 1;
+}
+
+/* 0x00416230: Color Animation */
+int ui_toggle_colour_animation(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    UINT id = LOWORD(wparam);
+    UINT check = MF_UNCHECKED;
+    int on = 0;
+
+    if (!(GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED)) {
+        check = MF_CHECKED;
+        on = 1;
+    }
+    CheckMenuItem(GetMenu(hwnd), id, check);
+    palette_cycling_enable(on);
+    return 1;
+}
+
+/* 0x00416290: Textured Cube */
+int ui_toggle_textured_cube(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    UINT id = LOWORD(wparam);
+    UINT check = MF_UNCHECKED;
+    int on = 0;
+
+    if (!(GetMenuState(GetMenu(hwnd), id, MF_BYCOMMAND) & MF_CHECKED)) {
+        check = MF_CHECKED;
+        on = 1;
+    }
+    CheckMenuItem(GetMenu(hwnd), id, check);
+    cube_set_textured(on);
+    return 1;
+}
+
+/* 0x004162f0 */
+void ui_ask_save(void)
+{
+    if (MessageBox(main_hwnd, load_string(54, 0), "", MB_YESNO | MB_ICONQUESTION) == IDYES)
+        files_save_as(NULL, 0, 0, 0);                         /* "Save current game?" */
+}
+
+/* 0x00416330 */
+void ui_game_not_available(void)
+{
+    MessageBox(main_hwnd, load_string(58, 1), NULL, MB_ICONEXCLAMATION);
+}
+
+/* 0x00416350: Replay Game */
+int ui_replay(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    game_save_alert();
+    game_new();
+    return 1;
+}
+
+/* 0x00416360: Resume Game */
+int ui_resume(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    window_start_playing();
+    return 1;
+}
+
+/* 0x00416370: Help Contents */
+int ui_help(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    sub_40d570(hwnd, HELP_FINDER, 0);
+    return 1;
+}
+
+/* 0x00416390: About Endorfun */
+INT_PTR ui_about(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    return about_dialog(hwnd, NULL);
+}
+
+/* 0x004163a0 */
+INT_PTR CALLBACK about_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    if (msg == WM_INITDIALOG) {
+        ui_center_dialog(main_hwnd, hwnd);
+    } else if (msg == WM_COMMAND) {
+        if (LOWORD(wparam) == IDOK) {
+            if (!about_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDOK);
+            return 1;
+        }
+        if (LOWORD(wparam) == IDCANCEL) {
+            if (!about_bld_proc(hwnd, msg, wparam, lparam))
+                EndDialog(hwnd, IDCANCEL);
+            return 1;
+        }
+    }
+    return about_bld_proc(hwnd, msg, wparam, lparam);
+}
+
+/* 0x00416480 */
+int quick_buttons_get(void)
+{
+    return quick_play_buttons;
+}
+
+/* 0x00416490 */
+void quick_buttons_set(int on)
+{
+    quick_play_buttons = on;
+}
+
+/* 0x004164a0: centre a dialog on a window, kept on the screen */
+void ui_center_dialog(HWND owner, HWND dlg)
+{
+    RECT desk, d, o;
+    int x, y, w, h;
+
+    GetWindowRect(owner, &o);
+    GetWindowRect(dlg, &d);
+    GetWindowRect(GetDesktopWindow(), &desk);
+    x = o.left + ((o.right - o.left) - (d.right - d.left)) / 2;
+    y = o.top + ((o.bottom - o.top) - (d.bottom - d.top)) / 2;
+    h = d.bottom - d.top;
+    w = d.right - d.left;
+    if (x + w > desk.right)
+        x = desk.right - w;
+    if (y + h > desk.bottom)
+        y = desk.bottom - h;
+    if (x < desk.left)
+        x = desk.left;
+    if (y < desk.top)
+        y = desk.top;
+    MoveWindow(dlg, x, y, w, h, FALSE);
+}
+
 /* --- the keyboard map ------------------------------------------------------------------------ */
 
 /* 0x00435668: the virtual keys for left, right, up, down; Endorfun.ini's "Cube Left" etc. */
@@ -510,4 +1575,20 @@ int keymap_direction(int key)
     if (key == key_map[3] || (key_map[3] == VK_DOWN && key == VK_NUMPAD2))
         return 3;
     return -1;
+}
+
+/* 0x00416650: Set Keyboard Control */
+INT_PTR ui_keymap(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    return keymap_dialog(hwnd, NULL);
+}
+
+/* 0x00416660: a key's name ("Left", "Num 4"), NULL when it has none */
+char *key_name(int key, char *buf)
+{
+    LONG code = (LONG)MapVirtualKey((WORD)key, 0) << 16;
+
+    if ((WORD)key >= VK_PRIOR && (WORD)key <= VK_DELETE)
+        code |= 0x1000000; /* the extended keys */
+    return GetKeyNameText(code, buf, 19) ? buf : NULL;
 }

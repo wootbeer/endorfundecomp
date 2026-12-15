@@ -708,3 +708,81 @@ INT_PTR w32_DialogBoxParam(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC pro
 }
 
 BOOL w32_EndDialog(HWND h, INT_PTR r) { (void)h, (void)r; return TRUE; }
+
+/* --- the rest of what ui.c uses ----------------------------------------------------------- */
+
+BOOL w32_CheckDlgButton(HWND dlg, int id, UINT check)
+{
+    w32_SendMessage(w32_GetDlgItem(dlg, id), BM_SETCHECK, check, 0);
+    return TRUE;
+}
+
+UINT w32_GetMenuState(HMENU m, UINT id, UINT flags)
+{
+    (void)m, (void)id, (void)flags;
+    return 0;
+}
+
+int w32_GetScrollPos(HWND h, int bar) { (void)bar; return valid(h) ? h->u.win.cursel : 0; }
+
+int w32_SetScrollPos(HWND h, int bar, int pos, BOOL redraw)
+{
+    int old = w32_GetScrollPos(h, bar);
+    (void)redraw;
+    if (valid(h))
+        h->u.win.cursel = pos;
+    return old;
+}
+
+BOOL w32_SetScrollRange(HWND h, int bar, int lo, int hi, BOOL redraw)
+{
+    (void)h, (void)bar, (void)lo, (void)hi, (void)redraw;
+    return TRUE;
+}
+
+UINT w32_MapVirtualKey(UINT code, UINT type) { (void)type; return code; }
+
+int w32_GetKeyNameText(LONG code, LPSTR buf, int n)
+{
+    static const struct { int vk; const char *name; } names[] = {
+        {VK_LEFT, "Left"}, {VK_RIGHT, "Right"}, {VK_UP, "Up"}, {VK_DOWN, "Down"},
+        {VK_NUMPAD2, "Num 2"}, {VK_NUMPAD4, "Num 4"}, {VK_NUMPAD6, "Num 6"},
+        {VK_NUMPAD8, "Num 8"}, {VK_SPACE, "Space"}, {VK_RETURN, "Enter"},
+        {VK_HOME, "Home"}, {VK_END, "End"}, {VK_PRIOR, "Page Up"}, {VK_NEXT, "Page Down"},
+        {VK_INSERT, "Insert"}, {VK_DELETE, "Delete"}, {VK_TAB, "Tab"}};
+    int vk = (int)((code >> 16) & 0xff);
+    size_t i;
+
+    if (n <= 0)
+        return 0;
+    for (i = 0; i < sizeof names / sizeof names[0]; i++)
+        if (names[i].vk == vk) {
+            snprintf(buf, (size_t)n, "%s", names[i].name);
+            return (int)strlen(buf);
+        }
+    if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) {
+        snprintf(buf, (size_t)n, "%c", vk);
+        return 1;
+    }
+    if (vk >= VK_F1 && vk < VK_F1 + 12) {
+        snprintf(buf, (size_t)n, "F%d", vk - VK_F1 + 1);
+        return (int)strlen(buf);
+    }
+    buf[0] = 0;
+    return 0;
+}
+
+BOOL w32_ScreenToClient(HWND h, POINT *p)
+{
+    RECT r;
+
+    w32_GetWindowRect(h, &r);
+    p->x -= r.left;
+    p->y -= r.top;
+    return TRUE;
+}
+
+LRESULT w32_SendDlgItemMessage(HWND dlg, int id, UINT msg, WPARAM wp, LPARAM lp)
+{
+    return w32_SendMessage(w32_GetDlgItem(dlg, id), msg, wp, lp);
+}

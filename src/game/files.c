@@ -385,8 +385,8 @@ int files_save_options(void)
     write_int("Textured Cube", cube_get_textured());
     write_int("Record Winning Times", scores_get_record());
     write_int("Mouse Sensitivity", window_get_mouse_sensitivity());
-    write_int("Play Mode Showing", sub_415730());
-    write_int("Quick Play Buttons", sub_416480());
+    write_int("Play Mode Showing", play_mode_get());
+    write_int("Quick Play Buttons", quick_buttons_get());
     write_int("Cube Left", keymap_get(0));
     write_int("Cube Right", keymap_get(1));
     write_int("Cube Down", keymap_get(3));
@@ -423,8 +423,8 @@ int files_load_options(void)
     cube_set_textured(GetPrivateProfileInt("Endorfun Options", "Textured Cube", 1, ini));
     window_set_mouse_sensitivity(
         GetPrivateProfileInt("Endorfun Options", "Mouse Sensitivity", 10, ini));
-    sub_415740(GetPrivateProfileInt("Endorfun Options", "Play Mode Showing", 0, ini));
-    sub_416490(GetPrivateProfileInt("Endorfun Options", "Quick Play Buttons", 1, ini));
+    play_mode_set(GetPrivateProfileInt("Endorfun Options", "Play Mode Showing", 0, ini));
+    quick_buttons_set(GetPrivateProfileInt("Endorfun Options", "Quick Play Buttons", 1, ini));
     keymap_set(0, GetPrivateProfileInt("Endorfun Options", "Cube Left", keymap_get(0), ini));
     keymap_set(1, GetPrivateProfileInt("Endorfun Options", "Cube Right", keymap_get(1), ini));
     keymap_set(2, GetPrivateProfileInt("Endorfun Options", "Cube Up", keymap_get(2), ini));
@@ -504,7 +504,7 @@ int files_load_game(void)
         return 1;
     f = _lopen(save_name, OF_READ);
     if (f < 0) {
-        sub_416330();
+        ui_game_not_available();
         return 1;
     }
     err = 1;
@@ -513,7 +513,7 @@ int files_load_game(void)
         _lread(f, game_state(), ck.size) == (UINT)ck.size)
         err = 0;
     if (err)
-        sub_416330();
+        ui_game_not_available();
     _lclose(f);
     return err;
 }

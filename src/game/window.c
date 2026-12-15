@@ -43,7 +43,7 @@ int window_paint(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         board_show();
         if (game_get_lost())
             window_show_status();
-        sub_415390();
+        quick_buttons_show();
     } else {
         g_435f8c = 0;
     }
@@ -117,7 +117,7 @@ int window_create(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x0041c710 */
 int window_size(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    sub_4156f0();
+    quick_buttons_hide();
     InvalidateRect(hwnd, NULL, TRUE);
     return 0;
 }
@@ -134,7 +134,7 @@ void window_check_menu(void)
     CheckMenuItem(menu, 4007, sound_get_mode() == 0 ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 4012, game_get_show_status() ? MF_CHECKED : MF_UNCHECKED);
     CheckMenuItem(menu, 4013, game_get_save_alert() ? MF_CHECKED : MF_UNCHECKED);
-    CheckMenuItem(menu, 4014, sub_416480() ? MF_CHECKED : MF_UNCHECKED);
+    CheckMenuItem(menu, 4014, quick_buttons_get() ? MF_CHECKED : MF_UNCHECKED);
 }
 
 /* 0x0041c820: WM_KEYDOWN */
@@ -165,13 +165,13 @@ int window_key_down(HWND hwnd, UINT msg, WPARAM key, LPARAM lparam)
         window_stop_playing();
         return 0;
     case 'N':
-        if (!playing && sub_415380())
-            sub_4157e0(hwnd, msg, key, lparam);
+        if (!playing && quick_buttons_shown())
+            ui_new_game(hwnd, msg, key, lparam);
         return 0;
     case 'P':
     case 'R':
-        if (!playing && sub_415380())
-            sub_416350(hwnd, msg, key, lparam);
+        if (!playing && quick_buttons_shown())
+            ui_replay(hwnd, msg, key, lparam);
         return 0;
     }
     return 0;
@@ -215,7 +215,7 @@ void window_start_playing(void)
     SetCursor(old);
     while (ShowCursor(FALSE) >= 0)
         ;
-    sub_415150(game_hwnd, 0, 0, 0);
+    overcoat_show(game_hwnd, 0, 0, 0);
     GetWindowRect(GetDesktopWindow(), &desk);
     GetWindowRect(game_hwnd, &wr);
     mouse_centre_x = (wr.right + wr.left) / 2;
@@ -253,7 +253,7 @@ void window_stop_playing(void)
             ;
         playing = 0;
         game_pause(0);
-        sub_4152d0();
+        overcoat_hide();
     }
 }
 

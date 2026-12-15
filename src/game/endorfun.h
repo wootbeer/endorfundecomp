@@ -309,4 +309,46 @@ enum { GS_IDLE = 0, GS_STARTING = 1, GS_PLAYING = 2, GS_PAUSED = 3, GS_INACTIVE 
 
 #include "prototypes.h"
 
+/* The menu commands (the names are those of the resources' IDM_ symbols) */
+enum {
+    IDM_SelectNewGame = 4000,
+    IDM_ReplayGame,
+    IDM_ResumeGame,
+    IDM_SaveGame,
+    IDM_SaveGameAs,
+    IDM_PlaySavedGame,
+    IDM_Exit,
+    IDM_Music,
+    IDM_SoundEffects,
+    IDM_NoSound,
+    IDM_ColorAnimation,
+    IDM_TexturedCube,
+    IDM_ShowGameStatus,
+    IDM_SaveGameAlert,
+    IDM_QuickPlayButtons,
+    IDM_ShowBestTimes,
+    IDM_ShowHighScores,
+    IDM_SetMouseSensitivity,
+    IDM_SetKeyboardControl,
+    IDM_Contents,
+    IDM_AboutEndorfun,
+    /* the level editor's, not in the game's menu */
+    IDM_SetLightBodyStart,
+    IDM_SetLifeForcePosition,
+    IDM_ResetBoard,
+    IDM_OpenLevelDefs,
+    IDM_Save,
+    IDM_SaveAs,
+    IDM_Close,
+    IDM_CopyLevel,
+    IDM_PasteLevel,
+    IDM_SetupBoardViews,
+    IDM_EditExperienceSettings,
+    IDM_EditBonusLevels,
+    IDM_EditGameLevels,
+    IDM_Save4034,
+    IDM_Restore,
+    IDM_Close4036
+};
+
 #endif

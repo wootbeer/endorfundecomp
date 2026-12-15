@@ -6,6 +6,7 @@
 #include "exe.h"
 
 const ExeDataEntry exe_data_table[] = {
+    {0x0042bacc, &mouse_slider, sizeof mouse_slider}, /* ui.c */
     {0x00434000, &cube_faces, sizeof cube_faces}, /* board.c */
     {0x00434078, &cube_points, sizeof cube_points}, /* board.c */
     {0x004340d8, &cube_points_view, sizeof cube_points_view}, /* board.c */
@@ -29,6 +30,10 @@ const ExeDataEntry exe_data_table[] = {
     {0x004345c0, &palette_timer, sizeof palette_timer}, /* board.c */
     {0x004345c4, &palette_cycling_on, sizeof palette_cycling_on}, /* board.c */
     {0x004345c8, &board_fit_points, sizeof board_fit_points}, /* board.c */
+    {0x00435640, &play_mode_buttons, sizeof play_mode_buttons}, /* ui.c */
+    {0x00435650, &unused_buttons, sizeof unused_buttons}, /* ui.c */
+    {0x00435660, &play_mode, sizeof play_mode}, /* ui.c */
+    {0x00435664, &select_unused, sizeof select_unused}, /* ui.c */
     {0x00435668, &key_map, sizeof key_map}, /* ui.c */
     {0x00435930, &cube_rolls, sizeof cube_rolls}, /* game.c */
     {0x00435a20, &level_count, sizeof level_count}, /* game.c */
