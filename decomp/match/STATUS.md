@@ -7,13 +7,13 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**379 of 580 functions match.**
+**391 of 580 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
-| board.c | 54 | 74 |
+| board.c | 55 | 74 |
 | dib.c | 2 | 18 |
-| files.c | 30 | 55 |
+| files.c | 34 | 55 |
 | game.c | 88 | 110 |
 | gdrv.c | 13 | 22 |
 | ilbm.c | 7 | 16 |
@@ -27,7 +27,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | strings.c | 0 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
-| ui.c | 38 | 69 |
+| ui.c | 45 | 69 |
 | view3d.c | 2 | 4 |
 | window.c | 14 | 20 |
 | wm_runtime.c | 61 | 90 |
@@ -39,6 +39,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00403470 | `pal_is_palette_device` | 69 |  |
 | 0x00404280 | `DibMapRle4` | 1 |  |
 | 0x00404680 | `CopyPalette` | 147 |  |
+| 0x00404e70 | `board_black_palette` | 56 |  |
 | 0x00404eb0 | `board_reset_palette` | 166 |  |
 | 0x00404f60 | `board_palette_tick` | 58 |  |
 | 0x004058b0 | `cube_reset_points` | 139 |  |
@@ -191,6 +192,8 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040eb00 | `sound_stop` | 11 |  |
 | 0x0040f2a0 | `files_true` | 6 |  |
 | 0x0040f2b0 | `files_error` | 51 |  |
+| 0x0040f530 | `files_read_level_title` | 238 | 5 |
+| 0x0040f620 | `level_set_relative_path` | 40 |  |
 | 0x0040f650 | `level_set_set_path` | 43 |  |
 | 0x0040f680 | `level_set_get_title` | 6 |  |
 | 0x0040f690 | `level_set_set_title` | 43 |  |
@@ -213,21 +216,30 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040f880 | `level_set_reload` | 14 |  |
 | 0x0040fef0 | `files_save_game` | 248 | 5 |
 | 0x00410410 | `files_save_as` | 31 |  |
+| 0x00410680 | `games_add` | 224 |  |
 | 0x00410970 | `games_remember` | 16 |  |
 | 0x00410af0 | `games_description` | 81 | 1 |
 | 0x00410ea0 | `files_save_window_rect` | 245 | 17 |
 | 0x00411180 | `messages_free` | 33 |  |
 | 0x004111b0 | `messages_lose` | 100 | 2 |
 | 0x00411220 | `messages_win` | 100 | 2 |
+| 0x00411290 | `files_random_win_picture` | 184 | 7 |
+| 0x00411c60 | `score_register_class` | 127 | 1 |
 | 0x00411ce0 | `score_init` | 6 |  |
 | 0x00411cf0 | `score_create` | 208 | 3 |
 | 0x00411dc0 | `score_bld_proc` | 279 | 8 |
+| 0x00411ee0 | `overcoat_register_class` | 127 | 1 |
 | 0x00411f60 | `overcoat_init` | 6 |  |
 | 0x00411f70 | `overcoat_create` | 214 | 3 |
+| 0x00412b70 | `select_game_dialog` | 82 | 2 |
+| 0x004130c0 | `mouse_sensitivity_dialog` | 82 | 2 |
+| 0x004132e0 | `about_dialog` | 82 | 2 |
+| 0x00413ff0 | `keymap_dialog` | 82 | 2 |
 | 0x004142e0 | `ui_send_destroy` | 23 |  |
 | 0x00414300 | `status_create` | 77 | 2 |
 | 0x00414610 | `score_register` | 14 |  |
 | 0x00414620 | `score_init_2` | 5 |  |
+| 0x004147c0 | `score_paint` | 50 |  |
 | 0x00414800 | `status_show_level` | 322 | 3 |
 | 0x004149d0 | `scores_show` | 26 |  |
 | 0x004149f0 | `scores_show_high` | 26 |  |
