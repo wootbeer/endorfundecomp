@@ -1224,6 +1224,13 @@ void w32_post_click(int x, int y, int right)
     post_mouse(right ? WM_RBUTTONUP : WM_LBUTTONUP, x, y, 0);
 }
 
+void w32_post_move(int x, int y)
+{
+    mouse_x = x;
+    mouse_y = y;
+    post_mouse(WM_MOUSEMOVE, x, y, 0);
+}
+
 void w32_post_char(int c)
 {
     w32_PostMessage(key_target(), WM_CHAR, (WPARAM)c, 1);

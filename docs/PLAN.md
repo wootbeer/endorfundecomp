@@ -63,7 +63,7 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 - [ ] Android tried on a device
 - [x] file dialogs (`w32_filedlg.c`): Save Game As and Play Saved Game list the saved games in
   the user's `SAVES` folder; a new name is filled in, so a gamepad can save without typing
-- [x] scripted play-throughs: `--shot FILE@MS`, `--click`/`--rclick X,Y@MS`, `--type TEXT@MS`,
+- [x] scripted play-throughs: `--shot FILE@MS`, `--click`/`--rclick`/`--move X,Y@MS`, `--type TEXT@MS`,
   `--menu ID@MS`, `--size WxH@MS`, `--quit MS` (`port_main.c`)
 
 Port status, played through headlessly against the manual (screenshots kept outside the
@@ -88,7 +88,7 @@ repository):
 | Options: Sound (music, effects, none), Color Animation, Textured Cube, Show Game Status | work; kept in the INI |
 | Window resizing | works (the SDL window resizes the game's window) |
 | Music | the WAV loops (the default) need no CD; CD music only from the player's rips (`MUSIC\TRACKnn.OGG`/`.WAV`) |
-| Steering the cube with the mouse | not tried headlessly |
+| Steering the cube with the mouse | works |
 | Dialog colours while a level's palette is on (static colours given to the game) | may differ from Windows; not compared |
 
 4. Matching (in progress: 453 of 590 functions match)

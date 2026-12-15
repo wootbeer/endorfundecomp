@@ -4,7 +4,8 @@
  *
  *   endorfun [--game DIR] [--headless] [--screenshot FILE.bmp] [--after MS] [--scale N]
  *            [--press KEY@MS]... [--shot FILE.bmp@MS]... [--click X,Y@MS]... [--rclick X,Y@MS]...
- *            [--type TEXT@MS]... [--menu ID@MS]... [--size WxH@MS]... [--quit MS]
+ *            [--move X,Y@MS]... [--type TEXT@MS]... [--menu ID@MS]... [--size WxH@MS]...
+ *            [--quit MS]
  *
  * DIR holds the game's files (the CD's contents); ENDORFUN_DIR is used when --game is not
  * given, else the current folder. --screenshot saves the screen after MS milliseconds (default
@@ -12,8 +13,8 @@
  * The rest script a test, MS milliseconds after the start: --press presses a key (F1-F12,
  * LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, or a letter or digit),
  * --shot saves the screen and goes on, --click and --rclick click at a point of the screen,
- * --type types characters, --menu sends a menu command (its IDM_ number) to the main window,
- * --size resizes the main window, and --quit ends the program.
+ * --move moves the pointer there, --type types characters, --menu sends a menu command (its
+ * IDM_ number) to the main window, --size resizes the main window, and --quit ends the program.
  */
 #include <ctype.h>
 
@@ -34,7 +35,7 @@ static Uint32 shot_at = 3000, start;
 static int scale = 1;
 static char title[128] = "Endorfun";
 
-enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_TYPE, EV_MENU, EV_SIZE, EV_QUIT };
+enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_QUIT };
 #define MAX_EVENTS 256
 static struct {
     int kind;
@@ -78,6 +79,7 @@ static int add_event(int kind, const char *arg)
         break;
     case EV_CLICK:
     case EV_RCLICK:
+    case EV_MOVE:
     case EV_SIZE:
         if (sscanf(arg, kind == EV_SIZE ? "%dx%d" : "%d,%d", &events[nevents].x,
                    &events[nevents].y) != 2)
@@ -217,6 +219,9 @@ void port_check_quit(void)
         case EV_RCLICK:
             w32_post_click(events[i].x, events[i].y, events[i].kind == EV_RCLICK);
             break;
+        case EV_MOVE:
+            w32_post_move(events[i].x, events[i].y);
+            break;
         case EV_TYPE:
             for (c = events[i].text; *c; c++)
                 w32_post_char((unsigned char)*c);
@@ -266,6 +271,8 @@ int main(int argc, char **argv)
             i++;
         else if (!strcmp(argv[i], "--rclick") && i + 1 < argc &&
                  add_event(EV_RCLICK, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--move") && i + 1 < argc && add_event(EV_MOVE, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--type") && i + 1 < argc && add_event(EV_TYPE, argv[i + 1]))
             i++;
