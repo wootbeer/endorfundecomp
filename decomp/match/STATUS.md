@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**453 of 590 functions match.**
+**456 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -27,7 +27,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
-| ui.c | 54 | 77 |
+| ui.c | 57 | 77 |
 | view3d.c | 4 | 4 |
 | window.c | 14 | 20 |
 | wm_runtime.c | 70 | 90 |
@@ -289,6 +289,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x004149d0 | `scores_show` | 26 |  |
 | 0x004149f0 | `scores_show_high` | 26 |  |
 | 0x00414a10 | `scores_show_times` | 26 |  |
+| 0x00414c30 | `scores_proc` | 1241 |  |
 | 0x00415110 | `ui_save_game` | 11 |  |
 | 0x00415120 | `ui_load_game` | 11 |  |
 | 0x00415130 | `overcoat_register` | 16 |  |
@@ -301,9 +302,11 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00415730 | `play_mode_get` | 6 |  |
 | 0x00415740 | `play_mode_set` | 10 |  |
 | 0x004157e0 | `ui_new_game` | 21 |  |
+| 0x00415800 | `select_game_proc` | 1379 | 1 |
 | 0x00415d70 | `score_hide` | 37 |  |
 | 0x00415da0 | `status_show_time` | 322 | 5 |
 | 0x00415f70 | `ui_mouse_sensitivity` | 16 |  |
+| 0x00415f80 | `mouse_sensitivity_proc` | 528 |  |
 | 0x004162f0 | `ui_ask_save` | 54 | 1 |
 | 0x00416330 | `ui_game_not_available` | 32 |  |
 | 0x00416350 | `ui_replay` | 16 |  |
