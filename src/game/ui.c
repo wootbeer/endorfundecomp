@@ -1862,12 +1862,14 @@ void keymap_set(int dir, int key)
 /* 0x004165b0: direction dir's key; any dir but 0-2 gives the down key */
 int keymap_get(int dir)
 {
-    if (dir == 0)
+    switch (dir) {
+    case 0:
         return key_map[0];
-    if (dir == 1)
+    case 1:
         return key_map[1];
-    if (dir == 2)
+    case 2:
         return key_map[2];
+    }
     return key_map[3];
 }
 

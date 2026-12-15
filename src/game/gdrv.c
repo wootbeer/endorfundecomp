@@ -146,8 +146,12 @@ int gdrv_create_raw_bitmap(GBitmap *bmp, int width, int height, int align)
 /* 0x0041bc00 */
 void gdrv_bitmap_palette_changed(GBitmap *bmp)
 {
-    if (bmp && bmp->type == 2)
-        DibSetUsage(bmp->dib, gdrv_palette, DIB_PAL_COLORS);
+    if (bmp) {
+        switch (bmp->type) {
+        case 2:
+            DibSetUsage(bmp->dib, gdrv_palette, DIB_PAL_COLORS);
+        }
+    }
 }
 
 /* 0x0041bc30 */
@@ -155,11 +159,14 @@ int gdrv_destroy_bitmap(GBitmap *bmp)
 {
     if (bmp == NULL)
         return -1;
-    if (bmp->type == 1) {
+    switch (bmp->type) {
+    case 1:
         mem_free(bmp->bits);
-    } else if (bmp->type == 2) {
+        break;
+    case 2:
         GlobalUnlock(GlobalHandle(bmp->dib));
         GlobalFree(GlobalHandle(bmp->dib));
+        break;
     }
     memset(bmp, 0, sizeof(*bmp));
     return 0;

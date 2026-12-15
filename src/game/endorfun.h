@@ -54,7 +54,8 @@ typedef struct Texture {           /* 64 x 64 pixels */
 
 /* --- gdrv ---------------------------------------------------------------------------------- */
 
-typedef struct GBitmap {           /* 0x25 */
+#pragma pack(push, 1)
+typedef struct GBitmap {           /* 0x25 (gdrv_destroy_bitmap clears 0x25 bytes) */
     BITMAPINFOHEADER *dib;         /* +0x00 a DIB (type 2) */
     BYTE *bits_alias;              /* +0x04 */
     BYTE *bits;                    /* +0x08 rows bottom up */
@@ -62,7 +63,9 @@ typedef struct GBitmap {           /* 0x25 */
     int height;                    /* +0x10 */
     int stride;                    /* +0x14 */
     char type;                     /* +0x18 1 memory, 2 DIB */
+    BYTE unused[12];               /* +0x19 never read or written */
 } GBitmap;
+#pragma pack(pop)
 
 typedef struct GdrvLogPalette {
     WORD version;

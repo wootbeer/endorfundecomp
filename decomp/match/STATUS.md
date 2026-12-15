@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**423 of 590 functions match.**
+**424 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -27,7 +27,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
-| ui.c | 51 | 77 |
+| ui.c | 52 | 77 |
 | view3d.c | 2 | 4 |
 | window.c | 14 | 20 |
 | wm_runtime.c | 68 | 90 |
@@ -294,6 +294,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00416480 | `quick_buttons_get` | 6 |  |
 | 0x00416490 | `quick_buttons_set` | 10 |  |
 | 0x00416560 | `keymap_set` | 72 | 5 |
+| 0x004165b0 | `keymap_get` | 42 |  |
 | 0x00416650 | `ui_keymap` | 16 |  |
 | 0x00416660 | `key_name` | 73 |  |
 | 0x00418300 | `game_init` | 144 |  |
@@ -398,10 +399,10 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041bac0 | `gdrv_uninit` | 19 |  |
 | 0x0041bb80 | `gdrv_create_bitmap` | 24 |  |
 | 0x0041bba0 | `gdrv_create_raw_bitmap` | 88 |  |
+| 0x0041bc00 | `gdrv_bitmap_palette_changed` | 37 |  |
+| 0x0041bc30 | `gdrv_destroy_bitmap` | 91 |  |
 | 0x0041bc90 | `gdrv_start_blit_sequence` | 57 |  |
-| 0x0041bcd0 | `gdrv_blit_sequence` | 79 |  |
 | 0x0041bd20 | `gdrv_end_blit_sequence` | 20 |  |
-| 0x0041bdb0 | `gdrv_blit` | 129 |  |
 | 0x0041be40 | `gdrv_blat` | 112 |  |
 | 0x0041c270 | `editor_exit_b` | 1 |  |
 | 0x0041c280 | `editor_exit_a` | 1 |  |
