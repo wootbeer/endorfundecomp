@@ -430,6 +430,25 @@ main.c, wm_runtime.c):
   `life_force_choose_next` their match; with `next` gone the count of locals is the same).
 - `cube_landed` (161 bytes, a 4-byte shift): the EXE reads `game.cube_set` back from memory
   after storing it, for `cube_rolls[game.cube_set].top`; CL reuses `ax`.
+- `wm_select_brush` copies the brush origin's fields to two locals before
+  `bld_get_scroll` (`x = org.x; y = org.y;`, then `hs = x - hs; vs = y - vs;`): the EXE
+  loads `org` into `ebx` and `ebp` before the call, and with `ebp` taken it calls
+  `SetBrushOrgEx` through a register. It matches.
+- `board_face_hidden` takes the six corner values as floats in the order `x0, x1, y0, y1,
+  z0, z1` (CL keeps the first four on the FPU stack and copies the two `z`s through
+  memory), compares a `float` result with `0.0f` (a `double` compares with a qword
+  constant) and needs a pad of 3; `board_select_view`'s pad is then 7.
+- `cube_compute_steps` (102 bytes): the EXE keeps `ms` in `ecx` and divides by 10 in `esi`
+  where CL takes `ebp`, and it keeps the first `roll_steps = frames` that CL drops as dead.
+  The loop written as `for`, `while` or with the steps swapped, and the clamp written four
+  ways, all give the same code.
+- `wm_remove_modeless` (150 bytes): the EXE compares `i < modeless_count` with the global
+  second, and copies the list down through one pointer to `list[i - 1]`; a pointer local,
+  field-by-field copies and pads up to 16 give no closer code.
+- `quick_buttons_show` (147 bytes): the EXE's frame is 4 bytes bigger (0x9c): `dc` and
+  `gap` share one slot, and `stacked` and `w_new` have their own; ours shares two pairs.
+  The EXE also tests `stacked` twice at the end (`if (!stacked) x += w + gap; if
+  (stacked) y += h;`), but that is only right once the frame is.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in

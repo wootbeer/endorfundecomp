@@ -1019,14 +1019,17 @@ HBRUSH wm_select_brush(HWND hwnd, HDC dc)
 {
     HBRUSH brush = (HBRUSH)GetProp(hwnd, "BLDPROPHBRUSH");
     int hs, vs;
+    int x, y;
     POINT org;
 
     if (brush) {
         UnrealizeObject(brush);
         GetBrushOrgEx(dc, &org);
+        x = org.x;
+        y = org.y;
         bld_get_scroll(hwnd, &hs, &vs);
-        hs = org.x - hs;
-        vs = org.y - vs;
+        hs = x - hs;
+        vs = y - vs;
         SetBrushOrgEx(dc, hs, vs, NULL);
         SelectObject(dc, brush);
     }

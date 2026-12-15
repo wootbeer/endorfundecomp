@@ -239,12 +239,12 @@ void board_setup_view(void)
     view_rotate(v->rot_x, v->rot_y, v->rot_z);
 }
 
+MATCH_PAD(board_face_hidden, 3)
 /* 0x00405020: the three points' triple product is negative: the face is turned away */
 int board_face_hidden(const Vec3 *p)
 {
-    float x0 = p[0].x, y0 = p[0].y, z0 = p[0].z;
-    float x1 = p[1].x, y1 = p[1].y, z1 = p[1].z;
-    double d = (z1 * x0 - z0 * x1) * p[2].y
+    float x0 = p[0].x, x1 = p[1].x, y0 = p[0].y, y1 = p[1].y, z0 = p[0].z, z1 = p[1].z;
+    float d = (z1 * x0 - z0 * x1) * p[2].y
              + (z0 * y1 - z1 * y0) * p[2].x
              + (y0 * x1 - y1 * x0) * p[2].z;
     return d < 0.0f;
@@ -1176,7 +1176,7 @@ void board_set_view_count(int n)
     board_view_count = n;
 }
 
-MATCH_PAD(board_select_view, 10)
+MATCH_PAD(board_select_view, 7)
 /* 0x00406fa0 */
 void board_select_view(int n)
 {
