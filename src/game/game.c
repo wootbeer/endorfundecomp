@@ -196,9 +196,10 @@ int random_empty_square(int pos)
 void timed_remove(int pos)
 {
     int i;
+    short *p;
 
-    for (i = 0; i < 120; i++)
-        if (game.timed[i] == pos) {
+    for (i = 0, p = game.timed; p < game.timed + 120; p++, i++)
+        if (*p == pos) {
             game.timed[i] = -1;
             game.timed_count--;
             return;
@@ -276,8 +277,8 @@ void cube_landed(int pos, int set)
  * the last one's, when out of range) */
 void target_place(int colour)
 {
-    LevelStage *st = STAGE();
-    int pos = st->pos;
+    int stage = game.stage_count - game.stages_left;
+    int pos = game.stages[stage].pos;
     int n;
 
     if (pos != -1 && (game.squares[pos].kind == SQ_CUBE || game.squares[pos].kind == SQ_WALL))
@@ -300,7 +301,7 @@ void target_place(int colour)
     last_target_colour = colour;
     game.squares[pos].colour = (char)colour;
     game.squares[pos].kind = SQ_TARGET;
-    game.squares[pos].points = st->points;
+    game.squares[pos].points = game.stages[stage].points;
 }
 
 /* 0x00418960: choose where the target goes next: `distance` squares from where it is, in a

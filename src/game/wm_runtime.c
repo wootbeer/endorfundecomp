@@ -1091,8 +1091,8 @@ HBRUSH wm_class_brush(HWND hwnd)
     if (!brush) {
         brush = (HBRUSH)(intptr_t)GetClassLong(hwnd, GCL_HBRBACKGROUND);
         if (!brush) {
-            brush = (HBRUSH)GetStockObject(WHITE_BRUSH);
-            brush = brush ? brush : NULL;
+            HGDIOBJ obj = GetStockObject(WHITE_BRUSH);
+            brush = obj ? (HBRUSH)obj : NULL;
         }
     }
     return brush;
@@ -1112,7 +1112,9 @@ int wm_help_key(int shift)
         return 0;
     if (GetKeyState(VK_CONTROL) < 0)
         return 0;
-    return GetKeyState(VK_MENU) < 0 ? 0 : 1;
+    if (GetKeyState(VK_MENU) < 0)
+        return 0;
+    return 1;
 }
 
 /* 0x0040c6e0: the message loop's filter: Shift+F1 starts help mode, F1 asks for help on the

@@ -518,13 +518,13 @@ int files_load_game(void)
     return err;
 }
 
-/* 0x004100d0 and 0x00410270: the two dialogs differ only in the call and the flags */
-static int ask_name(int save)
+/* 0x004100d0: the Open dialog */
+int files_ask_open_name(void)
 {
     OPENFILENAME ofn;
     char filter[256];
     char file[MAX_PATH];
-    int i, n;
+    int i;
 
     zero_memory(&ofn, sizeof(ofn));
     lstrcpy(filter, load_string(55, 0)); /* "Saved Games (*.ESG)|*.ESG|" */
@@ -536,37 +536,75 @@ static int ask_name(int save)
     ofn.hwndOwner = main_hwnd;
     ofn.hInstance = main_hinstance;
     ofn.lpstrFilter = filter;
+    ofn.lpstrCustomFilter = NULL;
+    ofn.nMaxCustFilter = 0;
+    ofn.nFilterIndex = 0;
     ofn.lpstrFile = file;
     ofn.nMaxFile = MAX_PATH;
+    ofn.lpstrFileTitle = NULL;
+    ofn.nMaxFileTitle = 0;
     ofn.lpstrInitialDir = save_dialog_used ? NULL : install_dir;
-    if (save) {
-        ofn.Flags = OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST |
-                    OFN_FILEMUSTEXIST;
-        if (!GetSaveFileName(&ofn))
-            return 0;
-    } else {
-        ofn.Flags = OFN_HIDEREADONLY | OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
-        if (!GetOpenFileName(&ofn))
-            return 0;
-    }
-    n = strlen(file);
-    if (memcmp(file + n - 4, ".ESG", 5) != 0 && memcmp(file + n - 4, ".esg", 5) != 0)
+    ofn.lpstrTitle = NULL;
+    ofn.Flags = OFN_HIDEREADONLY | OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
+    ofn.nFileOffset = 0;
+    ofn.nFileExtension = 0;
+    ofn.lpstrDefExt = NULL;
+    ofn.lCustData = 0;
+    ofn.lpfnHook = NULL;
+    ofn.lpTemplateName = NULL;
+    if (!GetOpenFileName(&ofn))
+        return 0;
+    if (memcmp(file + strlen(file) - 4, ".ESG", 5) != 0 &&
+        memcmp(file + strlen(file) - 4, ".esg", 5) != 0)
         strcat(file, ".ESG");
     strcpy(save_name, file);
     save_dialog_used = 1;
     return 1;
 }
 
-/* 0x004100d0 */
-int files_ask_open_name(void)
-{
-    return ask_name(0);
-}
-
-/* 0x00410270 */
+/* 0x00410270: the Save As dialog */
 int files_ask_save_name(void)
 {
-    return ask_name(1);
+    OPENFILENAME ofn;
+    char filter[256];
+    char file[MAX_PATH];
+    int i;
+
+    zero_memory(&ofn, sizeof(ofn));
+    lstrcpy(filter, load_string(55, 0)); /* "Saved Games (*.ESG)|*.ESG|" */
+    for (i = 0; filter[i]; i++)
+        if (filter[i] == '|')
+            filter[i] = 0;
+    file[0] = 0;
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = main_hwnd;
+    ofn.hInstance = main_hinstance;
+    ofn.lpstrFilter = filter;
+    ofn.lpstrCustomFilter = NULL;
+    ofn.nMaxCustFilter = 0;
+    ofn.nFilterIndex = 0;
+    ofn.lpstrFile = file;
+    ofn.nMaxFile = MAX_PATH;
+    ofn.lpstrFileTitle = NULL;
+    ofn.nMaxFileTitle = 0;
+    ofn.lpstrInitialDir = save_dialog_used ? NULL : install_dir;
+    ofn.lpstrTitle = NULL;
+    ofn.Flags = OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST |
+                OFN_FILEMUSTEXIST;
+    ofn.nFileOffset = 0;
+    ofn.nFileExtension = 0;
+    ofn.lpstrDefExt = NULL;
+    ofn.lCustData = 0;
+    ofn.lpfnHook = NULL;
+    ofn.lpTemplateName = NULL;
+    if (!GetSaveFileName(&ofn))
+        return 0;
+    if (memcmp(file + strlen(file) - 4, ".ESG", 5) != 0 &&
+        memcmp(file + strlen(file) - 4, ".esg", 5) != 0)
+        strcat(file, ".ESG");
+    strcpy(save_name, file);
+    save_dialog_used = 1;
+    return 1;
 }
 
 /* 0x00410410: Save As */
