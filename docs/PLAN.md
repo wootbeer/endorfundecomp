@@ -63,8 +63,8 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 - [ ] Android tried on a device
 - [x] file dialogs (`w32_filedlg.c`): Save Game As and Play Saved Game list the saved games in
   the user's `SAVES` folder; a new name is filled in, so a gamepad can save without typing
-- [x] scripted play-throughs: `--shot FILE@MS`, `--click`/`--rclick`/`--move X,Y@MS`, `--type TEXT@MS`,
-  `--menu ID@MS`, `--size WxH@MS`, `--quit MS` (`port_main.c`)
+- [x] scripted play-throughs: `--shot FILE@MS`, `--click`/`--rclick`/`--move X,Y@MS`,
+  `--type TEXT@MS`, `--menu ID@MS`, `--size WxH@MS`, `--quit MS` (`port_main.c`)
 
 Port status, played through headlessly against the manual (screenshots kept outside the
 repository):
