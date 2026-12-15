@@ -554,6 +554,7 @@ void board_show(void)
     gdrv_blat(&background_bitmap, board_origin_x, board_origin_y);
 }
 
+MATCH_PAD(board_free, 16)
 /* 0x00405c50: free the textures and bitmaps */
 void board_free(void)
 {
@@ -1148,6 +1149,7 @@ void board_set_view_count(int n)
     board_view_count = n;
 }
 
+MATCH_PAD(board_select_view, 11)
 /* 0x00406fa0 */
 void board_select_view(int n)
 {

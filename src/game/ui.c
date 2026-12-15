@@ -155,6 +155,7 @@ HWND overcoat_create(HWND parent)
     return hwnd;
 }
 
+MATCH_PAD(overcoat_bld_proc, 8)
 /* 0x00412050 */
 LRESULT overcoat_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {

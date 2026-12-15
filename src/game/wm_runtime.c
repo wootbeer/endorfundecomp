@@ -389,6 +389,7 @@ void wm_children_extent(HWND hwnd, int *right, int *bottom)
     }
 }
 
+MATCH_PAD(wm_scroll_range, 11)
 /* 0x0040b070: how far the window can scroll each way */
 void wm_scroll_range(HWND hwnd, int *hrange, int *vrange, int hpos, int vpos, int hmargin,
                      int vmargin)
@@ -737,6 +738,7 @@ HWND wm_create_dialog(LPCSTR name, HWND parent, int param, DLGPROC proc, int kin
     return hwnd;
 }
 
+MATCH_PAD(wm_toolbar_margins, 7)
 /* 0x0040bbd0: the room the tool bars take on each side */
 void wm_toolbar_margins(HWND hwnd, int *left, int *top, int *right, int *bottom)
 {

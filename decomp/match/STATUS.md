@@ -7,17 +7,17 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**437 of 590 functions match.**
+**451 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
-| board.c | 54 | 74 |
+| board.c | 56 | 74 |
 | dib.c | 4 | 18 |
-| files.c | 40 | 55 |
-| game.c | 93 | 110 |
-| gdrv.c | 13 | 22 |
+| files.c | 42 | 55 |
+| game.c | 95 | 110 |
+| gdrv.c | 16 | 22 |
 | ilbm.c | 8 | 16 |
-| main.c | 20 | 24 |
+| main.c | 22 | 24 |
 | math3d.c | 22 | 24 |
 | matrix.c | 0 | 2 |
 | memory.c | 3 | 3 |
@@ -27,10 +27,10 @@ the C library), which are counted. See docs/MATCHING.md.
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
-| ui.c | 52 | 77 |
+| ui.c | 53 | 77 |
 | view3d.c | 4 | 4 |
 | window.c | 14 | 20 |
-| wm_runtime.c | 68 | 90 |
+| wm_runtime.c | 70 | 90 |
 
 | Address | Function | Bytes | Unchecked fields |
 |---|---|---|---|
@@ -48,6 +48,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00404f60 | `board_palette_tick` | 58 |  |
 | 0x004058b0 | `cube_reset_points` | 139 |  |
 | 0x00405be0 | `board_show` | 112 |  |
+| 0x00405c50 | `board_free` | 356 | 7 |
 | 0x00405fc0 | `cube_save_area` | 134 |  |
 | 0x00406050 | `board_restore_cube_area` | 58 |  |
 | 0x00406090 | `board_blit_changes` | 335 |  |
@@ -77,6 +78,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00406f40 | `board_get_fov` | 26 | 2 |
 | 0x00406f60 | `board_get_distance` | 26 | 2 |
 | 0x00406f80 | `board_set_view_count` | 20 |  |
+| 0x00406fa0 | `board_select_view` | 33 |  |
 | 0x00406fd0 | `board_set_view` | 10 |  |
 | 0x00406fe0 | `board_set_rot_x` | 32 | 1 |
 | 0x00407000 | `board_set_rot_y` | 32 | 1 |
@@ -146,6 +148,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040af20 | `wm_set_scroll` | 120 | 6 |
 | 0x0040afa0 | `wm_clear_scroll` | 76 | 4 |
 | 0x0040aff0 | `wm_children_extent` | 121 |  |
+| 0x0040b070 | `wm_scroll_range` | 108 |  |
 | 0x0040b480 | `wm_show_modeless` | 64 |  |
 | 0x0040bbd0 | `wm_toolbar_margins` | 248 | 5 |
 | 0x0040c520 | `wm_set_brush` | 52 | 1 |
@@ -157,6 +160,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040c680 | `wm_help_key` | 85 |  |
 | 0x0040c6e0 | `wm_help_filter` | 189 | 1 |
 | 0x0040c7a0 | `wm_help` | 81 |  |
+| 0x0040cd50 | `wm_def_proc` | 124 |  |
 | 0x0040d010 | `bld_message_box` | 29 |  |
 | 0x0040d030 | `bld_draw_bitmap` | 49 |  |
 | 0x0040d070 | `bld_draw_item_icon` | 19 |  |
@@ -252,6 +256,8 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00410a30 | `games_select` | 186 | 1 |
 | 0x00410af0 | `games_description` | 81 | 1 |
 | 0x00410b50 | `scores_path` | 146 | 3 |
+| 0x00410e10 | `files_load_window_rect` | 144 | 12 |
+| 0x00410ea0 | `files_save_window_rect` | 245 | 17 |
 | 0x00411180 | `messages_free` | 33 |  |
 | 0x004111b0 | `messages_lose` | 100 | 2 |
 | 0x00411220 | `messages_win` | 100 | 2 |
@@ -263,6 +269,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00411ee0 | `overcoat_register_class` | 127 | 1 |
 | 0x00411f60 | `overcoat_init` | 6 |  |
 | 0x00411f70 | `overcoat_create` | 214 | 3 |
+| 0x00412050 | `overcoat_bld_proc` | 191 |  |
 | 0x00412110 | `high_scores_dialog` | 82 | 2 |
 | 0x00412b70 | `select_game_dialog` | 82 | 2 |
 | 0x004130c0 | `mouse_sensitivity_dialog` | 82 | 2 |
@@ -317,12 +324,14 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00418630 | `timed_remove` | 52 |  |
 | 0x00418670 | `clear_around` | 121 |  |
 | 0x00418870 | `target_place` | 233 | 2 |
+| 0x00418960 | `target_choose_next` | 324 | 6 |
 | 0x00418ab0 | `add_plain_square` | 99 | 1 |
 | 0x00418b20 | `add_multi_square` | 149 | 2 |
 | 0x00418bc0 | `add_bomb_square` | 115 | 1 |
 | 0x00418c40 | `add_time_square` | 134 | 2 |
 | 0x00418e40 | `square_accepts` | 52 |  |
 | 0x00418e80 | `square_land` | 436 | 8 |
+| 0x00419040 | `scale_time` | 105 |  |
 | 0x004190b0 | `next_level_continues` | 67 |  |
 | 0x004198a0 | `game_pause` | 153 |  |
 | 0x00419940 | `game_resume` | 130 |  |
@@ -415,7 +424,10 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041bc00 | `gdrv_bitmap_palette_changed` | 37 |  |
 | 0x0041bc30 | `gdrv_destroy_bitmap` | 91 |  |
 | 0x0041bc90 | `gdrv_start_blit_sequence` | 57 |  |
+| 0x0041bcd0 | `gdrv_blit_sequence` | 79 |  |
 | 0x0041bd20 | `gdrv_end_blit_sequence` | 20 |  |
+| 0x0041bd40 | `gdrv_blit_dc` | 102 |  |
+| 0x0041bdb0 | `gdrv_blit` | 129 |  |
 | 0x0041be40 | `gdrv_blat` | 112 |  |
 | 0x0041c270 | `editor_exit_b` | 1 |  |
 | 0x0041c280 | `editor_exit_a` | 1 |  |
@@ -464,8 +476,10 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041d370 | `bld_command` | 1292 | 38 |
 | 0x0041d880 | `bld_post_help` | 24 |  |
 | 0x0041d8a0 | `bld_user_proc` | 41 |  |
+| 0x0041d8d0 | `bld_dialog_user_proc` | 102 |  |
 | 0x0041d940 | `bld_help_path` | 193 | 2 |
 | 0x0041da10 | `bld_set_menu` | 364 | 4 |
+| 0x0041db80 | `bld_load_menu` | 170 |  |
 | 0x0041dc30 | `bld_default_font` | 73 | 1 |
 | 0x0041dc80 | `zero_memory` | 36 |  |
 | 0x0041e0c0 | `bld_register_main_class_thunk` | 16 |  |

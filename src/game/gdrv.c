@@ -181,6 +181,7 @@ void gdrv_start_blit_sequence(void)
     RealizePalette(gdrv_sequence_dc);
 }
 
+MATCH_PAD(gdrv_blit_sequence, 1)
 /* 0x0041bcd0 */
 void gdrv_blit_sequence(GBitmap *bmp, int x_src, int y_src, int x_dst, int y_dst, int w, int h)
 {
@@ -195,6 +196,7 @@ void gdrv_end_blit_sequence(void)
     ReleaseDC(gdrv_hwnd, gdrv_sequence_dc);
 }
 
+MATCH_PAD(gdrv_blit_dc, 2)
 /* 0x0041bd40 */
 void gdrv_blit_dc(HDC dc, GBitmap *bmp, int x_src, int y_src, int x_dst, int y_dst, int w, int h)
 {

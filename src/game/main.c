@@ -283,6 +283,7 @@ int bld_user_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam, int kind, L
     return bld_runtime_proc(hwnd, msg, wparam, lparam, kind, result, 0);
 }
 
+MATCH_PAD(bld_dialog_user_proc, 7)
 /* 0x0041d8d0: for the dialogs: the toolbar message hands over a value */
 int bld_dialog_user_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam, int value, int kind,
                          int *handled)
@@ -368,6 +369,7 @@ int bld_set_menu(HWND hwnd, LPCSTR name)
     return 1;
 }
 
+MATCH_PAD(bld_load_menu, 12)
 /* 0x0041db80: a menu, and the main window's accelerators that go with it */
 HMENU bld_load_menu(HWND hwnd, int id, HMENU *out)
 {

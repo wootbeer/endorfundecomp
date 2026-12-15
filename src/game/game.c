@@ -205,6 +205,7 @@ void timed_remove(int pos)
         }
 }
 
+MATCH_PAD(clear_around, 1)
 /* 0x00418670: empty the eight squares around pos (not the walls). The offsets are those of a
  * board 11 wide: on the left and right edges they wrap to the other side. */
 void clear_around(int pos)
@@ -303,6 +304,7 @@ void target_place(int colour)
     game.squares[pos].points = game.stages[stage].points;
 }
 
+MATCH_PAD(target_choose_next, 3)
 /* 0x00418960: choose where the target goes next: `distance` squares from where it is, in a
  * random direction (anywhere when distance is -1) */
 void target_choose_next(void)
@@ -541,6 +543,7 @@ int square_land(int pos)
     return game.squares[pos].points;
 }
 
+MATCH_PAD(scale_time, 1)
 /* 0x00419040: ms for a wait of t tenths of a second, going down to `fastest` tenths while the
  * level speeds up */
 int scale_time(int t, int fastest)
