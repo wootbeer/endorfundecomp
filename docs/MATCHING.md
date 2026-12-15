@@ -327,6 +327,21 @@ seven static helpers the C has where the original has the code written out (`pro
 `draw_square_kind`, `write_int`, `use_game`, `about_has_font`, `keymap_add`, `keymap_show`),
 which also add ILT entries (590 against 581).
 
+Now (453 functions matching): `.text` 0x2573a against 0x25be6, `.data` 0x3950 against 0x39c0
+(55% the same), `.bss` 0xa494 against 0xb104.
+
+- Imports: LINK writes each DLL's imports in the order the objects' external symbols come, and
+  an object's order is the compiler's symbol table, not the order of the calls in the file
+  (sound.obj gives `timeGetTime`, `mciGetErrorStringA`, `mciSendCommandA`; the EXE has
+  `sndPlaySoundA`, `mciSendCommandA`, `timeGetTime`, ...). So the import order follows from the
+  declarations each file sees, like the registers do.
+- `.bss`: the uninitialised globals are communal (`<common>` in the map), which LINK lays out in
+  its own order, so the files' globals interleave in the original as in ours and the order is
+  not the objects'. 3088 bytes of the 3184 missing are one gap in the original, 0x0042ac40 to
+  0x0042b850 (after `poly_tex_h`, before `string_buffers`), that no code reads or writes: globals
+  the original defined and never used. The last 4884 bytes are the C run-time's. The rest are
+  small gaps of 4 to 28 bytes between globals.
+
 Still to do for a whole match: every function, the static helpers written out as in the
 original, the order of the imports, and the `.data` and `.bss` layouts (`EXE_DATA` tables
 between a file's other globals, string literals).
