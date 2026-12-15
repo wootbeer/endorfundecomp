@@ -527,7 +527,7 @@ void DibMapToPalette(BITMAPINFOHEADER *bi, HPALETTE hpal)
     BYTE map[256];
     PALETTEENTRY pe;
     RGBQUAD *rgb;
-    int npal, n, i;
+    int npal = 0, n, i;
     DWORD size;
     BYTE *bits;
 
@@ -538,20 +538,22 @@ void DibMapToPalette(BITMAPINFOHEADER *bi, HPALETTE hpal)
     n = DIB_NUM_COLORS(bi);
     size = bi->biSizeImage;
     if (size == 0)
-        size = DIB_WIDTH_BYTES(bi->biBitCount * bi->biWidth) * bi->biHeight;
+        size = ((DWORD)bi->biBitCount * bi->biWidth + 31) / 32 * 4 * bi->biHeight;
     for (i = 0; i < n; i++)
         map[i] = (BYTE)GetNearestPaletteIndex(hpal, RGB(rgb[i].rgbRed, rgb[i].rgbGreen, rgb[i].rgbBlue));
     bits = DIB_PTR(bi);
     bi->biClrUsed = npal;
+    /* BUG: the resized block is used where it was (bi, and the caller's pointer, are not
+     * updated); nothing calls this */
     if (npal > n) {             /* grow the colour table: move the bits up */
         GlobalUnlock(GlobalHandle(bi));
-        bi = (BITMAPINFOHEADER *)GlobalLock(GlobalReAlloc(GlobalHandle(bi), npal * 4 + bi->biSize + size, 0));
+        GlobalLock(GlobalReAlloc(GlobalHandle(bi), npal * 4 + bi->biSize + size, 0));
         memmove(DIB_PTR(bi), bits, size);
         bits = DIB_PTR(bi);
     } else if (npal < n) {      /* shrink it: move the bits down */
         memcpy(DIB_PTR(bi), bits, size);
         GlobalUnlock(GlobalHandle(bi));
-        bi = (BITMAPINFOHEADER *)GlobalLock(GlobalReAlloc(GlobalHandle(bi), npal * 4 + bi->biSize + size, 0));
+        GlobalLock(GlobalReAlloc(GlobalHandle(bi), npal * 4 + bi->biSize + size, 0));
         bits = DIB_PTR(bi);
     }
     switch (bi->biCompression) {
@@ -568,7 +570,6 @@ void DibMapToPalette(BITMAPINFOHEADER *bi, HPALETTE hpal)
         DibMapRle4(bits, size, map);
         break;
     }
-    rgb = (RGBQUAD *)((BYTE *)bi + bi->biSize);
     for (i = 0; i < npal; i++) {
         GetPaletteEntries(hpal, i, 1, &pe);
         rgb[i].rgbRed = pe.peRed;

@@ -396,6 +396,11 @@ main.c, wm_runtime.c):
   local once (268 bytes to 253); its compares with `poly_ymax`/`poly_ymin` still come the other
   way round, and the EXE's clearing loop compares `y` with `poly_ymax` each time where CL makes
   it a counted loop.
+- `DibMapToPalette` (called by nothing) keeps the old pointers after resizing the block: the
+  EXE drops `GlobalLock`'s result and writes the new colour table through the `rgb` it took at
+  the start; `npal` starts at 0. That leaves registers (`bi` and `rgb` swapped, 526 bytes);
+  `MATCH_PAD(DibMapToPalette, 8)` would give 410 with no loss, but it is not kept, as it
+  matches nothing.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in
