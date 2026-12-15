@@ -70,7 +70,7 @@ void files_init(void)
 /* 0x0040efd0: home_dir + dir + '\' + name in a static buffer */
 char *path_join(const char *dir, const char *name)
 {
-    int n;
+    short n;
     char *p;
 
     strcpy(path_buffer, home_dir);
