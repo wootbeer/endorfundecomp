@@ -913,7 +913,7 @@ int scores_load(void)
     return err;
 }
 
-MATCH_PAD(files_load_window_rect, 1)
+MATCH_PAD(files_load_window_rect, 4)
 /* 0x00410e10: the window's place from Endorfun.ini in the program's directory; right is -1
  * for maximized */
 void files_load_window_rect(RECT *r)
