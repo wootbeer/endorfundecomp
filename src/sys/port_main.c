@@ -183,6 +183,15 @@ int main(int argc, char **argv)
             return 2;
         }
     }
+#ifdef __ANDROID__
+    /* the files the app's setup screen copied (android/) */
+    static char android_game[1024];
+    if (!game && SDL_AndroidGetInternalStoragePath()) {
+        snprintf(android_game, sizeof android_game, "%s/gamefiles",
+                 SDL_AndroidGetInternalStoragePath());
+        game = android_game;
+    }
+#endif
     if (!game)
         game = ".";
     snprintf(exe_path, sizeof exe_path, "%s/ENDORF95.EXE", game);
@@ -208,8 +217,13 @@ int main(int argc, char **argv)
                 w32_desktop_h = 600;
             }
         }
+#ifdef __ANDROID__
+        window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                  640, 480, SDL_WINDOW_FULLSCREEN_DESKTOP);
+#else
         window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                   640 * scale, 480 * scale, SDL_WINDOW_RESIZABLE);
+#endif
         renderer = window ? SDL_CreateRenderer(window, -1, 0) : NULL;
         if (!renderer) {
             fprintf(stderr, "endorfun: %s\n", SDL_GetError());

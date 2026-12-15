@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(Endorfun C)
+if(ANDROID)
+	# SDL2 has some C++ (hidapi)
+	enable_language(CXX)
+endif()
 
 #   cmake -S . -B build
 #   cmake --build build
@@ -12,6 +16,14 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+option(ENDORFUN_FETCH_SDL2 "Download and build SDL2 if it isn't found (always on Android)" OFF)
+
+# Android 15 devices can use 16 KB pages, and Google Play requires support for them
+if(ANDROID)
+	set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+	set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384")
+endif()
 
 # The game, one file per object file of ENDORF95.EXE, in the original's order
 set(GAME_SOURCES
@@ -47,16 +59,38 @@ else()
 		-Wno-missing-braces -Wno-pointer-sign)
 endif()
 
-find_package(SDL2 CONFIG QUIET)
-if(NOT SDL2_FOUND)
-	find_package(PkgConfig QUIET)
-	if(PKG_CONFIG_FOUND)
-		pkg_check_modules(SDL2 IMPORTED_TARGET sdl2)
+if(NOT ANDROID)
+	find_package(SDL2 CONFIG QUIET)
+	if(NOT SDL2_FOUND AND NOT ENDORFUN_FETCH_SDL2)
+		find_package(PkgConfig QUIET)
+		if(PKG_CONFIG_FOUND)
+			pkg_check_modules(SDL2 IMPORTED_TARGET sdl2)
+		endif()
+	endif()
+endif()
+if(ANDROID OR (ENDORFUN_FETCH_SDL2 AND NOT TARGET SDL2::SDL2 AND NOT TARGET PkgConfig::SDL2))
+	message(STATUS "Fetching SDL2 release-2.32.10")
+	include(FetchContent)
+	if(ANDROID)
+		# SDL's Java part loads libSDL2.so and libmain.so
+		set(SDL_SHARED ON CACHE BOOL "" FORCE)
+		set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+	else()
+		set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+		set(SDL_STATIC ON CACHE BOOL "" FORCE)
+	endif()
+	set(SDL_TEST OFF CACHE BOOL "" FORCE)
+	FetchContent_Declare(SDL2
+		GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+		GIT_TAG release-2.32.10
+		GIT_SHALLOW TRUE)
+	FetchContent_MakeAvailable(SDL2)
+	if(TARGET SDL2-static AND NOT TARGET SDL2::SDL2)
+		add_library(SDL2::SDL2 ALIAS SDL2-static)
 	endif()
 endif()
 
-if(TARGET SDL2::SDL2 OR TARGET PkgConfig::SDL2)
-	add_executable(endorfun
+set(PORT_SOURCES
 		src/sys/port_main.c
 		src/sys/exe.c
 		src/sys/w32_kernel.c
@@ -69,6 +103,15 @@ if(TARGET SDL2::SDL2 OR TARGET PkgConfig::SDL2)
 		src/sys/w32_mm.c
 		src/sys/gen_exe_data.c
 		src/sys/gen_pending.c)
+
+if(TARGET SDL2::SDL2 OR TARGET PkgConfig::SDL2)
+	if(ANDROID)
+		# the game is libmain.so, started by SDL's activity (android/)
+		add_library(endorfun SHARED ${PORT_SOURCES})
+		set_target_properties(endorfun PROPERTIES OUTPUT_NAME main)
+	else()
+		add_executable(endorfun ${PORT_SOURCES})
+	endif()
 	target_include_directories(endorfun PRIVATE src/game src/sys)
 	if(TARGET SDL2::SDL2)
 		if(TARGET SDL2::SDL2main)

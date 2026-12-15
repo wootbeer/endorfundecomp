@@ -1,7 +1,7 @@
 # Builds every push and pull request: the port (the decompiled game C and the Win32 layer on
 # SDL2) for Linux (Steam Runtime, so it runs on the Steam Deck), Windows with Visual Studio and
-# Windows cross-compiled with MinGW, and checks the generated files are up to date. The game's
-# files are not in the repository, so nothing here runs the game.
+# Windows cross-compiled with MinGW, Android (an APK), and checks the generated files are up to
+# date. The game's files are not in the repository, so nothing here runs the game.
 name: build
 
 on:
@@ -80,3 +80,21 @@ jobs:
           path: |
             build-win/endorfun.exe
             build-win/SDL2.dll
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: NDK and CMake
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264" "cmake;3.22.1" > /dev/null
+      - name: Build the APK (SDL2 fetched and built for each ABI; debug key)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: endorfun-android
+          path: android/app/build/outputs/apk/release/app-release.apk

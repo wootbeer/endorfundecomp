@@ -33,6 +33,7 @@ static int quit_posted, quit_code;
 static HWND desktop;
 static int mouse_x, mouse_y;
 static int relative_mouse;      /* see w32_ShowCursor */
+static int steering;            /* the game hides the cursor: it steers with the mouse */
 static int cursor_count;
 static BYTE *owner;
 static int owner_w, owner_h, owner_dirty = 1;
@@ -1052,7 +1053,7 @@ static WPARAM vk_of(SDL_Keycode k)
     case SDLK_UP: return VK_UP;
     case SDLK_DOWN: return VK_DOWN;
     case SDLK_RETURN: case SDLK_KP_ENTER: return VK_RETURN;
-    case SDLK_ESCAPE: return VK_ESCAPE;
+    case SDLK_ESCAPE: case SDLK_AC_BACK: return VK_ESCAPE;
     case SDLK_SPACE: return VK_SPACE;
     case SDLK_BACKSPACE: return VK_BACK;
     case SDLK_TAB: return VK_TAB;
@@ -1273,6 +1274,63 @@ static void pad_axis(int axis, int value)
         key_event(a ? (now > 0 ? VK_DOWN : VK_UP) : (now > 0 ? VK_RIGHT : VK_LEFT), 1, 0);
 }
 
+/* --- touch --------------------------------------------------------------------------------
+ * Touches are the mouse (SDL makes mouse events of them) for the menus, dialogs and buttons.
+ * While the game steers with the mouse (the cursor hidden), a finger drags the cube instead:
+ * moving it past a threshold holds the arrow key of its direction until it lifts or turns, and
+ * a tap is Enter (start or stop playing). */
+static SDL_FingerID touch_finger = -1;
+static float touch_x, touch_y;
+static WPARAM touch_key;
+static int touch_moved;
+
+static void touch_hold(WPARAM vk)
+{
+    if (touch_key == vk)
+        return;
+    if (touch_key)
+        key_event(touch_key, 0, 0);
+    touch_key = vk;
+    if (vk)
+        key_event(vk, 1, 0);
+}
+
+static void touch_event(const SDL_TouchFingerEvent *f, Uint32 type)
+{
+    float dx, dy;
+
+    if (type == SDL_FINGERDOWN) {
+        if (touch_finger != -1)
+            return;
+        touch_finger = f->fingerId;
+        touch_x = f->x;
+        touch_y = f->y;
+        touch_moved = 0;
+        return;
+    }
+    if (f->fingerId != touch_finger)
+        return;
+    dx = f->x - touch_x;
+    dy = (f->y - touch_y) * 0.75f; /* the screen is wider than high */
+    if (type == SDL_FINGERMOTION && steering && dx * dx + dy * dy > 0.06f * 0.06f) {
+        touch_moved = 1;
+        if (dx * dx > dy * dy)
+            touch_hold(dx > 0 ? VK_RIGHT : VK_LEFT);
+        else
+            touch_hold(dy > 0 ? VK_DOWN : VK_UP);
+        /* the direction is measured from here on, so the finger can turn */
+        touch_x = f->x;
+        touch_y = f->y;
+    } else if (type == SDL_FINGERUP) {
+        touch_hold(0);
+        if (steering && !touch_moved) {
+            key_event(VK_RETURN, 1, 0);
+            key_event(VK_RETURN, 0, 0);
+        }
+        touch_finger = -1;
+    }
+}
+
 void w32_pump_events(void)
 {
     SDL_Event e;
@@ -1295,6 +1353,11 @@ void w32_pump_events(void)
         case SDL_CONTROLLERAXISMOTION:
             pad_axis(e.caxis.axis, e.caxis.value);
             break;
+        case SDL_FINGERDOWN:
+        case SDL_FINGERMOTION:
+        case SDL_FINGERUP:
+            touch_event(&e.tfinger, e.type);
+            break;
         case SDL_QUIT:
             w32_PostMessage(w32_main_window, WM_CLOSE, 0, 0);
             break;
@@ -1314,6 +1377,8 @@ void w32_pump_events(void)
             break;
         }
         case SDL_MOUSEMOTION:
+            if (e.motion.which == SDL_TOUCH_MOUSEID && steering)
+                break;
             if (relative_mouse) {
                 mouse_x += e.motion.xrel;
                 mouse_y += e.motion.yrel;
@@ -1327,6 +1392,8 @@ void w32_pump_events(void)
             break;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
+            if (e.button.which == SDL_TOUCH_MOUSEID && steering)
+                break;
             if (!relative_mouse) {
                 mouse_x = e.button.x;
                 mouse_y = e.button.y;
@@ -1569,7 +1636,8 @@ int w32_ShowCursor(BOOL show)
 {
     cursor_count += show ? 1 : -1;
     SDL_ShowCursor(cursor_count >= 0 ? SDL_ENABLE : SDL_DISABLE);
-    relative_mouse = cursor_count < 0 && SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
+    steering = cursor_count < 0;
+    relative_mouse = steering && SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
     if (!relative_mouse)
         SDL_SetRelativeMouseMode(SDL_FALSE);
     return cursor_count;
