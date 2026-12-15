@@ -409,6 +409,10 @@ DWORD w32_GetPrivateProfileString(LPCSTR sect, LPCSTR key, LPCSTR def, LPSTR out
 
     if (text && ini_find(text, sect, key, &vs, &ve, &se))
         snprintf(out, n, "%.*s", (int)(ve - vs), vs);
+    else if (sect && key && !strcasecmp(sect, "Options") && !strcasecmp(key, "Install Directory"))
+        /* written by the CD's setup on Windows; the game keeps the High Scores and Best Times
+         * there, and without it keeps none. The port's is the user's folder. */
+        snprintf(out, n, "W:");
     else
         snprintf(out, n, "%s", def ? def : "");
     free(text);
