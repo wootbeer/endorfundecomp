@@ -11,10 +11,10 @@ the C library), which are counted. See docs/MATCHING.md.
 
 | File | Matching | Functions |
 |---|---|---|
-| board.c | 55 | 74 |
+| board.c | 54 | 74 |
 | dib.c | 2 | 18 |
 | files.c | 34 | 55 |
-| game.c | 88 | 110 |
+| game.c | 91 | 110 |
 | gdrv.c | 13 | 22 |
 | ilbm.c | 7 | 16 |
 | main.c | 18 | 22 |
@@ -30,7 +30,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | ui.c | 45 | 69 |
 | view3d.c | 2 | 4 |
 | window.c | 14 | 20 |
-| wm_runtime.c | 61 | 90 |
+| wm_runtime.c | 63 | 90 |
 
 | Address | Function | Bytes | Unchecked fields |
 |---|---|---|---|
@@ -41,7 +41,6 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00403470 | `pal_is_palette_device` | 69 |  |
 | 0x00404280 | `DibMapRle4` | 1 |  |
 | 0x00404680 | `CopyPalette` | 147 |  |
-| 0x00404e70 | `board_black_palette` | 56 |  |
 | 0x00404eb0 | `board_reset_palette` | 166 |  |
 | 0x00404f60 | `board_palette_tick` | 58 |  |
 | 0x004058b0 | `cube_reset_points` | 139 |  |
@@ -139,6 +138,8 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040bbd0 | `wm_toolbar_margins` | 248 | 5 |
 | 0x0040c600 | `wm_stock_brush` | 29 |  |
 | 0x0040c620 | `wm_control_brush` | 32 | 1 |
+| 0x0040c640 | `wm_class_brush` | 58 |  |
+| 0x0040c680 | `wm_help_key` | 85 |  |
 | 0x0040c6e0 | `wm_help_filter` | 189 | 1 |
 | 0x0040c7a0 | `wm_help` | 81 |  |
 | 0x0040d010 | `bld_message_box` | 29 |  |
@@ -281,6 +282,9 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00418400 | `game_get_music_mode` | 8 |  |
 | 0x00418410 | `game_set_music_mode` | 11 |  |
 | 0x00418540 | `rand_range` | 36 | 1 |
+| 0x00418630 | `timed_remove` | 52 |  |
+| 0x00418670 | `clear_around` | 119 |  |
+| 0x00418870 | `target_place` | 233 | 2 |
 | 0x00418ab0 | `add_plain_square` | 99 | 1 |
 | 0x00418b20 | `add_multi_square` | 149 | 2 |
 | 0x00418bc0 | `add_bomb_square` | 115 | 1 |

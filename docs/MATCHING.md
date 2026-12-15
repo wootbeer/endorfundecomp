@@ -78,6 +78,47 @@ What is known
 - Some differences have not moved with any C tried or any flag: see "Unmovable differences"
   below.
 
+Code shape
+----------
+What made functions match, and what did not move (game.c, board.c, ui.c, files.c, gdrv.c,
+main.c, wm_runtime.c):
+- **The order of declarations decides ties.** Where two operands or two registers are equally
+  good, CL 9.00 picks by the symbols' positions in its symbol table, not by the order written:
+  `a + b` and `b + a`, `x == y` and `y == x` give the same code. Which way it goes changes
+  with the number of symbols declared before, without any pattern a C change can follow: one
+  unused `extern` before `high_scores_dialog` makes it match, and the `cmp [mem], reg` (`39`)
+  in `bld_load_menu`, `wm_def_proc` and `sound_set_mode` comes and goes with the number of
+  declarations before `main_hwnd` (in a test file, 12 to 15 and 29 to 32 declarations before
+  it give `39`, the others `3B`). Adding declarations at the top of `prototypes.h` moves about
+  15 functions of these files one way or the other, matching ones included, so a match that
+  rests on a tie can be lost when `prototypes.h` changes. Moving a global's definition is a
+  real C change that does this: `level_set_relative_path` matches with `home_dir` declared
+  right after `level_set_path`. Dummy declarations to steer ties are not used.
+- Loops that walk an array: the EXE often keeps both an index and a pointer
+  (`timed_remove`: `for (i = 0, p = game.timed; p < game.timed + 120; p++, i++)`), and the
+  order of the increments is the order of the `inc`/`add`.
+- An index kept across calls is a variable in the C: `target_place` keeps the stage number,
+  not a pointer to the stage (`game.stages[stage].pos`).
+- `return x < 0 ? 0 : 1` and `if (x < 0) return 0; return 1;` differ: the first is a branch to
+  two returns, the second `mov eax, 0` / `jl` / `mov eax, 1` (`wm_help_key`).
+- `x = f(); x = x ? x : NULL;` through a variable of another type
+  (`HGDIOBJ obj = GetStockObject(...); brush = obj ? (HBRUSH)obj : NULL;`) gives the `cmp eax, 1`
+  / `adc` / `and` the EXE has (`wm_class_brush`).
+- A function that falls through to a shared `return` (`if (...) {...} else strcpy(...);
+  return name;`) and one with two `return`s differ in whether the returned constant is
+  reloaded (`files_random_win_picture`).
+- `ATOM` returned as `BOOL`: the class registrations return `BOOL` (`and eax, 0xffff`).
+- Types the code shows: `GameEntry` is packed (0xd6 bytes are allocated); the `.ELV` header's
+  version is a signed `short` (`jl`/`jge` against 5).
+- Not matched, and why:
+  - `files_ask_open_name` / `files_ask_save_name` (two copies of the same dialog code in the
+    EXE): `strcat(file, ".ESG")` is, in the EXE, `repne scasb` / `dec edi` and a 5-byte copy of
+    the literal; CL 9.00 always takes the literal's length with another `repne scasb` and copies
+    with `rep movs`. Another sign of a later compiler (CL 9.10).
+  - `board_black_palette`: the EXE animates 491 entries from 10 (`pal_animate(10, 0x1eb, ...)`);
+    Windows only changes the entries marked `PC_RESERVED` (10 to 245), but the port's
+    `AnimatePalette` changes every entry it is given, so the C keeps 235.
+
 Matching functions
 ------------------
     MSVC_DIR=/path/to/msvc20 python3 decomp/tools/match.py src/game/game.c game_cube_pos
