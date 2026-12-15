@@ -301,12 +301,13 @@ void gdrv_copy_bitmap_transparent(GBitmap *dst, int width, int height, int x_dst
 void gdrv_flip_bitmap(GBitmap *bmp)
 {
     int stride = bmp->stride;
+    int height = bmp->height;
     BYTE *lo = bmp->bits;
-    BYTE *hi = bmp->bits + (bmp->height - 1) * stride;
+    BYTE *hi = lo + (height - 1) * stride;
     int n, x;
     BYTE t;
 
-    for (n = bmp->height / 2; n > 0; n--) {
+    for (n = height / 2; n > 0; n--) {
         for (x = 0; x < stride; x++) {
             t = lo[x];
             lo[x] = hi[x];

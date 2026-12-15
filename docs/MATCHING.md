@@ -329,6 +329,12 @@ main.c, wm_runtime.c):
   bonus levels under `if (!err && ...)` after the label.
 - After `zero_memory` the EXE sets every field of the `OPENFILENAME` again, the zeros too
   (`files_choose_level_set`). `path_join`'s length is a `short` (`movsx` where it is used).
+- Frame sizes give the buffers away: `files_load_options` reads the INI path into 256 bytes
+  and the FLGS chunk into a 20-byte buffer of its own just below it (a longer chunk runs over
+  into the path; the port skips it under `#ifndef MATCHING`), and the ECFG header is a chunk
+  of its own. `games_init` picks the first Quickening level set with
+  `if (best == NULL) best = ...; else if (strcmp(...) < 0) best = ...;` (`current_game` is
+  read again in each arm).
 - WindowsMAKER's create functions take the four arguments of the function that calls them:
   `score_create` and `overcoat_create` are `(parent, msg, wparam, lparam)`, as
   `status_create` is (the callers push all four). The three named parameters each add a
@@ -383,6 +389,9 @@ main.c, wm_runtime.c):
     (115 bytes; 27 with 28 pads, where the list pointer gets `ebp`); no order of the locals,
     form of the loop or of the test, or parameter names moves them.
   - `games_fill_listbox` matches with 18 pads (the count loop's `cmp` direction).
+  - `gdrv_flip_bitmap`: the EXE loads the stride, the height and the bits into `esi`, `edi`
+    and `ebp` and turns the height into the high row's pointer in place; CL keeps the height in
+    `eax` for the halving, whatever the order of the declarations or of the expression.
   - (`board_black_palette`, which animates 491 entries from 10 as the EXE does, matches since
     the port's `AnimatePalette` changes only the `PC_RESERVED` entries, as Windows does.)
 
