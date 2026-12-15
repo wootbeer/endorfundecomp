@@ -1921,6 +1921,49 @@ static HWND next_in_group(HWND dlg, HWND ctl, int prev)
     return ctl;
 }
 
+/* the letter after a single '&' in a control's text, lower case; 0 if none */
+static int mnemonic_of(const char *t)
+{
+    for (; t && *t; t++)
+        if (*t == '&') {
+            if (t[1] == '&')
+                t++;
+            else
+                return tolower((unsigned char)t[1]);
+        }
+    return 0;
+}
+
+/* A mnemonic, as Windows takes it: the letter alone when the focus does not want characters,
+ * or with Alt. A button with that underlined letter is clicked (a push button sends its
+ * command); a static's moves the focus to the control after it. */
+static BOOL dialog_mnemonic(HWND dlg, int ch)
+{
+    HWND c, to;
+
+    ch = tolower(ch);
+    if (!ch)
+        return FALSE;
+    for (c = w32_next_window(NULL); c; c = w32_next_window(c)) {
+        if (!(c->u.win.style & WS_CHILD) || c->u.win.parent != dlg || !c->u.win.visible ||
+            c->u.win.disabled || mnemonic_of(c->u.win.text) != ch)
+            continue;
+        if (cls_is(c, "button")) {
+            if (btype(c) != BS_GROUPBOX) {
+                w32_SetFocus(c);
+                click(c);
+                return TRUE;
+            }
+        } else if (cls_is(c, "static") && !(c->u.win.style & SS_NOPREFIX)) {
+            to = w32_GetNextDlgTabItem(dlg, c, FALSE);
+            if (to)
+                w32_SetFocus(to);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 BOOL w32_IsDialogMessage(HWND dlg, MSG *m)
 {
     HWND f;
@@ -1934,6 +1977,10 @@ BOOL w32_IsDialogMessage(HWND dlg, MSG *m)
     if (m->message == WM_KEYDOWN) {
         if (f)
             code = w32_SendMessage(f, WM_GETDLGCODE, m->wParam, (LPARAM)m);
+        if ((w32_GetKeyState(VK_MENU) & 0x8000) &&
+            ((m->wParam >= 'A' && m->wParam <= 'Z') || (m->wParam >= '0' && m->wParam <= '9')) &&
+            dialog_mnemonic(dlg, (int)m->wParam))
+            return TRUE;
         switch (m->wParam) {
         case VK_TAB:
             if (!(code & (DLGC_WANTTAB | DLGC_WANTALLKEYS))) {
@@ -1981,6 +2028,12 @@ BOOL w32_IsDialogMessage(HWND dlg, MSG *m)
             }
             break;
         }
+    }
+    if (m->message == WM_CHAR) {
+        if (f)
+            code = w32_SendMessage(f, WM_GETDLGCODE, m->wParam, (LPARAM)m);
+        if (!(code & (DLGC_WANTCHARS | DLGC_WANTALLKEYS)) && dialog_mnemonic(dlg, (int)m->wParam))
+            return TRUE;
     }
     w32_TranslateMessage(m);
     w32_DispatchMessage(m);

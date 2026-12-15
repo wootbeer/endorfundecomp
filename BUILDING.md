@@ -30,6 +30,10 @@ start, and screen coordinates are the game's (800 x 600 by default):
 | `--size WxH@MS` | resize the game's window |
 | `--quit MS` | quit |
 
+`--menu` posts the command straight to the main window, so it gets through even while a modal
+dialog is open (a player could not do that); close dialogs first. A key in a message box
+(`--type y`) answers it by its underlined letter, as in Windows.
+
 For example, the title, then the first level of the game selected (Beginner1 at first):
 ```
 build/endorfun --game DIR --headless --shot title.bmp@3000 --press ESCAPE@3500 \
