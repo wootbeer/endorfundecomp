@@ -1370,11 +1370,11 @@ typedef struct WallPair {
 /* 0x0041a6f0: square i's wall nibble (high nibble for even squares) */
 int level_wall(Level *lv, int i)
 {
-    WallPair *b = (WallPair *)&lv->walls[i / 2];
+    char *b = (char *)&lv->walls[i / 2];
 
     if (i & 1)
-        return b->odd;
-    return b->even;
+        return *b & 0xf;
+    return *b >> 4 & 0xf;
 }
 
 /* 0x0041a720 */
