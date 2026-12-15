@@ -765,12 +765,13 @@ void games_fill_combo(HWND cb, int want)
 {
     char text[32];
     GameEntry *e;
-    LRESULT idx = -1;
+    LRESULT idx;
 
     SendMessage(cb, CB_RESETCONTENT, 0, 0);
     for (e = games; e; e = e->next)
         if (e->experience == want || (want == EXP_QUICKENING && e->experience == EXP_LONGEVITY))
             SendMessage(cb, CB_ADDSTRING, 0, (LPARAM)e->title);
+    idx = -1;
     if (current_game)
         idx = SendMessage(cb, CB_FINDSTRINGEXACT, (WPARAM)-1, (LPARAM)current_game->title);
     if (idx != -1) {
@@ -883,8 +884,7 @@ int scores_load(void)
     HFILE f;
     SgHeader hdr;
     ElvChunk ck;
-    int err = 1;
-    UINT size;
+    int err;
 
     if (current_game == NULL || install_dir[0] == 0) {
         scores_clear();
@@ -899,15 +899,15 @@ int scores_load(void)
         return 1;
     }
     if (_lread(f, &hdr, 6) == 6 && strncmp(hdr.id, "EHSC", 4) == 0 && hdr.version == 1 &&
-        _lread(f, &ck, 6) == 6 && strncmp(ck.id, "HISC", 4) == 0) {
-        size = ck.size;
-        if (_lread(f, scores_buffer(), size) == size)
-            err = 0;
-    }
-    if (err) {
+        _lread(f, &ck, 6) == 6 && strncmp(ck.id, "HISC", 4) == 0 &&
+        _lread(f, scores_buffer(), ck.size) == (UINT)ck.size)
+        err = 0;
+    else {
+        err = 1;
         scores_clear();
         scores_set_saved();
     }
+
     _lclose(f);
     scores_set_saved();
     return err;
