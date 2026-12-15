@@ -19,7 +19,7 @@
 /* 0x0042d110 */ GBitmap cube_bitmap;                 /* 150 x 150 work bitmap */
 /* 0x0042d140 */ char board_bg_name[32];              /* the level's background (.LBM) */
 /* 0x0042d154 */ int cube_moved;                      /* the cube has to be redrawn */
-/* 0x0042d158 */ int cube_col_to;                   /* column the cube rolls to */
+/* 0x0042dc8c */ int cube_col;                        /* out of address order: see board_tick */
 /* 0x0042d160 */ GBitmap texture_bitmap;              /* texture.lbm */
 /* 0x0042d188 */ int roll_time_x;                     /* timing measured by cube_measure_speed */
 /* 0x0042d190 */ BoardView board_views[30];
@@ -33,12 +33,12 @@
 /* 0x0042dc64 */ int board_need_full_redraw;
 /* 0x0042dc68 */ int cube_next_colours;               /* colour set after the roll */
 /* 0x0042dc6c */ float cube_angle;                    /* the roll's angle so far (radians) */
-/* 0x0042dc70 */ int cube_row_to;
+/* 0x0042dcfc */ int cube_row;                        /* out of address order: see board_tick */
 /* 0x0042dc74 */ int palette_cycling;                 /* colour cycling is on */
 /* 0x0042dc78 */ int cube_roll_y;                     /* rolling along y (1) or x (0) */
 /* 0x0042dc7c */ int cube_colours;                    /* the cube's colour set (cube_colour_sets) */
 /* 0x0042dc80 */ Vec3 cube_unused_vec;                /* (0, 100, 30): set, never read */
-/* 0x0042dc8c */ int cube_col;
+/* 0x0042d158 */ int cube_col_to;                   /* column the cube rolls to */
 /* 0x0042dc90 */ float cube_angle_step;               /* radians a step (+ or -) */
 /* 0x0042dca0 */ GBitmap background_bitmap;           /* title.lbm, then the level's background */
 /* 0x0042dcc8 */ int board_square_dirty;
@@ -48,7 +48,7 @@
 /* 0x0042dcf0 */ int board_dirty;
 /* 0x0042dcf4 */ int cube_steps_left;                 /* steps of the roll still to do */
 /* 0x0042dcf8 */ int board_origin_x;                  /* where the 640x480 picture is in the window */
-/* 0x0042dcfc */ int cube_row;
+/* 0x0042dc70 */ int cube_row_to;
 /* 0x0042dd00 */ char board_palette_name[32];
 /* 0x0042dd10 */ RECT cube_old_rect;
 /* 0x0042dd20 */ BoardSquare board_squares[121];
@@ -609,7 +609,8 @@ int board_tick(int ms)
         if (--cube_steps_left) {
             cube_angle += cube_angle_step;
         } else {
-            /* the roll is over: the cube is on its new square */
+            /* the roll is over: the cube is on its new square. (cube_row and cube_col are
+             * declared before cube_row_to and cube_col_to so that CL loads them first.) */
             cube_angle = 0;
             if (cube_roll_y) {
                 if (cube_row != cube_row_to) {

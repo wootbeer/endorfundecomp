@@ -351,6 +351,11 @@ main.c, wm_runtime.c):
   `ramp_fastest` push). `board_setup_view` writes `(fov * 3.14159265359) * (1.0 / 180.0)`:
   without the parentheses CL folds the two constants into one `fmul`. `wm_ctl_colour`'s
   class buffer is 24 bytes (the frame is `0x18`) though it asks `GetClassName` for 20.
+- The same holds for a compare of two globals: `board_tick` loads `cube_row` before
+  `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
+  the C writes them, so `cube_row` and `cube_col` are defined (and so declared in
+  `prototypes.h`) in the place of `cube_row_to` and `cube_col_to`, out of address order. No
+  other file uses the four, so no other file's code changes.
 - WindowsMAKER's create functions take the four arguments of the function that calls them:
   `score_create` and `overcoat_create` are `(parent, msg, wparam, lparam)`, as
   `status_create` is (the callers push all four). The three named parameters each add a
