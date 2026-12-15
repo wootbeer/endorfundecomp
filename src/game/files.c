@@ -528,13 +528,15 @@ int files_load_game(void)
         ui_game_not_available();
         return 1;
     }
-    err = 1;
     if (_lread(f, &hdr, 6) == 6 && hdr.version == 9 && _lread(f, &ck, 6) == 6 &&
         strncmp(hdr.id, "ESVG", 4) == 0 && strncmp(ck.id, "EGST", 4) == 0 &&
         _lread(f, game_state(), ck.size) == (UINT)ck.size)
         err = 0;
-    if (err)
+    else {
+        err = 1;
         ui_game_not_available();
+    }
+
     _lclose(f);
     return err;
 }
