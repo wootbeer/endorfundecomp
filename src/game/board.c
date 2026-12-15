@@ -764,14 +764,17 @@ void cube_set_colours(int n)
  * board and the cube at its 12 test positions fit the window, then centre it */
 void board_fit(void)
 {
-    int win_w, win_h, again, grew, i, k, xmin = 0, xmax = 0, ymin = 0, ymax = 0;
+    int win_w, win_h, again, grew = 0, rotated;
+    RECT r;         /* the board's extent on the screen */
+    unsigned i;
     BoardFitPoint *fp;
+    Vec3 *p;        /* walks cube.points; cube.view is p + 8, cube.screen p + 16 */
     Vec3 off;
     Matrix rm;
-    int rotated;
 
+    r.left = 0;
     again = 1;
-    grew = 0;
+
     win_w = board_window_rect.right - board_window_rect.left;
     win_h = board_window_rect.bottom - board_window_rect.top;
     if (screen_w < win_w)
@@ -785,7 +788,9 @@ void board_fit(void)
             cube_reset_points(10.0f);
             off.x = (float)((fp->col - board_centre_col) * 10.0);
             off.y = (float)((board_centre_row - fp->row) * 10.0);
+#ifndef MATCHING
             off.z = 0;      /* never set in the original (stack garbage) */
+#endif
             if (*(DWORD *)&fp->angle_x & 0x7fffffff) {
                 rotated = 1;
                 m3_rotation_x(&rm, fp->angle_x);
@@ -795,40 +800,39 @@ void board_fit(void)
             } else {
                 rotated = 0;
             }
-            for (k = 0; k < 8; k++) {
-                Vec3 *p = &cube.points[k];
+            for (p = cube.points; p < cube.points + 8; p++) {
                 if (rotated)
                     m3_transform(&rm, p, p);
                 v3_add(&off, p, p);
-                m3_transform(&view_matrix, p, &cube.view[k]);
-                board_project(&cube.view[k], &cube.screen[k]);
-                if (i == 0 && k == 0) {
-                    xmin = xmax = cube.screen[0].x;
-                    ymin = ymax = cube.screen[0].y;
+                m3_transform(&view_matrix, p, p + 8);
+                board_project(p + 8, (POINT3_I *)(p + 16));
+                if (i == 0 && p == cube.points) {
+                    r.left = r.right = cube.screen[0].x;
+                    r.top = r.bottom = cube.screen[0].y;
                 } else {
-                    if (cube.screen[k].x < xmin)
-                        xmin = cube.screen[k].x;
-                    else if (cube.screen[k].x > xmax)
-                        xmax = cube.screen[k].x;
-                    if (cube.screen[k].y < ymin)
-                        ymin = cube.screen[k].y;
-                    else if (cube.screen[k].y > ymax)
-                        ymax = cube.screen[k].y;
+                    if (((POINT3_I *)(p + 16))->x < r.left)
+                        r.left = ((POINT3_I *)(p + 16))->x;
+                    else if (((POINT3_I *)(p + 16))->x > r.right)
+                        r.right = ((POINT3_I *)(p + 16))->x;
+                    if (((POINT3_I *)(p + 16))->y < r.top)
+                        r.top = ((POINT3_I *)(p + 16))->y;
+                    else if (((POINT3_I *)(p + 16))->y > r.bottom)
+                        r.bottom = ((POINT3_I *)(p + 16))->y;
                 }
             }
         }
-        if (xmax - xmin < win_w && ymax - ymin < win_h) {
-            if (grew == 1)
-                again = 0;      /* it fits after growing: done */
+        if (r.right - r.left < win_w && r.bottom - r.top < win_h) {
+            if (grew != 1)
+                board_views[board_view].distance -= 10.0;    /* too far: come closer */
             else
-                board_views[board_view].distance -= 10.0f;   /* too far: come closer */
+                again = 0;      /* it fits after growing: done */
         } else {
-            board_views[board_view].distance += 1.0f;
+            board_views[board_view].distance += 1.0;
             grew = 1;
         }
     } while (again);
-    board_offset_x = (screen_w - xmax + xmin - 1) / 2 - xmin;
-    board_offset_y = (ymax - ymin - screen_h + 1) / 2 - ymax + screen_h - 7;
+    board_offset_x = (screen_w - r.right + r.left - 1) / 2 - r.left;
+    board_offset_y = (r.bottom - r.top - screen_h + 1) / 2 - r.bottom + screen_h - 7;
     if (board_shown) {
         board_full_redraw = 1;
         board_dirty = 1;
@@ -1147,7 +1151,7 @@ void board_set_view_count(int n)
     board_view_count = n;
 }
 
-MATCH_PAD(board_select_view, 11)
+MATCH_PAD(board_select_view, 15)
 /* 0x00406fa0 */
 void board_select_view(int n)
 {
