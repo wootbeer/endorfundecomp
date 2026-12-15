@@ -16,6 +16,10 @@
 
 #include "win32.h"
 
+#ifndef MATCH_PAD
+#define MATCH_PAD(f, n)    /* the matching build's padding: see docs/MATCHING.md */
+#endif
+
 /* --- the 3D library ------------------------------------------------------------------------ */
 
 typedef struct Vec3 {

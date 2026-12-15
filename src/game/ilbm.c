@@ -252,6 +252,7 @@ int ilbm_read_cmap(void)
     return ilbm_refill() ? 1 : 2;
 }
 
+MATCH_PAD(ilbm_read_crng, 1)
 /* 0x004098b0: CRNG: one colour-cycling range (up to 16; a range of one colour is dropped).
  * index 0 starts the list again. */
 int ilbm_read_crng(int index, ColourCycles *cycles)

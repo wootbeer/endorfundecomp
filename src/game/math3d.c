@@ -146,6 +146,7 @@ void m3_set_translation(Matrix *m, const Vec3 *v)
     m->m[2][3] = v->z;
 }
 
+MATCH_PAD(v3_add, 1)
 /* 0x00408aa0: out = a + b */
 void v3_add(const Vec3 *a, const Vec3 *b, Vec3 *out)
 {
@@ -170,6 +171,7 @@ void v3_sub(const Vec3 *a, const Vec3 *b, Vec3 *out)
     out->z = b->z - a->z;
 }
 
+MATCH_PAD(v3_dot, 6)
 /* 0x00408b30 */
 float v3_dot(const Vec3 *a, const Vec3 *b)
 {
@@ -194,6 +196,7 @@ float v3_length(const Vec3 *v)
     return (float)sqrt(s);
 }
 
+MATCH_PAD(v3_set_length, 6)
 /* 0x00408bd0: scale v to the given length (a zero vector is left alone) */
 void v3_set_length(Vec3 *v, float len)
 {
@@ -208,6 +211,7 @@ void v3_set_length(Vec3 *v, float len)
     }
 }
 
+MATCH_PAD(v3_normalise, 1)
 /* 0x00408c40 */
 void v3_normalise(Vec3 *v)
 {

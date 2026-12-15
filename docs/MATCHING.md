@@ -4,7 +4,7 @@ Matching decomp
 The optional last step: C that the original compiler turns into the same bytes as
 `ENDORF95.EXE`. The port does not need it. It proves the decomp is exact.
 
-**Status: the flags are found: `cl /c /Ox`. 423 of the 590 functions compared match byte for
+**Status: the flags are found: `cl /c /Ox`. 435 of the 590 functions compared match byte for
 byte, as verified by `decomp/tools/match.py` and listed in
 [decomp/match/STATUS.md](../decomp/match/STATUS.md) (written by the tool; only what it lists is
 claimed).**
@@ -30,7 +30,7 @@ says 9.00; its linker is 2.55.4340 where 2.0's is 2.50.4018 and the EXE's header
 its `INCLUDE` has a newer Win32 SDK (`windows.h` and the rest; the C run-time headers are the
 same). Every file of `src/game` was compiled with `/Ox` four ways, each compiler with each
 `INCLUDE` (`MSVC_DIR` points at a folder whose `BIN` is one version's and `INCLUDE`/`LIB` the
-other's), on the C as of this writing:
+other's), on the C as of this writing (580 functions compared then):
 
 | Compiler | Headers | Functions matching |
 |---|---|---|
@@ -65,6 +65,24 @@ So a mix of compilers is not plausible: the EXE was compiled by 2.0's compiler (
 had other declarations before those functions (its own headers, WindowsMAKER's, a different
 SDK), which can't be recovered name for name, but whose number can be matched. `match.py` keeps
 2.0 as the reference; to run it with another one, set `MSVC_DIR` for that run.
+
+Padding
+-------
+    MSVC_DIR=/path/to/msvc20 python3 decomp/tools/pad.py FILE.c [--max N] [--dry-run]
+
+Since only the number of symbols declared before a function matters, the matching build can
+stand in for the original's unknown declarations: `MATCH_PAD(function, n)` on the line before a
+function (and its comment) declares `n` dummy `extern int`s (`decomp/match/include/win32.h`); in
+the port it is empty (`endorfun.h`). `pad.py` goes through a file's functions in address order
+and, for each that differs, tries `n` = 1 to 48 (`--max`) and keeps the smallest that makes the
+function match; padding changes the functions after it too, so those are checked again as it
+goes on. It keeps nothing that does not match. A pad is never needed after the C is right in
+every other way: it only moves registers (the "same instructions" differences), so try it last.
+
+Some functions match with no `n`: the pattern repeats every 32 declarations (`sound_set_mode`
+differs by 1 byte for `n` = 1-5 mod 32 and 6 bytes otherwise), so what they need is a different
+order of earlier declarations, not a different number (the order of the `extern`s in
+`prototypes.h` moves `ilbm.c`'s registers too).
 
 Setting up
 ----------
@@ -293,8 +311,10 @@ Unmovable differences
 Functions whose difference from the EXE stayed the same through every C rewrite and flag tried,
 kept here byte for byte. Visual C++ 2.2's compiler does not explain them (see "Visual C++ 2.2":
 `v3_length` and `pal_is_16_colours` match with its headers, with either compiler); the number
-of symbols declared before each function does. All have the same instructions as the EXE in the same order; only
-registers, the order of the operands of a commutative operation, or the direction of a `cmp`
+of symbols declared before each function does. `CopyDib`, `v3_add`, `v3_dot`, `v3_length` and
+`pal_is_16_colours`, once listed here, match with `MATCH_PAD` (see "Padding"); those below match
+with no number of pads before them (up to 64). All have the same instructions as the EXE in
+the same order; only registers, the order of the operands of a commutative operation, or the direction of a `cmp`
 differ. What was tried for each: every order of the operands of `+` and `*` written in the C,
 every order of the locals' declarations (and of their assignments), K&R parameter lists, other
 integer types for the parameters and globals, `while`/`for`/`do` forms of the loops, and the
@@ -302,15 +322,6 @@ flags `/Op`, `/Oa`, `/Ow`, `/G3`, `/G4`, `/G5`, `/Gs`, `/Gf`, `/Ob0`, `/Zi` with
 (and `/O1`, `/Os`, `/Ot`, `/Og` alone). The lines below are those that differ other than in
 relocated fields (zeros in the object file); `match.py FILE FUNCTION` lists them in full.
 
-### CopyDib (dib.c)
-8 of 76 bytes, first at +0x16, same instructions
-```
-CL 9.00 /Ox                                      | ENDORF95.EXE
-0306 add eax, dword ptr [esi]                    | 034614 add eax, dword ptr [esi + 0x14]
-034614 add eax, dword ptr [esi + 0x14]           | 0306 add eax, dword ptr [esi]
-0316 add edx, dword ptr [esi]                    | 035614 add edx, dword ptr [esi + 0x14]
-035614 add edx, dword ptr [esi + 0x14]           | 0316 add edx, dword ptr [esi]
-```
 ### DibMap8 (dib.c)
 5 of 34 bytes, first at +0x1, same instructions
 ```
@@ -357,40 +368,6 @@ d8ca fmul st(2)                                  | d8c9 fmul st(1)
 d8ca fmul st(2)                                  | d8cb fmul st(3)
 d84828 fmul dword ptr [eax + 0x28]               | d84824 fmul dword ptr [eax + 0x24]
 d94024 fld dword ptr [eax + 0x24]                | d94028 fld dword ptr [eax + 0x28]
-```
-### v3_add (math3d.c)
-2 of 37 bytes, first at +0x1c, same instructions
-```
-CL 9.00 /Ox                                      | ENDORF95.EXE
-d94108 fld dword ptr [ecx + 8]                   | d94008 fld dword ptr [eax + 8]
-d84008 fadd dword ptr [eax + 8]                  | d84108 fadd dword ptr [ecx + 8]
-```
-### v3_dot (math3d.c)
-2 of 29 bytes, first at +0xf, same instructions
-```
-CL 9.00 /Ox                                      | ENDORF95.EXE
-d94004 fld dword ptr [eax + 4]                   | d94104 fld dword ptr [ecx + 4]
-d84904 fmul dword ptr [ecx + 4]                  | d84804 fmul dword ptr [eax + 4]
-```
-### v3_length (math3d.c)
-4 of 64 bytes, first at +0xd, same instructions
-```
-CL 9.00 /Ox                                      | ENDORF95.EXE
-d94008 fld dword ptr [eax + 8]                   | d94004 fld dword ptr [eax + 4]
-d84808 fmul dword ptr [eax + 8]                  | d84804 fmul dword ptr [eax + 4]
-d94004 fld dword ptr [eax + 4]                   | d94008 fld dword ptr [eax + 8]
-d84804 fmul dword ptr [eax + 4]                  | d84808 fmul dword ptr [eax + 8]
-```
-### pal_is_16_colours (palutil.c)
-6 of 83 bytes, first at +0x15, same instructions
-```
-CL 9.00 /Ox                                      | ENDORF95.EXE
-8b3500000000 mov esi, dword ptr [0]              | 8b3dc4834300 mov edi, dword ptr [0x4383c4]
-ffd6 call esi                                    | ffd7 call edi
-8bf8 mov edi, eax                                | 8bf0 mov esi, eax
-ffd6 call esi                                    | ffd7 call edi
-83ff01 cmp edi, 1                                | 83fe01 cmp esi, 1
-83ff04 cmp edi, 4                                | 83fe04 cmp esi, 4
 ```
 ### poly_fill (polygon.c)
 6 of 153 bytes, first at +0x20

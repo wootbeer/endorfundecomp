@@ -7,23 +7,23 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**426 of 590 functions match.**
+**435 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
 | board.c | 54 | 74 |
-| dib.c | 2 | 18 |
+| dib.c | 4 | 18 |
 | files.c | 40 | 55 |
 | game.c | 93 | 110 |
 | gdrv.c | 13 | 22 |
-| ilbm.c | 7 | 16 |
+| ilbm.c | 8 | 16 |
 | main.c | 20 | 24 |
-| math3d.c | 18 | 24 |
+| math3d.c | 22 | 24 |
 | matrix.c | 0 | 2 |
 | memory.c | 3 | 3 |
-| palutil.c | 2 | 3 |
+| palutil.c | 3 | 3 |
 | polygon.c | 3 | 9 |
-| sound.c | 13 | 17 |
+| sound.c | 14 | 17 |
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
@@ -39,6 +39,9 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00402e00 | `poly_fill_triangle` | 96 |  |
 | 0x00403450 | `pal_animate` | 28 |  |
 | 0x00403470 | `pal_is_palette_device` | 69 |  |
+| 0x004034c0 | `pal_is_16_colours` | 83 |  |
+| 0x00403ed0 | `StretchDibBlt` | 144 |  |
+| 0x00403f60 | `CopyDib` | 76 |  |
 | 0x00404280 | `DibMapRle4` | 1 |  |
 | 0x00404680 | `CopyPalette` | 147 |  |
 | 0x00404eb0 | `board_reset_palette` | 166 |  |
@@ -109,8 +112,12 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00408a40 | `m3_set_rotation_y` | 32 |  |
 | 0x00408a60 | `m3_set_rotation_z` | 32 |  |
 | 0x00408a80 | `m3_set_translation` | 26 |  |
+| 0x00408aa0 | `v3_add` | 37 |  |
 | 0x00408ad0 | `v3_scale` | 37 |  |
 | 0x00408b00 | `v3_sub` | 37 |  |
+| 0x00408b30 | `v3_dot` | 29 |  |
+| 0x00408b90 | `v3_length` | 64 | 2 |
+| 0x00408bd0 | `v3_set_length` | 112 | 1 |
 | 0x00408c40 | `v3_normalise` | 102 | 1 |
 | 0x00408cb0 | `v3_project` | 57 | 1 |
 | 0x00408cf0 | `v3_to_spherical` | 189 | 5 |
@@ -123,6 +130,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00409390 | `ilbm_get_word` | 58 |  |
 | 0x004093d0 | `ilbm_refill` | 118 | 1 |
 | 0x00409450 | `ilbm_skip_id` | 8 |  |
+| 0x004098b0 | `ilbm_read_crng` | 181 |  |
 | 0x0040a380 | `wm_draw_bitmap` | 297 |  |
 | 0x0040a4b0 | `wm_draw_item_icon` | 89 |  |
 | 0x0040a510 | `wm_draw_item_bitmap` | 74 |  |
@@ -203,6 +211,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040e910 | `cd_stop_now` | 31 |  |
 | 0x0040e930 | `cd_is_present` | 6 |  |
 | 0x0040e940 | `sound_get_mode` | 6 |  |
+| 0x0040e9d0 | `sound_play_loop` | 297 |  |
 | 0x0040eb00 | `sound_stop` | 11 |  |
 | 0x0040ec60 | `wav_load` | 128 |  |
 | 0x0040f2a0 | `files_true` | 6 |  |

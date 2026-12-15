@@ -249,6 +249,7 @@ void sound_set_mode(int mode)
     }
 }
 
+MATCH_PAD(sound_play_loop, 3)
 /* 0x0040e9d0: loop a WAV from RLOOPS (in music mode); the same loop goes on undisturbed */
 void sound_play_loop(const char *name)
 {

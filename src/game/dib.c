@@ -339,6 +339,7 @@ BOOL DibSetUsage(BITMAPINFOHEADER *bi, HPALETTE hpal, UINT usage)
     return TRUE;
 }
 
+MATCH_PAD(StretchDibBlt, 8)
 /* 0x00403ed0: x, y, dx, dy, the DIB, x0, y0, dx0, dy0, rop, usage. -1 sizes mean the DIB's. */
 BOOL StretchDibBlt(HDC dc, int x, int y, int dx, int dy, BITMAPINFOHEADER *bi, int x0, int y0,
                    int dx0, int dy0, DWORD rop, UINT usage)
