@@ -1337,35 +1337,39 @@ int board_colour_animation(void)
     return colour_animation;
 }
 
+MATCH_PAD(board_make_textures, 17)
 /* 0x00407350: cut the textures out of texture.lbm */
 int board_make_textures(void)
 {
     int ok = 1, i, x, y;
 
-    for (i = 0, x = 0x80; ok && i < 6; i++, x += 0x40) {
-        cube_textures[i] = board_make_texture(&texture_bitmap, x, 0x80, cube_textures[i]);
+    for (i = 0; i < 6 && ok; i++) {
+        cube_textures[i] =
+            board_make_texture(&texture_bitmap, 0x80 + i * 0x40, 0x80, cube_textures[i]);
         if (!cube_textures[i])
             ok = 0;
     }
-    for (i = 0, x = 0; ok && i < 6; i++, x += 0x40) {
+    for (i = 0; i < 6 && ok; i++) {
         life_force_textures[i] =
-            board_make_texture(&texture_bitmap, x, 0x140, life_force_textures[i]);
+            board_make_texture(&texture_bitmap, i * 0x40, 0x140, life_force_textures[i]);
         if (!life_force_textures[i])
             ok = 0;
     }
-    for (i = 0, x = 0, y = 0; ok && i < 16; i++, x += 0x40) {
+    for (i = 0, y = 0, x = 0; i < 16 && ok; x += 0x40, i++) {
         if (i == 10)
             y += 0x40;
         multiplier_textures[i] = board_make_texture(&texture_bitmap, x, y, multiplier_textures[i]);
         if (multiplier_textures[i])
             multiplier_textures[i]->mode = 2;
     }
-    for (i = 0, x = 0; i < 2; i++, x += 0x40) {
-        global_textures[i] = board_make_texture(&texture_bitmap, x, 0x80, global_textures[i]);
+    for (i = 0; i < 2; i++) {
+        global_textures[i] =
+            board_make_texture(&texture_bitmap, i * 0x40, 0x80, global_textures[i]);
         if (global_textures[i])
             global_textures[i]->mode = 2;
     }
-    for (i = 0, x = 0, y = 0xc0; i < 18; i++, x += 0x40) {
+    y = 0xc0;
+    for (i = 0, x = 0; i < 18; x += 0x40, i++) {
         if (i == 10)
             y += 0x40;
         timer_textures[i] = board_make_texture(&texture_bitmap, x, y, timer_textures[i]);
