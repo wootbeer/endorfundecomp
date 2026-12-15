@@ -726,8 +726,10 @@ void games_free(void)
 }
 
 /* 0x004107a0: fill a list box with the games of a music mode (kind) and Game Experience
- * (EXP_ALL for any), ordered by difficulty and then by title; the fourth argument is never read */
-void games_fill_listbox(HWND lb, int kind, int want, int unused)
+ * (EXP_ALL for any), ordered by difficulty and then by title. The select dialog passes a
+ * fourth argument (select_unused) that is never read: "..." keeps it out of prototypes.h's
+ * symbol count */
+void games_fill_listbox(HWND lb, int kind, int want, ...)
 {
     char text[32];
     GameEntry *e;

@@ -234,7 +234,7 @@ int files_save_as(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 void games_init(void);
 void games_add(const char *file, const char *dir, int kind);
 void games_free(void);
-void games_fill_listbox(HWND lb, int kind, int want, int unused);
+void games_fill_listbox(HWND lb, int kind, int want, ...);
 void games_fill_combo(HWND cb, int want);
 void games_remember(void);
 void games_restore(void);

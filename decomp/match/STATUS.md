@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**456 of 590 functions match.**
+**461 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -27,7 +27,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
-| ui.c | 57 | 77 |
+| ui.c | 62 | 77 |
 | view3d.c | 4 | 4 |
 | window.c | 14 | 20 |
 | wm_runtime.c | 70 | 90 |
@@ -283,12 +283,14 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00414300 | `status_create` | 77 | 2 |
 | 0x00414610 | `score_register` | 16 |  |
 | 0x00414620 | `score_init_2` | 5 |  |
+| 0x004146a0 | `ui_toggle_option` | 185 |  |
 | 0x00414760 | `score_proc` | 84 |  |
 | 0x004147c0 | `score_paint` | 50 |  |
 | 0x00414800 | `status_show_level` | 322 | 3 |
 | 0x004149d0 | `scores_show` | 26 |  |
 | 0x004149f0 | `scores_show_high` | 26 |  |
 | 0x00414a10 | `scores_show_times` | 26 |  |
+| 0x00414a30 | `scores_fill` | 499 | 9 |
 | 0x00414c30 | `scores_proc` | 1241 |  |
 | 0x00415110 | `ui_save_game` | 11 |  |
 | 0x00415120 | `ui_load_game` | 11 |  |
@@ -301,12 +303,15 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x004156f0 | `quick_buttons_hide` | 49 |  |
 | 0x00415730 | `play_mode_get` | 6 |  |
 | 0x00415740 | `play_mode_set` | 10 |  |
+| 0x00415750 | `select_fill` | 129 |  |
 | 0x004157e0 | `ui_new_game` | 21 |  |
 | 0x00415800 | `select_game_proc` | 1379 | 1 |
 | 0x00415d70 | `score_hide` | 37 |  |
 | 0x00415da0 | `status_show_time` | 322 | 5 |
 | 0x00415f70 | `ui_mouse_sensitivity` | 16 |  |
 | 0x00415f80 | `mouse_sensitivity_proc` | 528 |  |
+| 0x00416230 | `ui_toggle_colour_animation` | 90 |  |
+| 0x00416290 | `ui_toggle_textured_cube` | 90 |  |
 | 0x004162f0 | `ui_ask_save` | 54 | 1 |
 | 0x00416330 | `ui_game_not_available` | 32 |  |
 | 0x00416350 | `ui_replay` | 16 |  |

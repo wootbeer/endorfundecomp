@@ -1496,6 +1496,7 @@ void play_mode_set(int mode)
     play_mode = mode;
 }
 
+MATCH_PAD(select_fill, 20)
 /* 0x00415750: the list of games and the first one's description */
 void select_fill(HWND hwnd)
 {
@@ -1517,7 +1518,7 @@ INT_PTR ui_new_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00435640 */ int play_mode_buttons[4] EXE_DATA(0x00435640);   /* an experience's radio button */
 /* 0x00435650 */ int unused_buttons[4] EXE_DATA(0x00435650);
 
-MATCH_PAD(select_game_proc, 14)
+MATCH_PAD(select_game_proc, 21)
 /* 0x00415800: the Select New Game dialog: games in an owner-drawn list, coloured by
  * difficulty */
 INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
@@ -1765,7 +1766,7 @@ int ui_sound_mode(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return 1;
 }
 
-MATCH_PAD(ui_toggle_colour_animation, 13)
+MATCH_PAD(ui_toggle_colour_animation, 14)
 /* 0x00416230: Color Animation */
 int ui_toggle_colour_animation(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
