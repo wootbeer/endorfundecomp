@@ -583,6 +583,41 @@ main.c, wm_runtime.c):
   - (`board_black_palette`, which animates 491 entries from 10 as the EXE does, matches since
     the port's `AnimatePalette` changes only the `PC_RESERVED` entries, as Windows does.)
 
+What is left
+------------
+The 79 functions that differ at 511 of 590, ranked by the kind of difference, easiest first
+(bytes off in brackets; the notes above say what was tried). Kinds 1 and 2 are where a
+rewrite can still win; the rest have so far given way only to pads, if at all.
+
+1. Code or frame not yet as the EXE's, worth another look:
+   `quick_buttons_show` (147: frame 4 bytes short, and the tail's two `stacked` tests),
+   `wm_draw_3d_frame` (615: frame 4 bytes short, `x + w` kept in a register),
+   `cube_compute_steps` (102: a dead store the EXE keeps), `DibFromBitmap` (244: one jump),
+   `wm_create_dialog` (395: the `switch` default and the copy loop), `poly_scan` (253:
+   counted loop), `wm_remove_modeless` (150: the copy loop's pointer), `keymap_proc`
+   (1521) and `main_wnd_proc` (470: helpers written out in the EXE),
+   `SetPaletteStatic` (171), `DibMapRle8` (79), `board_fit` (527), `cube_roll` (196),
+   `board_build` (327), `board_set_palette` (284), `files_load_level_set` (211),
+   `games_fill_combo` (110), `window_mouse_move` (178), `window_create` (78).
+2. Loads kept in registers or reloaded from memory: `cube_landed` (161), `keymap_direction`
+   (84), `wm_focus_toolbars` (66), `wm_focus_client` (23), `game_tick` (345),
+   `next_level` (58), `level_set_wall` (17), `random_empty_square` (36), `cube_update_rect`
+   (24), `board_update_window_origin` (35), the `gdrv_*` bitmap functions (57-96).
+3. Compare direction or commutative order: `wm_fit_children` (568), `wm_fit_client` (6),
+   `board_draw` (18), `m3_multiply` (80), `m3_transform_h` (4), `poly_fill` (6),
+   `poly_copy` (5), `wm_ctl_colour` (3), `overcoat_proc` (7), `select_game_bld_proc` (38),
+   `window_draw_text` (10).
+4. Registers only: `wm_scroll` (24), `wm_draw_button` (153), `wm_layout_toolbars` (622),
+   `wm_user_proc` (555), `high_scores_bld_proc` (173), `mouse_sensitivity_bld_proc` (23),
+   `wm_free_control_font` (14), `window_start_playing` (27), `DibMap4` (11),
+   `DibMapToPalette` (526), the `ilbm_read_*` functions and `ilbm_skip_chunk` (37-260),
+   `poly_add_point`, `poly_scan_edge` and `poly_texture` (inline assembly).
+5. Same instructions (see "Unmovable differences"): `WriteDIB`, `DibMap8`, `game_new`,
+   `game_lost`, `gdrv_display_palette`, `WinMain`, `v3_cross`, `m3_transform`,
+   `sound_free_effects`, `sound_set_mode`, `overcoat_show_continue`, `ui_sound_mode`,
+   `ui_center_dialog`, `window_key_up`, `window_input_tick`, `wm_move_on_screen`,
+   `wm_modeless_message`.
+
 Matching functions
 ------------------
     MSVC_DIR=/path/to/msvc20 python3 decomp/tools/match.py src/game/game.c game_cube_pos
