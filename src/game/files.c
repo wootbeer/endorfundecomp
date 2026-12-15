@@ -726,8 +726,8 @@ void games_free(void)
 }
 
 /* 0x004107a0: fill a list box with the games of a music mode (kind) and Game Experience
- * (EXP_ALL for any), ordered by difficulty and then by title */
-void games_fill_listbox(HWND lb, int kind, int want)
+ * (EXP_ALL for any), ordered by difficulty and then by title; the fourth argument is never read */
+void games_fill_listbox(HWND lb, int kind, int want, int unused)
 {
     char text[32];
     GameEntry *e;

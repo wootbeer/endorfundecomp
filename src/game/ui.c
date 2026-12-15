@@ -1498,8 +1498,7 @@ void select_fill(HWND hwnd)
 {
     char title[128];
 
-    /* the original passes select_unused as a fourth argument */
-    games_fill_listbox(GetDlgItem(hwnd, 0x67), select_kind, play_mode);
+    games_fill_listbox(GetDlgItem(hwnd, 0x67), select_kind, play_mode, select_unused);
     SendDlgItemMessage(hwnd, 0x67, LB_SETCURSEL, 0, 0);
     SendDlgItemMessage(hwnd, 0x67, LB_GETTEXT, 0, (LPARAM)title);
     SetWindowText(GetDlgItem(hwnd, 0x76), games_description(title));
