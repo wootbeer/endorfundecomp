@@ -44,7 +44,9 @@ void view_rotate(float rx, float ry, float rz)
     m3_multiply(&view_matrix, &rz_m, &a);
     m3_multiply(&a, &ry_m, &b);
     m3_multiply(&b, &rx_m, &view_matrix);
-    v = view_neg_eye;
+    v.x = view_neg_eye.x;
+    v.y = view_neg_eye.y;
+    v.z = view_neg_eye.z;
     m3_translation(&t, &v);
 }
 
@@ -56,11 +58,12 @@ void view_look_at(const Vec3 *eye, const Vec3 *target, int target_is_point, cons
 {
     Vec3 d, b, c;
     Matrix m;
+    double f = fov;
 
     if (fov < 0.0f) /* compared as an unsigned dword: -0.0 counts as positive */
         view_focal = -fov;
     else
-        view_focal = (float)(width / (tan((double)fov * 0.5) * 2.0));
+        view_focal = (float)(width / (tan(f * 0.5) * 2.0));
     if (up == NULL)
         up = &view_default_up;
     if (eye == NULL) {
@@ -68,8 +71,8 @@ void view_look_at(const Vec3 *eye, const Vec3 *target, int target_is_point, cons
         /* BUG: eye stays NULL and is read below. Never called so. */
     }
     if (target == NULL) {
-        view_dir = view_default_dir;
         target_is_point = 0;
+        view_dir = view_default_dir;
     }
     view_cx = (float)(width / 2);
     view_cy = (float)(height / 2);
@@ -125,7 +128,7 @@ void view_look_at(const Vec3 *eye, const Vec3 *target, int target_is_point, cons
     b.x = 0;
     b.y = 1.0f;
     b.z = 0;
-    view_angle_z = (float)acos(v3_dot(&d, &b));
+    view_angle_z = (float)acos(v3_dot(&b, &d));
     if (d.x < 0.0f)
         view_angle_z = -view_angle_z;
 
