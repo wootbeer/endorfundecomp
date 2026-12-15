@@ -276,26 +276,26 @@ BITMAPINFOHEADER *DibFromBitmap(HBITMAP hbm, DWORD compression, WORD bits, HPALE
 HBITMAP BitmapFromDib(BITMAPINFOHEADER *bi, HPALETTE hpal, UINT usage)
 {
     HDC dc;
-    HPALETTE old = NULL;
+    HPALETTE old;
     HBITMAP hbm;
-    UINT mode = COLORONCOLOR;
+    DWORD init = CBM_INIT;
 
     if (!bi)
         return NULL;
     if (usage == (UINT)-1) {
+        /* 6 is CBM_INIT | 2, a flag Windows does not define for CreateDIBitmap */
         if (bi->biCompression == BI_RGB || bi->biCompression == BI_BITFIELDS)
-            mode = HALFTONE;    /* set but never used (the original's bug: it sets mode 4 anyway) */
+            init = 6;
         if (usage == (UINT)-1)
             usage = DIB_RGB_COLORS;
     }
-    (void)mode;
     dc = GetDC(NULL);
     if (hpal) {
         old = SelectPalette(dc, hpal, FALSE);
         RealizePalette(dc);
     }
-    SetStretchBltMode(dc, COLORONCOLOR);
-    hbm = CreateDIBitmap(dc, bi, CBM_INIT, DIB_PTR(bi), (BITMAPINFO *)bi, usage);
+    SetStretchBltMode(dc, HALFTONE);
+    hbm = CreateDIBitmap(dc, bi, init, DIB_PTR(bi), (BITMAPINFO *)bi, usage);
     if (hpal && old)
         SelectPalette(dc, old, FALSE);
     ReleaseDC(NULL, dc);
@@ -377,13 +377,9 @@ BITMAPINFOHEADER *CopyDib(BITMAPINFOHEADER *bi)
 /* 0x00403fb0: a blank DIB with the default 16 colours in its colour table (repeated) */
 BITMAPINFOHEADER *CreateDib(int bits, int dx, int dy)
 {
-    static const DWORD vga[16] = {
-        0x000000, 0x800000, 0x008000, 0x808000, 0x000080, 0x800080, 0x008080, 0xc0c0c0,
-        0x808080, 0xff0000, 0x00ff00, 0xffff00, 0x0000ff, 0xff00ff, 0x00ffff, 0xffffff,
-    };
     BITMAPINFOHEADER *bi;
+    int row, i;
     DWORD *rgb;
-    int row, i, k;
 
     row = (((dx * bits) / 8 + 3) & ~3) * dy;
     bi = (BITMAPINFOHEADER *)GlobalLock(GlobalAlloc(GHND, row + sizeof(BITMAPINFOHEADER) + 256 * 4));
@@ -405,9 +401,24 @@ BITMAPINFOHEADER *CreateDib(int bits, int dx, int dy)
     else if (bits == 8)
         bi->biClrUsed = 256;
     rgb = (DWORD *)((BYTE *)bi + bi->biSize);
-    for (i = 0; i < (int)bi->biClrUsed / 16; i++)
-        for (k = 0; k < 16; k++)
-            *rgb++ = vga[k];        /* the original writes the 16 values out one by one */
+    for (i = 0; i < (int)bi->biClrUsed / 16; i++) {
+        *rgb++ = 0x000000;
+        *rgb++ = 0x800000;
+        *rgb++ = 0x008000;
+        *rgb++ = 0x808000;
+        *rgb++ = 0x000080;
+        *rgb++ = 0x800080;
+        *rgb++ = 0x008080;
+        *rgb++ = 0xc0c0c0;
+        *rgb++ = 0x808080;
+        *rgb++ = 0xff0000;
+        *rgb++ = 0x00ff00;
+        *rgb++ = 0xffff00;
+        *rgb++ = 0x0000ff;
+        *rgb++ = 0xff00ff;
+        *rgb++ = 0x00ffff;
+        *rgb++ = 0xffffff;
+    }
     return bi;
 }
 
@@ -463,26 +474,29 @@ void DibMapRle8(BYTE *p, DWORD n, const BYTE *map)
         c = p[0];
         k = p[1];
         p++;
-        if (c != 0) {           /* a run: count, value */
+        if (c == 0) {
+            p++;
+            switch (k) {
+            case 0:             /* end of line */
+                continue;
+            case 1:             /* end of bitmap */
+                return;
+            case 2:             /* delta */
+                p++;
+                p++;
+                continue;
+            default:            /* k literal pixels, padded to a word */
+                for (c = k; c; c--) {
+                    p++;
+                    p[-1] = map[p[-1]];
+                }
+                if (k & 1)
+                    p++;
+                continue;
+            }
+        } else {                /* a run: count, value */
             p++;
             p[-1] = map[k];
-            continue;
-        }
-        p++;
-        switch (k) {
-        case 0:                 /* end of line */
-            continue;
-        case 1:                 /* end of bitmap */
-            return;
-        case 2:                 /* delta */
-            p += 2;
-            continue;
-        default:                /* k literal pixels, padded to a word */
-            for (c = k; c; c--, p++)
-                *p = map[*p];
-            if (k & 1)
-                p++;
-            continue;
         }
     }
 }

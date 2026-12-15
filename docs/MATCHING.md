@@ -356,6 +356,15 @@ main.c, wm_runtime.c):
   `(len = lstrlen(text)) + lstrlen(extra) + 1 <= 200` (without it CL calls `lstrlen(extra)`
   first). It needs 5 pads; `pad.py` then gives `wm_draw_bitmap_button` 6, `wm_clear_scroll`
   20 and `wm_def_proc` 3.
+- `BitmapFromDib` passes its third `CreateDIBitmap` argument in a variable: `CBM_INIT`, or 6
+  for an uncompressed or bit-field DIB when `usage` is -1, and it sets the stretch mode to
+  `HALFTONE`; the old palette is not set to `NULL` first. `CreateDib` writes the 16 VGA
+  colours out one by one in its loop (no table), with `rgb` declared last.
+- `m3_multiply` copies `b`'s twelve values into locals, declared in the order the EXE loads
+  them (`b00, b20, b01, b21, b02, b22, ...`), and writes the three rows out with no loop. That
+  gets it to 80 bytes: the operands of each sum still come in another order.
+  `DibMapRle8` tests the run count's byte with the run case in the `else` (79 bytes: the EXE
+  loads both bytes into registers first).
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in

@@ -7,12 +7,12 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**492 of 590 functions match.**
+**494 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
 | board.c | 65 | 74 |
-| dib.c | 4 | 18 |
+| dib.c | 6 | 18 |
 | files.c | 53 | 55 |
 | game.c | 97 | 110 |
 | gdrv.c | 17 | 22 |
@@ -40,8 +40,10 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00403450 | `pal_animate` | 28 |  |
 | 0x00403470 | `pal_is_palette_device` | 69 |  |
 | 0x004034c0 | `pal_is_16_colours` | 83 |  |
+| 0x00403d20 | `BitmapFromDib` | 205 |  |
 | 0x00403ed0 | `StretchDibBlt` | 144 |  |
 | 0x00403f60 | `CopyDib` | 76 |  |
+| 0x00403fb0 | `CreateDib` | 354 |  |
 | 0x00404280 | `DibMapRle4` | 1 |  |
 | 0x00404680 | `CopyPalette` | 147 |  |
 | 0x00404cd0 | `board_cycle_colours` | 415 | 2 |

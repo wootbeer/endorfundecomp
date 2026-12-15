@@ -14,17 +14,24 @@ void m3_transform(const Matrix *m, const Vec3 *p, Vec3 *out)
     out->z = m->m[2][2] * z + m->m[2][1] * y + m->m[2][0] * x + m->m[2][3];
 }
 
-/* 0x00409080: out = a * b, both affine; out may be either of them */
+/* 0x00409080: out = a * b, both affine */
 void m3_multiply(const Matrix *a, const Matrix *b, Matrix *out)
 {
-    Matrix t = *b;
-    int i;
+    /* b is read first, so out may be b (not a); the EXE has no loop */
+    float b00 = b->m[0][0], b20 = b->m[2][0], b01 = b->m[0][1], b21 = b->m[2][1],
+          b02 = b->m[0][2], b22 = b->m[2][2], b03 = b->m[0][3], b23 = b->m[2][3],
+          b13 = b->m[1][3], b12 = b->m[1][2], b11 = b->m[1][1], b10 = b->m[1][0];
 
-    for (i = 0; i < 3; i++) {
-        float a0 = a->m[i][0], a1 = a->m[i][1], a2 = a->m[i][2];
-        out->m[i][0] = a1 * t.m[1][0] + a2 * t.m[2][0] + a0 * t.m[0][0];
-        out->m[i][1] = a2 * t.m[2][1] + a1 * t.m[1][1] + a0 * t.m[0][1];
-        out->m[i][2] = a2 * t.m[2][2] + a0 * t.m[0][2] + a1 * t.m[1][2];
-        out->m[i][3] = a1 * t.m[1][3] + a2 * t.m[2][3] + a0 * t.m[0][3] + a->m[i][3];
-    }
+    out->m[0][0] = a->m[0][1] * b10 + a->m[0][2] * b20 + a->m[0][0] * b00;
+    out->m[0][1] = a->m[0][2] * b21 + a->m[0][1] * b11 + a->m[0][0] * b01;
+    out->m[0][2] = a->m[0][2] * b22 + a->m[0][0] * b02 + a->m[0][1] * b12;
+    out->m[0][3] = a->m[0][1] * b13 + a->m[0][2] * b23 + a->m[0][0] * b03 + a->m[0][3];
+    out->m[1][0] = a->m[1][1] * b10 + a->m[1][2] * b20 + a->m[1][0] * b00;
+    out->m[1][1] = a->m[1][2] * b21 + a->m[1][1] * b11 + a->m[1][0] * b01;
+    out->m[1][2] = a->m[1][2] * b22 + a->m[1][0] * b02 + a->m[1][1] * b12;
+    out->m[1][3] = a->m[1][1] * b13 + a->m[1][2] * b23 + a->m[1][0] * b03 + a->m[1][3];
+    out->m[2][0] = a->m[2][1] * b10 + a->m[2][2] * b20 + a->m[2][0] * b00;
+    out->m[2][1] = a->m[2][2] * b21 + a->m[2][1] * b11 + a->m[2][0] * b01;
+    out->m[2][2] = a->m[2][2] * b22 + a->m[2][0] * b02 + a->m[2][1] * b12;
+    out->m[2][3] = a->m[2][1] * b13 + a->m[2][2] * b23 + a->m[2][0] * b03 + a->m[2][3];
 }
