@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**397 of 580 functions match.**
+**401 of 580 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
