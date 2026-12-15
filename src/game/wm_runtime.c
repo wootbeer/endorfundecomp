@@ -648,9 +648,8 @@ HWND wm_create_dialog(LPCSTR name, HWND parent, int param, DLGPROC proc, int kin
     HRSRC res;
     HGLOBAL h, mem;
     DWORD size, style;
-    const BYTE *src;
     BYTE *tpl, *p;
-    RECT rc;
+    const BYTE *src;
 
     if (on_main)
         parent = main_hwnd;
@@ -741,9 +740,14 @@ HWND wm_create_dialog(LPCSTR name, HWND parent, int param, DLGPROC proc, int kin
             }
         }
     }
-    GetClientRect(parent, &rc);
-    PostMessage(parent, WM_SIZE, 0, MAKELONG(rc.right - rc.left, rc.bottom - rc.top));
+    {
+        RECT rc;
+
+        GetClientRect(parent, &rc);
+        PostMessage(parent, WM_SIZE, 0, MAKELONG(rc.right - rc.left, rc.bottom - rc.top));
+    }
     return hwnd;
+
 }
 
 MATCH_PAD(wm_toolbar_margins, 7)

@@ -7,14 +7,14 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**503 of 590 functions match.**
+**505 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
 | board.c | 65 | 74 |
 | dib.c | 11 | 18 |
 | files.c | 53 | 55 |
-| game.c | 97 | 110 |
+| game.c | 99 | 110 |
 | gdrv.c | 17 | 22 |
 | ilbm.c | 11 | 16 |
 | main.c | 22 | 24 |
@@ -450,6 +450,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041a800 | `scores_toggle_record` | 18 |  |
 | 0x0041a820 | `scores_set_name` | 58 |  |
 | 0x0041a860 | `scores_clear` | 19 |  |
+| 0x0041a880 | `scores_add` | 357 |  |
 | 0x0041a9f0 | `scores_size` | 6 |  |
 | 0x0041aa00 | `scores_buffer` | 6 |  |
 | 0x0041aa10 | `scores_get_saved` | 6 |  |
@@ -461,6 +462,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041aa70 | `level_message` | 44 |  |
 | 0x0041aaa0 | `level_solid` | 21 |  |
 | 0x0041aac0 | `game_level_count` | 8 |  |
+| 0x0041abc0 | `levels_from_v6` | 386 | 4 |
 | 0x0041b850 | `mem_alloc` | 49 | 2 |
 | 0x0041b890 | `mem_free` | 31 | 2 |
 | 0x0041b8b0 | `mem_realloc` | 42 | 2 |

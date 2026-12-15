@@ -401,6 +401,14 @@ main.c, wm_runtime.c):
   the start; `npal` starts at 0. That leaves registers (`bi` and `rgb` swapped, 526 bytes);
   `MATCH_PAD(DibMapToPalette, 8)` would give 410 with no loss, but it is not kept, as it
   matches nothing.
+- `scores_add` tests `holding` with the search first (`if (!holding) {...} else` the swap),
+  sets `holding` and `at` before copying the entry into `held`, and sets `i` and `e` in
+  statements of their own before `at` and `holding` (in the `for`'s first clause, `e` got
+  `ebx` and `value` a register, which made the frame 4 bytes bigger): 259 bytes to 4, the
+  compares of `value` with `e->value`, which `MATCH_PAD(scores_add, 3)` turns round.
+- A block-scoped `RECT` at the end of `wm_create_dialog` shares its slot with the template
+  handle, as in the EXE (frame 0x14); the switch's `default` still comes first in CL's code
+  and last in the EXE's, wherever it is written (378 bytes).
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in
@@ -482,10 +490,11 @@ main.c, wm_runtime.c):
     entry (`e = &...entry[i]`) the loop has the EXE's registers only with the pads, and then
     the entry pointer's first value is still loaded after `pal` where the EXE loads it before.
     No order of the locals or form of the loop moves it.
-  - `levels_from_v6` (4 bytes): with `i++` in the `for` (CL then schedules the `inc` just
-    before the first `memmove` call, as the EXE does) and `old` declared after `i`, only the
-    loops' bottom tests differ: the EXE has `cmp edi, [level_count]` / `jl`, CL
-    `cmp [level_count], edi` / `jg`, for every form of the loop and of the test tried.
+  - `levels_from_v6` (matched later with `MATCH_PAD(levels_from_v6, 1)`, once `scores_add`
+    had its pad): with `i++` in the `for` (CL then schedules the `inc` just before the first
+    `memmove` call, as the EXE does) and `old` declared after `i`, only the loops' bottom
+    tests differed: the EXE has `cmp edi, [level_count]` / `jl`, CL `cmp [level_count], edi`
+    / `jg`. The pad turned them round, as pads do such compares.
   - `keymap_direction` (84 bytes): the EXE loads each `key_map[i]` into `eax` once and
     compares `key` (in `ecx`) with it; CL compares memory directly, with a local copy too,
     and with the operands either way round.

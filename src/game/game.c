@@ -1442,14 +1442,16 @@ void scores_clear(void)
     scores_saved = 0;
 }
 
+MATCH_PAD(scores_add, 3)
 /* 0x0041a880: put a finished game in the High Scores or Best Times: more points (Abundance),
  * more seconds (Longevity) or fewer seconds (Quickening) first, then more levels. Asks for the
  * name. */
 void scores_add(int value, int levels_played)
 {
     HighScore held, t;
+    int i;
     HighScore *e;
-    int i, holding, at;
+    int holding, at;
 
     if (!value || !record_scores)
         return;
@@ -1457,25 +1459,27 @@ void scores_add(int value, int levels_played)
         high_scores.entry[high_scores.count].value = 0;
         high_scores.count++;
     }
+    i = 0;
+    e = high_scores.entry;
     at = -1;
     holding = 0;
-    for (i = 0, e = high_scores.entry; i == 0 || i < high_scores.count; i++, e++) {
-        if (holding) {
+    for (; i == 0 || i < high_scores.count; i++, e++) {
+        if (!holding) {
+            if ((level_set_get_experience() &&
+                 (value > e->value || (value == e->value && e->levels < levels_played))) ||
+                (!level_set_get_experience() && (e->value == 0 || value < e->value)) ||
+                (value == 7200 && e->levels < levels_played)) {
+                holding = 1;
+                at = i;
+                held = *e;
+                e->value = value;
+                e->levels = (short)levels_played;
+            }
+        } else {
             /* the rest move down one */
             t = *e;
             *e = held;
             held = t;
-            continue;
-        }
-        if ((level_set_get_experience() &&
-             (value > e->value || (value == e->value && e->levels < levels_played))) ||
-            (!level_set_get_experience() && (e->value == 0 || value < e->value)) ||
-            (value == 7200 && e->levels < levels_played)) {
-            held = *e;
-            holding = 1;
-            at = i;
-            e->value = value;
-            e->levels = (short)levels_played;
         }
     }
     if (at != -1) {
@@ -1571,6 +1575,7 @@ void levels_from_v5(void)
     }
 }
 
+MATCH_PAD(levels_from_v6, 1)
 /* 0x0041abc0: version 6 to 7: the records were 0x1c9 bytes, without the speeding up
  * (ramp_delay, ramp_time, ramp_fastest); the delays were in tenths */
 void levels_from_v6(void)
