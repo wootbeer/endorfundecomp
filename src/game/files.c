@@ -108,10 +108,24 @@ int files_choose_level_set(HWND owner, UINT msg, WPARAM wparam, LPARAM lparam)
     ofn.hwndOwner = owner;
     ofn.hInstance = main_hinstance;
     ofn.lpstrFilter = filter;
+    ofn.lpstrCustomFilter = NULL;
+    ofn.nMaxCustFilter = 0;
+    ofn.nFilterIndex = 0;
     ofn.lpstrFile = file;
     ofn.nMaxFile = MAX_PATH;
+    ofn.lpstrFileTitle = NULL;
+    ofn.nMaxFileTitle = 0;
+    ofn.lpstrInitialDir = NULL;
+    ofn.lpstrTitle = NULL;
     ofn.Flags = OFN_HIDEREADONLY | OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
+    ofn.nFileOffset = 0;
+    ofn.nFileExtension = 0;
+    ofn.lpstrDefExt = NULL;
+    ofn.lCustData = 0;
+    ofn.lpfnHook = NULL;
+    ofn.lpTemplateName = NULL;
     if (!GetOpenFileName(&ofn))
+
         return 0;
     if (strchr(file, '.') == NULL) {
         strcat(file, ".ELV");
