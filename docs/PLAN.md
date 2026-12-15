@@ -61,6 +61,35 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 - [x] Android (`android/`): SDL2 2.32.10's project, built in CI; an importer (document picker,
   folder or zip, copied into the app's storage, the EXE's SHA-1 checked); touch controls
 - [ ] Android tried on a device
+- [x] file dialogs (`w32_filedlg.c`): Save Game As and Play Saved Game list the saved games in
+  the user's `SAVES` folder; a new name is filled in, so a gamepad can save without typing
+- [x] scripted play-throughs: `--shot FILE@MS`, `--click`/`--rclick X,Y@MS`, `--type TEXT@MS`,
+  `--menu ID@MS`, `--size WxH@MS`, `--quit MS` (`port_main.c`)
+
+Port status, played through headlessly against the manual (screenshots kept outside the
+repository):
+
+| Feature | Status |
+|---|---|
+| Title, Select New Game (experience filter, difficulty colours, descriptions) | works |
+| A level of each experience: Unified Field, Light Body, blocks, Life Force | works |
+| Status Bar: Quickening (Level n of m, Elapsed Time), Longevity (no level count), Abundance (Score) | works |
+| Status Bar forms by window width: one line, two lines, narrow, hidden under 240 pixels | works (after a resize while paused, as in the game) |
+| Timer blinking under 30 s; asterisk on Timer (Challenge Level) and Score (Bonus Level) | works |
+| Score lit up once a Bonus Level is earned | not reached in a scripted game (same code as the blinking) |
+| Pause (click, Escape, Space) and resume (Enter, click, Game > Resume Game) | works |
+| Quick Play buttons; R, P, N while they show | works |
+| Save Game, Save Game As, Play Saved Game | works (port's own file dialog) |
+| Save Game Alert (asked before a game is left; the option turns it off) | works |
+| Lose screen: the Unified Field fills, the lose picture and a positive message | works |
+| Win screen | not reached in a scripted game (same code as the lose screen, other picture) |
+| Best Times / High Scores: the dialogs, name entry, kept between runs | works |
+| Set Keyboard Control, Set Mouse Sensitivity | work |
+| Options: Sound (music, effects, none), Color Animation, Textured Cube, Show Game Status | work; kept in the INI |
+| Window resizing | works (the SDL window resizes the game's window) |
+| Music | the WAV loops (the default) need no CD; CD music only from the player's rips (`MUSIC\TRACKnn.OGG`/`.WAV`) |
+| Steering the cube with the mouse | not tried headlessly |
+| Dialog colours while a level's palette is on (static colours given to the game) | may differ from Windows; not compared |
 
 4. Matching (in progress: 453 of 590 functions match)
 ------------------------------------------------------
