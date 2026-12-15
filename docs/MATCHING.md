@@ -338,6 +338,11 @@ main.c, wm_runtime.c):
 - `gdrv_create_bitmap_dib` stores `CreateDib`'s result in `bmp->dib` and reads it back from
   there (no local). `level_wall` reads the wall byte as a `char` and shifts and masks it by
   hand (`sar`, `and 0xf`); a 4-bit field gives `and 0xff` on the even half.
+- A loop whose first condition the EXE tests once, before the loop, is
+  `n = 0; if (cond) while (n < 10) { ... }` (`cube_measure_speed`), and its count is
+  incremented after the call in the body, not before: CL schedules the `inc` before the
+  call's `push`es either way, but with `n++` first it comes before the `mov eax, 1` of the
+  two flag stores, and with `n++` after the stores it becomes `add ebx, eax`.
 - WindowsMAKER's create functions take the four arguments of the function that calls them:
   `score_create` and `overcoat_create` are `(parent, msg, wparam, lparam)`, as
   `status_create` is (the callers push all four). The three named parameters each add a

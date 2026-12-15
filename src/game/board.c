@@ -1068,30 +1068,34 @@ void cube_measure_speed(void)
     saved = cube_textured;
     cube_textured = 0;
     roll_time_x = t0 = timeGetTime();
-    for (n = 0; timeGetTime() - t0 < 250 && n < 10;) {
-        n++;
-        cube_moved = 1;
-        board_dirty = 1;
-        board_tick(0);
-        if (timeGetTime() - roll_time_x >= 250)
-            break;
-    }
-    roll_frames_x = n;
+    n = 0;
+    if (timeGetTime() - t0 < 250)
+        while (n < 10) {
+            cube_moved = 1;
+            board_dirty = 1;
+            board_tick(0);
+            n++;
+            if (timeGetTime() - roll_time_x >= 250)
+                break;
+        }
     roll_time_x = timeGetTime() - roll_time_x;
+    roll_frames_x = n;
     cube_compute_steps();
     if (roll_steps > 2) {
         cube_textured = 1;
         roll_time_y = t0 = timeGetTime();
-        for (n = 0; timeGetTime() - t0 < 250 && n < 10;) {
-            n++;
-            cube_moved = 1;
-            board_dirty = 1;
-            board_tick(0);
-            if (timeGetTime() - roll_time_y >= 250)
-                break;
-        }
-        roll_frames_y = n;
+        n = 0;
+        if (timeGetTime() - t0 < 250)
+            while (n < 10) {
+                cube_moved = 1;
+                board_dirty = 1;
+                board_tick(0);
+                n++;
+                if (timeGetTime() - roll_time_y >= 250)
+                    break;
+            }
         roll_time_y = timeGetTime() - roll_time_y;
+        roll_frames_y = n;
     } else {
         roll_time_y = roll_time_x;
         roll_frames_y = roll_frames_x;
@@ -1170,7 +1174,7 @@ void board_set_view_count(int n)
     board_view_count = n;
 }
 
-MATCH_PAD(board_select_view, 12)
+MATCH_PAD(board_select_view, 10)
 /* 0x00406fa0 */
 void board_select_view(int n)
 {
