@@ -18,3 +18,5 @@
 - The port draws the EXE's dialogs and menus with its own controls and a built-in font, clips
   windows by z-order, and runs levels
 - CD music from ripped tracks (`MUSIC\TRACKnn.OGG` or `.WAV`), gamepads, relative mouse
+- Android: SDL2's project with an importer for the game files (SHA-1 checked) and touch
+  controls; CI builds the APK

@@ -10,14 +10,15 @@ need your own copy of the game.
 
 **Status: work in progress.** All 590 of the game's functions are in C (see
 [docs/PLAN.md](docs/PLAN.md)). The port builds for Linux and Windows and plays: the menus and
-dialogs come from your EXE, and levels run. Byte matching and Android are next.
+dialogs come from your EXE, and levels run. An Android project builds in CI (not yet tried on a
+device). Byte matching is next.
 
 ## Features
-- **Runs natively** on Windows and Linux (Steam Deck and Android planned), no Windows 95 needed
+- **Runs natively** on Windows, Linux, the Steam Deck and Android, no Windows 95 needed
 - The 3D board and rolling cube drawn by the original's own renderer, scaled to any window
 - The original's music loops and sound effects, mixed by the port; the CD's music from your
   rips of its audio tracks
-- Gamepads besides the keyboard and mouse (touch planned)
+- Gamepads and touch besides the keyboard and mouse
 - The original's menus and dialogs, drawn by the port from the game's own resources
 
 ## Download
@@ -71,7 +72,18 @@ Gamepad (any SDL game controller):
 | Dialog fields | LB, RB (Shift+Tab, Tab) |
 
 While the game steers with the mouse it hides the cursor; the port then reads the mouse's
-relative motion. Touch controls are planned.
+relative motion.
+
+Touch (Android): tap and drag work as the mouse in the menus and dialogs; while the game steers
+with the mouse, drag from where you touch to roll the cube that way and tap to start or go on.
+The Back button is Esc.
+
+## Android
+The app asks for the game files on first start: pick the CD's folder or a zip of its contents
+(the document picker). It copies `ENDORF95.EXE`, `ENDORFUN.BVW`, `ENDOISMS.TXT`, the `ART`,
+`ELVRL`, `RLOOPS` and `SFX` folders and, if there, `MUSIC\TRACKnn.OGG`/`.WAV` into its own
+storage, and checks the EXE's SHA-1 (above). The setup screen can be opened again from the
+app's shortcut to import again.
 
 ## Settings
 The original keeps its options in `Endorfun.ini` in the Windows directory (section `Endorfun

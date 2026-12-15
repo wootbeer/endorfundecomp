@@ -34,6 +34,16 @@ sudo apt install build-essential cmake libsdl2-dev
 Then the commands above. The CI builds in the Steam Runtime (sniper) so the program will run on
 the Steam Deck.
 
+## Android
+JDK 17 and the Android SDK with NDK 26.3.11579264 and CMake 3.22.1:
+```
+cd android
+./gradlew assembleRelease
+```
+The APK is `android/app/build/outputs/apk/release/app-release.apk`. CMake fetches SDL2 2.32.10
+and builds it for each ABI. Without `ENDORFUN_KEYSTORE` (and `ENDORFUN_KEYSTORE_PASSWORD`,
+`ENDORFUN_KEY_ALIAS`, `ENDORFUN_KEY_PASSWORD`) it is signed with the debug key.
+
 ## The decomp tools
 Python 3 and capstone (`pip install capstone`); see `docs/DECOMP.md`. The matching build needs
 your own Visual C++ 2.x: see `docs/MATCHING.md`.

@@ -51,15 +51,16 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
   CD's music from the player's rips (`MUSIC\TRACKnn.OGG` or `.WAV`) through MCI's cdaudio
   device, Ogg decoded with stb_vorbis
 - [x] CMake target `endorfun`; built here on Linux and cross-compiled with MinGW; CI builds
-  Linux (sniper), Windows (MSVC, MinGW)
+  Linux (sniper), Windows (MSVC, MinGW), Android
 - [x] headless run with screenshots: `--headless --screenshot F.bmp --after MS --press KEY@MS`;
   the title screen draws as on Windows; Escape, F2, Enter starts a level (Beginner1) and the
   arrows roll the cube, the status board above the board
 - [x] `rand` is Microsoft C's (15 bits), as the game scales it by 32768
 - [x] gamepads (SDL game controllers, mapped to keys); relative mouse while the game steers
   with the mouse (it hides the cursor)
-- [ ] Android (SDL2's project, the player picks the game files, as in micromandecomp)
-- [ ] touch controls
+- [x] Android (`android/`): SDL2 2.32.10's project, built in CI; an importer (document picker,
+  folder or zip, copied into the app's storage, the EXE's SHA-1 checked); touch controls
+- [ ] Android tried on a device
 
 4. Matching (in progress: 369 of 580 functions match)
 ------------------------------------------------------
@@ -76,14 +77,13 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
 5. Project
 ----------
 - [x] README, BUILDING, CHANGELOG, COPYING (GPL-3), `licenses/`
-- [x] CI (`.github/workflows/build.yml`): the game C built on Linux (sniper), Windows (MSVC) and
-  MinGW; `symbols.txt` and `prototypes.h` checked to be up to date
+- [x] CI (`.github/workflows/build.yml`): the game C built on Linux (sniper), Windows (MSVC),
+  MinGW and Android; `symbols.txt` and `prototypes.h` checked to be up to date
 
 Next
 ----
 1. Matching: bring the differing functions' C to the original's code, file by file (dib.c,
    polygon.c, sound.c and matrix.c first: most of their functions differ); rerun
    `match.py --status`.
-2. Android: SDL2's project, a DesCore-style importer (document picker, zips, copy into the
-   app's storage, SHA-1 check), touch controls, gamepad; in CI.
+2. Android: try the APK on a device and a gamepad.
 3. Play through the dialogs and menus in the port and fix what differs from Windows.
