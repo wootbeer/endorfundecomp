@@ -8,6 +8,16 @@
  */
 #include "endorfun.h"
 
+/* remove() takes the game's Windows path (W:\...). The port maps it to a host path first, as
+ * its file functions do (src/sys/w32_kernel.c); the matching build calls remove() as the EXE
+ * did. */
+#ifdef MATCHING
+#define files_remove(path) remove(path)
+#else
+const char *w32_path(const char *win, int for_write);
+#define files_remove(path) remove(w32_path((path), 1))
+#endif
+
 /* 0x0042c5d0 */ char level_set_path[MAX_PATH];
 /* 0x0042cc80 */ char home_dir[MAX_PATH];       /* the program's directory */
 /* 0x0042c6d4 */ short lose_message_count;
@@ -239,7 +249,12 @@ const char *level_set_relative_path(void)
 /* 0x0040f650 */
 void level_set_set_path(const char *path)
 {
+#ifdef MATCHING
     strcpy(level_set_path, path);
+#else
+    /* path can be level_set_path itself, which strcpy does not allow */
+    memmove(level_set_path, path, strlen(path) + 1);
+#endif
 }
 
 /* 0x0040f680 */
@@ -493,7 +508,7 @@ int files_save_game(void)
         return 0;
     }
     _lclose(f);
-    remove(save_name);
+    files_remove(save_name);
     return 1;
 }
 
@@ -852,7 +867,7 @@ int scores_save(void)
         }
     }
     _lclose(f);
-    remove(path_buffer);
+    files_remove(path_buffer);
     return 1;
 }
 
