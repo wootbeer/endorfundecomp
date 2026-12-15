@@ -971,11 +971,14 @@ void palette_cycling_stop(void)
 /* 0x00406940: load the level's texture, background and palette pictures if they changed */
 void board_load_level_art(void)
 {
-    int tex_changed, bg_changed, pal_changed, loaded = 0;
+    int bg_changed;
+    int pal_changed;
+    int loaded = 0;
+    int tex_changed;
 
-    tex_changed = strcmp(board_texture_name, level_set_get_texture()) != 0;
-    bg_changed = strcmp(board_bg_name, level_background()) != 0;
-    pal_changed = strcmp(board_palette_name, level_palette()) != 0;
+    tex_changed = strcmp(board_texture_name, level_set_get_texture());
+    bg_changed = strcmp(board_bg_name, level_background());
+    pal_changed = strcmp(board_palette_name, level_palette());
     if (tex_changed || bg_changed || pal_changed) {
         overcoat_clear();
         window_clear();

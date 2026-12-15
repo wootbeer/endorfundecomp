@@ -258,17 +258,23 @@ void gdrv_fill_bitmap(GBitmap *bmp, int width, int height, int x_off, int y_off,
 void gdrv_copy_bitmap(GBitmap *dst, int width, int height, int x_dst, int y_dst,
                       GBitmap *src, int x_src, int y_src)
 {
-    int dh = dst->height < 0 ? -dst->height : dst->height;
-    int sh = src->height < 0 ? -src->height : src->height;
-    BYTE *s = src->bits + src->stride * (sh - y_src - height) + x_src;
-    BYTE *d = dst->bits + dst->stride * (dh - y_dst - height) + x_dst;
+    int sh = src->height;
+    BYTE *s;
+    int dh = dst->height;
+    BYTE *d;
     int x;
 
+    if (sh < 0)
+        sh = -sh;
+    if (dh < 0)
+        dh = -dh;
+    s = src->bits + src->stride * (sh - y_src - height) + x_src;
+    d = dst->bits + dst->stride * (dh - y_dst - height) + x_dst;
     for (; height > 0; height--) {
-        for (x = 0; x < width; x++)
-            d[x] = s[x];
-        s += src->stride;
-        d += dst->stride;
+        for (x = width; x > 0; x--)
+            *d++ = *s++;
+        s += src->stride - width;
+        d += dst->stride - width;
     }
 }
 
