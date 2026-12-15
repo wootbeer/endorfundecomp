@@ -98,19 +98,19 @@
 int board_set_palette(const BYTE *rgb, int unused)
 {
     RGBQUAD q[256];
-    int i, k;
+    int i, k = 256;
+    RGBQUAD *e, *f;
 
     for (i = 0; i < 256; i++) {
-        board_base_palette[i].peRed = q[i].rgbRed = (BYTE)(rgb[3 * i] << 2);
-        board_base_palette[i].peGreen = q[i].rgbGreen = (BYTE)(rgb[3 * i + 1] << 2);
-        board_base_palette[i].peBlue = q[i].rgbBlue = (BYTE)(rgb[3 * i + 2] << 2);
+        q[i].rgbRed = board_base_palette[i].peRed = (BYTE)(rgb[3 * i] << 2);
+        q[i].rgbGreen = board_base_palette[i].peGreen = (BYTE)(rgb[3 * i + 1] << 2);
+        q[i].rgbBlue = board_base_palette[i].peBlue = (BYTE)(rgb[3 * i + 2] << 2);
         board_base_palette[i].peFlags = PC_RESERVED;
     }
-    k = 256;
     if (display_16_colours) {
-        for (k = 1; k < 7; k++) {
-            RGBQUAD *e = &q[203 + k];
-            RGBQUAD *f = &q[210 + 6 * (k - 1)];
+        e = &q[204];
+        f = &q[210];
+        for (k = 1; k < 7; k++, e++, f += 6) {
             e->rgbRed = (k & 1) ? 0xff : 0;
             e->rgbGreen = (k & 2) ? 0xff : 0;
             e->rgbBlue = (k & 4) ? 0xff : 0;
@@ -1261,8 +1261,11 @@ void board_show_lose_picture(void)
  * one */
 Texture *board_make_texture(GBitmap *bmp, int x, int y, Texture *tex)
 {
-    BYTE *src, *dst;
-    int i, k;
+    int i;
+    int k;
+    BYTE *src;
+    BYTE *dst;
+    int skip;
 
     if (!tex) {
         tex = (Texture *)malloc(25);
@@ -1278,12 +1281,14 @@ Texture *board_make_texture(GBitmap *bmp, int x, int y, Texture *tex)
             return NULL;
         }
     }
-    src = bmp->bits + (bmp->height - y - 1) * bmp->stride + x;
+    skip = bmp->stride;
+    src = bmp->bits + (bmp->height - y - 1) * skip + x;
+    skip += 64;
     dst = tex->bits;
     for (i = 64; i; i--) {
         for (k = 64; k; k--)
             *dst++ = *src++;
-        src -= bmp->stride + 64;
+        src -= skip;
     }
     return tex;
 }
