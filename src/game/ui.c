@@ -189,24 +189,47 @@ INT_PTR high_scores_dialog(HWND parent, LPCSTR name)
     return r;
 }
 
-/* the controls with the grey background: the 32 names, scores and level counts */
-static const short high_scores_controls[] = {
-    0xd5, 0xb5, 0xb6, 0xbf, 0xc9, 0xc0, 0xca, 0xb7, 0xc1, 0xcb, 0xd0, 0xb8, 0xc2, 0xcc, 0xb9, 0xc3,
-    0xcd, 0xba, 0xc4, 0xce, 0xbb, 0xc5, 0xcf, 0xbc, 0xc6, 0xbd, 0xc7, 0xd1, 0xbe, 0xc8, 0xd2, 0xd6};
-
 /* 0x00412170: the generated part of the dialog procedure (scores_proc calls it) */
 INT_PTR high_scores_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     int handled = 0;
-    size_t i;
-    int id;
 
     if (bld_dialog_user_proc(hwnd, msg, wparam, lparam, 6, 0, &handled))
         return handled;
     switch (msg) {
     case WM_DESTROY:
-        for (i = 0; i < sizeof high_scores_controls / sizeof high_scores_controls[0]; i++)
-            bld_free_brush(GetDlgItem(hwnd, high_scores_controls[i]));
+        bld_free_brush(GetDlgItem(hwnd, 0xd5));
+        bld_free_brush(GetDlgItem(hwnd, 0xb5));
+        bld_free_brush(GetDlgItem(hwnd, 0xb6));
+        bld_free_brush(GetDlgItem(hwnd, 0xbf));
+        bld_free_brush(GetDlgItem(hwnd, 0xc9));
+        bld_free_brush(GetDlgItem(hwnd, 0xc0));
+        bld_free_brush(GetDlgItem(hwnd, 0xca));
+        bld_free_brush(GetDlgItem(hwnd, 0xb7));
+        bld_free_brush(GetDlgItem(hwnd, 0xc1));
+        bld_free_brush(GetDlgItem(hwnd, 0xcb));
+        bld_free_brush(GetDlgItem(hwnd, 0xd0));
+        bld_free_brush(GetDlgItem(hwnd, 0xb8));
+        bld_free_brush(GetDlgItem(hwnd, 0xc2));
+        bld_free_brush(GetDlgItem(hwnd, 0xcc));
+        bld_free_brush(GetDlgItem(hwnd, 0xb9));
+        bld_free_brush(GetDlgItem(hwnd, 0xc3));
+        bld_free_brush(GetDlgItem(hwnd, 0xcd));
+        bld_free_brush(GetDlgItem(hwnd, 0xba));
+        bld_free_brush(GetDlgItem(hwnd, 0xc4));
+        bld_free_brush(GetDlgItem(hwnd, 0xce));
+        bld_free_brush(GetDlgItem(hwnd, 0xbb));
+        bld_free_brush(GetDlgItem(hwnd, 0xc5));
+        bld_free_brush(GetDlgItem(hwnd, 0xcf));
+        bld_free_brush(GetDlgItem(hwnd, 0xbc));
+        bld_free_brush(GetDlgItem(hwnd, 0xc6));
+        bld_free_brush(GetDlgItem(hwnd, 0xbd));
+        bld_free_brush(GetDlgItem(hwnd, 0xc7));
+        bld_free_brush(GetDlgItem(hwnd, 0xd1));
+        bld_free_brush(GetDlgItem(hwnd, 0xbe));
+        bld_free_brush(GetDlgItem(hwnd, 0xc8));
+        bld_free_brush(GetDlgItem(hwnd, 0xd2));
+        bld_free_brush(GetDlgItem(hwnd, 0xd6));
         break;
     case WM_DRAWITEM:
         if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
@@ -214,8 +237,38 @@ INT_PTR high_scores_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         break;
     case WM_INITDIALOG:
         handled = 1;
-        for (i = 0; i < sizeof high_scores_controls / sizeof high_scores_controls[0]; i++)
-            bld_set_brush(GetDlgItem(hwnd, high_scores_controls[i]), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xd5), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xb5), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xb6), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xbf), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc9), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc0), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xca), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xb7), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc1), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xcb), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xd0), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xb8), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc2), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xcc), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xb9), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc3), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xcd), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xba), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc4), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xce), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xbb), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc5), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xcf), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xbc), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc6), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xbd), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc7), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xd1), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xbe), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xc8), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xd2), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0xd6), DIALOG_GREY);
         break;
     case WM_COMMAND:
         /* a menu command or an accelerator */
@@ -231,8 +284,101 @@ INT_PTR high_scores_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 1);
-        id = GetDlgCtrlID((HWND)lparam);
-        if (id >= 0xb5 && id <= 0xd6 && id != 0xd3 && id != 0xd4) {
+        switch (GetDlgCtrlID((HWND)lparam)) {
+        case 0xd5:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xb5:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xb6:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xbf:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc9:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc0:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xca:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xb7:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc1:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xcb:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xd0:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xb8:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc2:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xcc:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xb9:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc3:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xcd:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xba:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc4:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xce:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xbb:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc5:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xcf:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xbc:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc6:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xbd:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc7:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xd1:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xbe:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xc8:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xd2:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0xd6:
             SetBkMode((HDC)wparam, TRANSPARENT);
             return (INT_PTR)bld_control_brush((HWND)lparam);
         }
@@ -257,18 +403,23 @@ INT_PTR select_game_dialog(HWND parent, LPCSTR name)
 /* 0x00412bd0 */
 INT_PTR select_game_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    static const short freed[] = {0x69, 0x65, 0x7d, 0x68, 0x64, 0x66, 0x6b, 0x81, 0x83, 0x82};
-    static const short grey[] = {0x68, 0x64, 0x66, 0x6b};
     int handled = 0;
     PAINTSTRUCT ps;
-    size_t i;
 
     if (bld_dialog_user_proc(hwnd, msg, wparam, lparam, 6, 0, &handled))
         return handled;
     switch (msg) {
     case WM_DESTROY:
-        for (i = 0; i < sizeof freed / sizeof freed[0]; i++)
-            bld_free_brush(GetDlgItem(hwnd, freed[i]));
+        bld_free_brush(GetDlgItem(hwnd, 0x69));
+        bld_free_brush(GetDlgItem(hwnd, 0x65));
+        bld_free_brush(GetDlgItem(hwnd, 0x7d));
+        bld_free_brush(GetDlgItem(hwnd, 0x68));
+        bld_free_brush(GetDlgItem(hwnd, 0x64));
+        bld_free_brush(GetDlgItem(hwnd, 0x66));
+        bld_free_brush(GetDlgItem(hwnd, 0x6b));
+        bld_free_brush(GetDlgItem(hwnd, 0x81));
+        bld_free_brush(GetDlgItem(hwnd, 0x83));
+        bld_free_brush(GetDlgItem(hwnd, 0x82));
         bld_free_control_font(hwnd, 0x76); /* its font */
         bld_free_brush(GetDlgItem(hwnd, 0x76));
         bld_free_brush(GetDlgItem(hwnd, 0x84));
@@ -290,8 +441,10 @@ INT_PTR select_game_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         bld_set_brush(GetDlgItem(hwnd, 0x69), DIALOG_GREY);
         bld_set_brush(GetDlgItem(hwnd, 0x65), DIALOG_GREY);
         ShowWindow(GetDlgItem(hwnd, 0x7d), SW_HIDE);
-        for (i = 0; i < sizeof grey / sizeof grey[0]; i++)
-            bld_set_brush(GetDlgItem(hwnd, grey[i]), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x68), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x64), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x66), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x6b), DIALOG_GREY);
         bld_set_brush(GetDlgItem(hwnd, 0x81), RGB(255, 255, 255));
         bld_set_brush(GetDlgItem(hwnd, 0x83), RGB(255, 255, 255));
         bld_set_brush(GetDlgItem(hwnd, 0x82), RGB(255, 255, 255));
@@ -314,22 +467,43 @@ INT_PTR select_game_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 1);
         switch (GetDlgCtrlID((HWND)lparam)) {
+        case 0x64:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x65:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x66:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x68:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x69:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x6b:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x7d: /* the hidden frame */
+            break;
         case 0x81:
             SetTextColor((HDC)wparam, RGB(0, 0, 255));
-            break;
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
         case 0x82:
             SetTextColor((HDC)wparam, RGB(0, 0, 0));
-            break;
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
         case 0x83:
             SetTextColor((HDC)wparam, RGB(255, 0, 0));
-            break;
-        case 0x64: case 0x65: case 0x66: case 0x68: case 0x69: case 0x6b: case 0x84:
-            break;
-        default:
-            return handled;
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x84:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
         }
-        SetBkMode((HDC)wparam, TRANSPARENT);
-        return (INT_PTR)bld_control_brush((HWND)lparam);
+        break;
     }
     return handled;
 }
@@ -351,7 +525,6 @@ INT_PTR mouse_sensitivity_dialog(HWND parent, LPCSTR name)
 INT_PTR mouse_sensitivity_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     int handled = 0;
-    int id;
 
     if (bld_dialog_user_proc(hwnd, msg, wparam, lparam, 6, 0, &handled))
         return handled;
@@ -382,8 +555,11 @@ INT_PTR mouse_sensitivity_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 1);
-        id = GetDlgCtrlID((HWND)lparam);
-        if (id == 0x65 || id == 0x66) {
+        switch (GetDlgCtrlID((HWND)lparam)) {
+        case 0x66:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x65:
             SetBkMode((HDC)wparam, TRANSPARENT);
             return (INT_PTR)bld_control_brush((HWND)lparam);
         }
@@ -600,21 +776,20 @@ HWND status_dialog(HWND parent, LPCSTR name, int param)
     return hwnd;
 }
 
-static const short status_controls[] = {0x6c, 0x6d, 0x71, 0x72, 0x73};
-
 /* 0x00413ca0: the generated part of the status board's procedure */
 INT_PTR status_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     int handled = 0;
-    size_t i;
-    int id;
 
     if (bld_dialog_user_proc(hwnd, msg, wparam, lparam, 5, 0, &handled))
         return handled;
     switch (msg) {
     case WM_DESTROY:
-        for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
-            bld_free_brush(GetDlgItem(hwnd, status_controls[i]));
+        bld_free_brush(GetDlgItem(hwnd, 0x6c));
+        bld_free_brush(GetDlgItem(hwnd, 0x6d));
+        bld_free_brush(GetDlgItem(hwnd, 0x71));
+        bld_free_brush(GetDlgItem(hwnd, 0x72));
+        bld_free_brush(GetDlgItem(hwnd, 0x73));
         break;
     case WM_DRAWITEM:
         if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
@@ -627,8 +802,11 @@ INT_PTR status_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         handled = 1;
         if (GetParent(hwnd))
             bld_fit_client(GetParent(hwnd), hwnd);
-        for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
-            bld_set_brush(GetDlgItem(hwnd, status_controls[i]), RGB(0, 0, 0));
+        bld_set_brush(GetDlgItem(hwnd, 0x6c), RGB(0, 0, 0));
+        bld_set_brush(GetDlgItem(hwnd, 0x6d), RGB(0, 0, 0));
+        bld_set_brush(GetDlgItem(hwnd, 0x71), RGB(0, 0, 0));
+        bld_set_brush(GetDlgItem(hwnd, 0x72), RGB(0, 0, 0));
+        bld_set_brush(GetDlgItem(hwnd, 0x73), RGB(0, 0, 0));
         break;
     case WM_CTLCOLORMSGBOX:
     case WM_CTLCOLOREDIT:
@@ -639,13 +817,28 @@ INT_PTR status_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 5);
-        id = GetDlgCtrlID((HWND)lparam);
-        for (i = 0; i < sizeof status_controls / sizeof status_controls[0]; i++)
-            if (status_controls[i] == id) {
-                SetTextColor((HDC)wparam, DIALOG_GREY);
-                SetBkMode((HDC)wparam, TRANSPARENT);
-                return (INT_PTR)bld_control_brush((HWND)lparam);
-            }
+        switch (GetDlgCtrlID((HWND)lparam)) {
+        case 0x6c:
+            SetTextColor((HDC)wparam, DIALOG_GREY);
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x6d:
+            SetTextColor((HDC)wparam, DIALOG_GREY);
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x71:
+            SetTextColor((HDC)wparam, DIALOG_GREY);
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x72:
+            SetTextColor((HDC)wparam, DIALOG_GREY);
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x73:
+            SetTextColor((HDC)wparam, DIALOG_GREY);
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        }
         break;
     }
     return handled;
@@ -663,21 +856,20 @@ INT_PTR keymap_dialog(HWND parent, LPCSTR name)
     return r;
 }
 
-static const short keymap_controls[] = {0x6f, 0x69, 0x6c, 0x6b, 0x6a};
-
 /* 0x00414050 */
 INT_PTR keymap_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     int handled = 0;
-    size_t i;
-    int id;
 
     if (bld_dialog_user_proc(hwnd, msg, wparam, lparam, 6, 0, &handled))
         return handled;
     switch (msg) {
     case WM_DESTROY:
-        for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
-            bld_free_brush(GetDlgItem(hwnd, keymap_controls[i]));
+        bld_free_brush(GetDlgItem(hwnd, 0x6f));
+        bld_free_brush(GetDlgItem(hwnd, 0x69));
+        bld_free_brush(GetDlgItem(hwnd, 0x6c));
+        bld_free_brush(GetDlgItem(hwnd, 0x6b));
+        bld_free_brush(GetDlgItem(hwnd, 0x6a));
         break;
     case WM_DRAWITEM:
         if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
@@ -685,8 +877,11 @@ INT_PTR keymap_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         break;
     case WM_INITDIALOG:
         handled = 1;
-        for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
-            bld_set_brush(GetDlgItem(hwnd, keymap_controls[i]), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x6f), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x69), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x6c), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x6b), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x6a), DIALOG_GREY);
         break;
     case WM_COMMAND:
         if (lparam == 0 && bld_command(hwnd, msg, wparam, lparam))
@@ -701,12 +896,23 @@ INT_PTR keymap_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 1);
-        id = GetDlgCtrlID((HWND)lparam);
-        for (i = 0; i < sizeof keymap_controls / sizeof keymap_controls[0]; i++)
-            if (keymap_controls[i] == id) {
-                SetBkMode((HDC)wparam, TRANSPARENT);
-                return (INT_PTR)bld_control_brush((HWND)lparam);
-            }
+        switch (GetDlgCtrlID((HWND)lparam)) {
+        case 0x6f:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x69:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x6c:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x6b:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x6a:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        }
         break;
     }
     return handled;
