@@ -8,9 +8,7 @@
 const ExeDataEntry exe_data_table[] = {
     {0x0042bacc, &mouse_slider, sizeof mouse_slider}, /* ui.c */
     {0x00434000, &cube_faces, sizeof cube_faces}, /* board.c */
-    {0x00434078, &cube_points, sizeof cube_points}, /* board.c */
-    {0x004340d8, &cube_points_view, sizeof cube_points_view}, /* board.c */
-    {0x00434138, &cube_points_screen, sizeof cube_points_screen}, /* board.c */
+    {0x00434078, &cube, sizeof cube}, /* board.c */
     {0x00434198, &square_colours, sizeof square_colours}, /* board.c */
     {0x004341b0, &cube_textured, sizeof cube_textured}, /* board.c */
     {0x004341b8, &cube_colour_sets, sizeof cube_colour_sets}, /* board.c */
