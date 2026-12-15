@@ -370,7 +370,20 @@ main.c, wm_runtime.c):
   local declared later shifts the other `math3d.c` functions' code. 4 bytes stay off: the
   operand order of `out->y`'s sum. `ReadDibBitmapInfo` declares the `BITMAPCOREHEADER` inside
   the `if` block, so it shares a stack slot and the frame matches; only the `GlobalAlloc`
-  size (`lea ecx,[eax+ebp*4]`) still differs.
+  size (`lea ecx,[eax+ebp*4]`) differed until `OpenDIB` matched: with no change of its own
+  it now matches too, like the other operand orders below that move with the file.
+- Five more `dib.c` functions came from code shape. `OpenDIB` keeps the image size in one
+  local and the new block's size in another (`total`, worked out before the unlock), and sets
+  `bi = NULL` when the resize fails. `CreateDibPalette` has a single `return hpal` (the
+  halftone palette in an `else`), walks `rgb++` in its loop, and declares `rgb` last.
+  `DibSetUsage` is a `switch` (`DIB_PAL_COLORS` and `DIB_PAL_INDICES` both write indices,
+  `default` the colours), `*idx++ = i`, `n >= 256`, and `int i, n`; with `int n, i` the loop
+  compare turned round once `OpenDIB` changed. `DibToDib`'s `bits` is a `UINT` and `p` is set
+  in an `else`. `DibFromBitmap` also takes `UINT bits`, uses `HALFTONE`, keeps `ncol = 0`,
+  switches on `bits`, saves the old palette in `hpal`, and sets `p = NULL` in the `else`, so
+  both failure paths share their tail. Only one jump is left (244 bytes, all a 1-byte shift):
+  the EXE tests `biSizeImage` the second time with `mov eax; test eax,eax`, so the first
+  test's `jne` lands on it; CL turns every form tried into `cmp [mem],0` and jumps past.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in

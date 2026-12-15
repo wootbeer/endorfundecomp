@@ -15,7 +15,7 @@ BITMAPINFOHEADER *OpenDIB(LPCSTR name)
     OFSTRUCT of;
     HFILE fh;
     BITMAPINFOHEADER *bi, *p;
-    DWORD size;
+    DWORD size, total;
     int ncol;
 
     fh = OpenFile(name, &of, OF_READ);
@@ -29,19 +29,20 @@ BITMAPINFOHEADER *OpenDIB(LPCSTR name)
     ncol = bi->biClrUsed;
     if (ncol == 0 && bi->biBitCount <= 8)
         ncol = 1 << bi->biBitCount;
-    size += ncol * 4 + bi->biSize;
+    total = ncol * 4 + bi->biSize + size;
     GlobalUnlock(GlobalHandle(bi));
-    p = (BITMAPINFOHEADER *)GlobalLock(GlobalReAlloc(GlobalHandle(bi), size, 0));
+    p = (BITMAPINFOHEADER *)GlobalLock(GlobalReAlloc(GlobalHandle(bi), total, 0));
     if (!p) {
         GlobalUnlock(GlobalHandle(bi));
         GlobalFree(GlobalHandle(bi));
-    }
-    bi = p;
+        bi = NULL;
+    } else
+        bi = p;
     if (bi) {
         ncol = bi->biClrUsed;
         if (ncol == 0 && bi->biBitCount <= 8)
             ncol = 1 << bi->biBitCount;
-        _hread(fh, (BYTE *)bi + ncol * 4 + bi->biSize, bi->biSizeImage);
+        _hread(fh, (BYTE *)bi + ncol * 4 + bi->biSize, size);
     }
     _lclose(fh);
     return bi;
@@ -80,10 +81,10 @@ BOOL WriteDIB(LPCSTR name, BITMAPINFOHEADER *bi)
 HPALETTE CreateDibPalette(BITMAPINFOHEADER *bi)
 {
     LOGPALETTE *pal;
-    RGBQUAD *rgb;
     HPALETTE hpal = NULL;
     HDC dc;
     int n, i;
+    RGBQUAD *rgb;
 
     if (!bi)
         return NULL;
@@ -93,23 +94,24 @@ HPALETTE CreateDibPalette(BITMAPINFOHEADER *bi)
     if (n > 0) {
         rgb = (RGBQUAD *)((BYTE *)bi + bi->biSize);
         pal = (LOGPALETTE *)LocalAlloc(LPTR, n * 4 + 8);
-        if (!pal)
-            return NULL;
-        pal->palNumEntries = (WORD)n;
-        pal->palVersion = 0x300;
-        for (i = 0; i < n; i++) {
-            pal->palPalEntry[i].peRed = rgb[i].rgbRed;
-            pal->palPalEntry[i].peGreen = rgb[i].rgbGreen;
-            pal->palPalEntry[i].peBlue = rgb[i].rgbBlue;
-            pal->palPalEntry[i].peFlags = 0;
+        if (pal) {
+            pal->palNumEntries = (WORD)n;
+            pal->palVersion = 0x300;
+            for (i = 0; i < n; i++) {
+                pal->palPalEntry[i].peRed = rgb->rgbRed;
+                pal->palPalEntry[i].peGreen = rgb->rgbGreen;
+                pal->palPalEntry[i].peBlue = rgb->rgbBlue;
+                pal->palPalEntry[i].peFlags = 0;
+                rgb++;
+            }
+            hpal = CreatePalette(pal);
+            LocalFree(pal);
         }
-        hpal = CreatePalette(pal);
-        LocalFree(pal);
-        return hpal;
+    } else {
+        dc = GetDC(NULL);
+        hpal = CreateHalftonePalette(dc);
+        ReleaseDC(NULL, dc);
     }
-    dc = GetDC(NULL);
-    hpal = CreateHalftonePalette(dc);
-    ReleaseDC(NULL, dc);
     return hpal;
 }
 
@@ -188,15 +190,14 @@ BITMAPINFOHEADER *ReadDibBitmapInfo(HFILE fh)
 }
 
 /* 0x00403a60: a packed DIB from a device-dependent bitmap */
-BITMAPINFOHEADER *DibFromBitmap(HBITMAP hbm, DWORD compression, WORD bits, HPALETTE hpal, UINT usage)
+BITMAPINFOHEADER *DibFromBitmap(HBITMAP hbm, DWORD compression, UINT bits, HPALETTE hpal, UINT usage)
 {
     BITMAP bm;
     BITMAPINFOHEADER *bi, *p;
     DWORD *masks;
     HDC dc;
-    HPALETTE old;
-    int ncol;
-    BYTE *bitsp;
+    int ncol = 0;
+    int n;
 
     if (!hbm)
         return NULL;
@@ -213,7 +214,7 @@ BITMAPINFOHEADER *DibFromBitmap(HBITMAP hbm, DWORD compression, WORD bits, HPALE
     bi->biWidth = bm.bmWidth;
     bi->biHeight = bm.bmHeight;
     bi->biPlanes = 1;
-    bi->biBitCount = bits;
+    bi->biBitCount = (WORD)bits;
     bi->biCompression = compression;
     bi->biSizeImage = 0;
     bi->biXPelsPerMeter = 0;
@@ -224,28 +225,32 @@ BITMAPINFOHEADER *DibFromBitmap(HBITMAP hbm, DWORD compression, WORD bits, HPALE
         bi->biClrUsed = 1 << bi->biBitCount;
     if (compression == BI_BITFIELDS) {
         masks = (DWORD *)((BYTE *)bi + bi->biSize);
-        if (bits == 16) {
+        switch (bits) {
+        case 16:
             masks[0] = 0xf800;
             masks[1] = 0x07e0;
             masks[2] = 0x001f;
-        } else if (bits == 24 || bits == 32) {
+            break;
+        case 24:
+        case 32:
             masks[0] = 0x0000ff;
             masks[1] = 0x00ff00;
             masks[2] = 0xff0000;
+            break;
         }
     }
     dc = CreateCompatibleDC(NULL);
-    old = SelectPalette(dc, hpal, FALSE);
+    hpal = SelectPalette(dc, hpal, FALSE);
     RealizePalette(dc);
-    SetStretchBltMode(dc, COLORONCOLOR);
+    SetStretchBltMode(dc, HALFTONE);
     /* first call fills in biSizeImage */
     GetDIBits(dc, hbm, 0, bi->biHeight, NULL, (BITMAPINFO *)bi, usage);
     if (bi->biClrUsed == 0 && bi->biBitCount <= 8)
         bi->biClrUsed = 1 << bi->biBitCount;
     if (bi->biSizeImage == 0)
-        bi->biSizeImage = DIB_WIDTH_BYTES(bi->biBitCount * bi->biWidth) * bi->biHeight;
+        bi->biSizeImage = ((DWORD)bi->biBitCount * bi->biWidth + 31) / 32 * 4 * bi->biHeight;
     if (bi->biSizeImage == 0) {
-        bi->biSizeImage = DIB_WIDTH_BYTES(bi->biBitCount * bi->biWidth) * bi->biHeight;
+        bi->biSizeImage = ((DWORD)bi->biBitCount * bi->biWidth + 31) / 32 * 4 * bi->biHeight;
         if (compression != BI_RGB)
             bi->biSizeImage = bi->biSizeImage * 3 / 2;
     }
@@ -253,13 +258,12 @@ BITMAPINFOHEADER *DibFromBitmap(HBITMAP hbm, DWORD compression, WORD bits, HPALE
     p = (BITMAPINFOHEADER *)GlobalLock(GlobalReAlloc(GlobalHandle(bi),
                                        bi->biClrUsed * 4 + bi->biSize + bi->biSizeImage, 0));
     if (p) {
-        bitsp = DIB_PTR(p);
-        bits = (WORD)GetDIBits(dc, hbm, 0, p->biHeight, bitsp, (BITMAPINFO *)p, usage);
+        n = GetDIBits(dc, hbm, 0, p->biHeight, DIB_PTR(p), (BITMAPINFO *)p, usage);
         if (p->biClrUsed == 0 && p->biBitCount <= 8)
             p->biClrUsed = 1 << p->biBitCount;
         if (p->biSizeImage == 0)
-            p->biSizeImage = DIB_WIDTH_BYTES(p->biBitCount * p->biWidth) * p->biHeight;
-        if (bits == 0) {        /* GetDIBits failed */
+            p->biSizeImage = ((DWORD)p->biBitCount * p->biWidth + 31) / 32 * 4 * p->biHeight;
+        if (n == 0) {           /* GetDIBits failed */
             GlobalUnlock(GlobalHandle(p));
             GlobalFree(GlobalHandle(p));
             p = NULL;
@@ -267,8 +271,9 @@ BITMAPINFOHEADER *DibFromBitmap(HBITMAP hbm, DWORD compression, WORD bits, HPALE
     } else {
         GlobalUnlock(GlobalHandle(bi));
         GlobalFree(GlobalHandle(bi));
+        p = NULL;
     }
-    SelectPalette(dc, old, FALSE);
+    SelectPalette(dc, hpal, FALSE);
     DeleteDC(dc);
     return p;
 }
@@ -319,28 +324,32 @@ BOOL DibSetUsage(BITMAPINFOHEADER *bi, HPALETTE hpal, UINT usage)
     n = DIB_NUM_COLORS(bi);
     if (n == 3 && bi->biCompression == BI_BITFIELDS)
         n = 0;
-    if (n <= 0)
-        return TRUE;
-    if (usage == DIB_PAL_COLORS) {
-        idx = (WORD *)((BYTE *)bi + bi->biSize);
-        for (i = 0; i < n; i++)
-            idx[i] = (WORD)i;
-    } else if (usage != DIB_PAL_INDICES) {
-        if (n > 256)
-            n = 256;
-        GetPaletteEntries(hpal, 0, n, pe);
+    if (n > 0) {
         rgb = (RGBQUAD *)((BYTE *)bi + bi->biSize);
-        for (i = 0; i < n; i++) {
-            rgb[i].rgbRed = pe[i].peRed;
-            rgb[i].rgbGreen = pe[i].peGreen;
-            rgb[i].rgbBlue = pe[i].peBlue;
-            rgb[i].rgbReserved = 0;
+        idx = (WORD *)rgb;
+        switch (usage) {
+        case DIB_PAL_COLORS:
+        case DIB_PAL_INDICES:
+            for (i = 0; i < n; i++)
+                *idx++ = (WORD)i;
+            break;
+        default:
+            if (n >= 256)
+                n = 256;
+            GetPaletteEntries(hpal, 0, n, pe);
+            for (i = 0; i < n; i++) {
+                rgb[i].rgbRed = pe[i].peRed;
+                rgb[i].rgbGreen = pe[i].peGreen;
+                rgb[i].rgbBlue = pe[i].peBlue;
+                rgb[i].rgbReserved = 0;
+            }
+            break;
         }
     }
     return TRUE;
 }
 
-MATCH_PAD(StretchDibBlt, 8)
+MATCH_PAD(StretchDibBlt, 1)
 /* 0x00403ed0: x, y, dx, dy, the DIB, x0, y0, dx0, dy0, rop, usage. -1 sizes mean the DIB's. */
 BOOL StretchDibBlt(HDC dc, int x, int y, int dx, int dy, BITMAPINFOHEADER *bi, int x0, int y0,
                    int dx0, int dy0, DWORD rop, UINT usage)
@@ -424,11 +433,11 @@ BITMAPINFOHEADER *CreateDib(int bits, int dx, int dy)
 }
 
 /* 0x00404120: re-encode a DIB at another depth through a bitmap */
-BITMAPINFOHEADER *DibToDib(BITMAPINFOHEADER *bi, WORD bits, DWORD compression)
+BITMAPINFOHEADER *DibToDib(BITMAPINFOHEADER *bi, UINT bits, DWORD compression)
 {
     HPALETTE hpal = NULL;
     HBITMAP hbm;
-    BITMAPINFOHEADER *p = NULL;
+    BITMAPINFOHEADER *p;
 
     if (!bi)
         return NULL;
@@ -437,6 +446,8 @@ BITMAPINFOHEADER *DibToDib(BITMAPINFOHEADER *bi, WORD bits, DWORD compression)
     hbm = BitmapFromDib(bi, hpal, (UINT)-1);
     if (hbm)
         p = DibFromBitmap(hbm, compression, bits, hpal, 0);
+    else
+        p = NULL;
     if (hbm)
         DeleteObject(hbm);
     if (hpal)
