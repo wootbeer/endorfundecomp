@@ -727,9 +727,8 @@ void games_free(void)
 
 /* 0x004107a0: fill a list box with the games of a music mode (kind) and Game Experience
  * (EXP_ALL for any), ordered by difficulty and then by title. The select dialog passes a
- * fourth argument (select_unused) that is never read: "..." keeps it out of prototypes.h's
- * symbol count */
-void games_fill_listbox(HWND lb, int kind, int want, ...)
+ * fourth argument (select_unused) that is never read */
+void games_fill_listbox(HWND lb, int kind, int want, int unused)
 {
     char text[32];
     GameEntry *e;
@@ -862,7 +861,7 @@ int scores_save(void)
     ck.size = (WORD)scores_size();
     if (_lwrite(f, (LPCSTR)&hdr, 6) == 6 && _lwrite(f, (LPCSTR)&ck, 6) == 6) {
         size = ck.size;
-        if (_lwrite(f, (LPCSTR)scores_buffer(size), size) == size) {
+        if (_lwrite(f, (LPCSTR)scores_buffer(), size) == size) {
             _lclose(f);
             scores_set_saved();
             return 0;
@@ -897,7 +896,7 @@ int scores_load(void)
     if (_lread(f, &hdr, 6) == 6 && strncmp(hdr.id, "EHSC", 4) == 0 && hdr.version == 1 &&
         _lread(f, &ck, 6) == 6 && strncmp(ck.id, "HISC", 4) == 0) {
         size = ck.size;
-        if (_lread(f, scores_buffer(size), size) == size)
+        if (_lread(f, scores_buffer(), size) == size)
             err = 0;
     }
     if (err) {
@@ -909,7 +908,6 @@ int scores_load(void)
     return err;
 }
 
-MATCH_PAD(files_load_window_rect, 17)
 /* 0x00410e10: the window's place from Endorfun.ini in the program's directory; right is -1
  * for maximized */
 void files_load_window_rect(RECT *r)

@@ -276,6 +276,7 @@ void cube_landed(int pos, int set)
     next_level(0);
 }
 
+MATCH_PAD(life_force_place, 1)
 /* 0x00418870: put the next Life Force on the board, colour `colour` (a random one, not
  * the last one's, when out of range) */
 void life_force_place(int colour)
@@ -307,7 +308,7 @@ void life_force_place(int colour)
     game.squares[pos].points = game.life_forces[stage].points;
 }
 
-MATCH_PAD(life_force_choose_next, 3)
+MATCH_PAD(life_force_choose_next, 2)
 /* 0x00418960: choose where the Life Force goes next: `distance` squares from where it is, in a
  * random direction (anywhere when distance is -1) */
 void life_force_choose_next(void)
@@ -1493,8 +1494,9 @@ int scores_size(void)
     return sizeof(HighScores);
 }
 
-/* 0x0041aa00: the size is not looked at */
-HighScores *scores_buffer(int size)
+/* 0x0041aa00: the high-score table, for reading or writing whole (its callers push no
+ * argument) */
+HighScores *scores_buffer(void)
 {
     return &high_scores;
 }

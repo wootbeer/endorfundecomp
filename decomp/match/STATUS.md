@@ -7,13 +7,13 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**461 of 590 functions match.**
+**466 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
-| board.c | 57 | 74 |
+| board.c | 59 | 74 |
 | dib.c | 4 | 18 |
-| files.c | 42 | 55 |
+| files.c | 45 | 55 |
 | game.c | 95 | 110 |
 | gdrv.c | 16 | 22 |
 | ilbm.c | 8 | 16 |
@@ -48,6 +48,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00404eb0 | `board_reset_palette` | 166 |  |
 | 0x00404f60 | `board_palette_tick` | 58 |  |
 | 0x004058b0 | `cube_reset_points` | 139 |  |
+| 0x00405940 | `board_init` | 664 | 10 |
 | 0x00405be0 | `board_show` | 112 |  |
 | 0x00405c50 | `board_free` | 356 | 7 |
 | 0x00405fc0 | `cube_save_area` | 134 |  |
@@ -79,7 +80,6 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00406f40 | `board_get_fov` | 26 | 2 |
 | 0x00406f60 | `board_get_distance` | 26 | 2 |
 | 0x00406f80 | `board_set_view_count` | 20 |  |
-| 0x00406fa0 | `board_select_view` | 33 |  |
 | 0x00406fd0 | `board_set_view` | 10 |  |
 | 0x00406fe0 | `board_set_rot_x` | 32 | 1 |
 | 0x00407000 | `board_set_rot_y` | 32 | 1 |
@@ -95,12 +95,14 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x004071c0 | `board_show_again` | 18 |  |
 | 0x004071e0 | `board_show_win_picture` | 15 |  |
 | 0x004071f0 | `board_show_lose_picture` | 19 |  |
+| 0x00407210 | `board_make_texture` | 170 | 2 |
 | 0x004072c0 | `board_get_origin_y` | 6 |  |
 | 0x004072d0 | `palette_cycling_enabled` | 6 |  |
 | 0x004072e0 | `palette_cycling_enable` | 19 |  |
 | 0x00407300 | `cube_get_textured` | 6 |  |
 | 0x00407310 | `cube_set_textured` | 48 |  |
 | 0x00407340 | `board_colour_animation` | 6 |  |
+| 0x00407350 | `board_make_textures` | 329 | 3 |
 | 0x00407ff0 | `view_rotate` | 264 |  |
 | 0x00408100 | `view_look_at` | 1109 | 8 |
 | 0x00408560 | `view_project_f` | 96 |  |
@@ -221,6 +223,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040e9d0 | `sound_play_loop` | 297 |  |
 | 0x0040eb00 | `sound_stop` | 11 |  |
 | 0x0040ec60 | `wav_load` | 128 |  |
+| 0x0040ef40 | `files_init` | 136 | 3 |
 | 0x0040f2a0 | `files_true` | 6 |  |
 | 0x0040f2b0 | `files_error` | 51 |  |
 | 0x0040f530 | `files_read_level_title` | 240 | 5 |
@@ -252,11 +255,13 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00410270 | `files_ask_save_name` | 416 | 4 |
 | 0x00410410 | `files_save_as` | 31 |  |
 | 0x00410680 | `games_add` | 224 |  |
+| 0x00410760 | `games_free` | 61 | 2 |
 | 0x00410970 | `games_remember` | 16 |  |
 | 0x00410980 | `games_restore` | 176 | 1 |
 | 0x00410a30 | `games_select` | 186 | 1 |
 | 0x00410af0 | `games_description` | 81 | 1 |
 | 0x00410b50 | `scores_path` | 146 | 3 |
+| 0x00410bf0 | `scores_save` | 268 | 5 |
 | 0x00410e10 | `files_load_window_rect` | 144 | 12 |
 | 0x00410ea0 | `files_save_window_rect` | 245 | 17 |
 | 0x00411180 | `messages_free` | 33 |  |
