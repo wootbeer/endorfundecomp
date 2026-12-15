@@ -1303,10 +1303,13 @@ HWND overcoat_show(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x004151b0: the overcoat's procedure. It covers the game window's caption and menu bar. */
 LRESULT CALLBACK overcoat_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    RECT wr, cr;
+    RECT wr;
+    RECT cr;
     PAINTSTRUCT ps;
     HWND game;
-    int width, dx;
+    int width;
+    int height;
+    int dx;
 
     switch (msg) {
     case WM_CREATE:
@@ -1317,7 +1320,9 @@ LRESULT CALLBACK overcoat_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         width = cr.right - cr.left;
         ClientToScreen(game, (POINT *)&cr);
         dx = cr.left - wr.left;
-        MoveWindow(hwnd, wr.left + dx, wr.top + dx, width, (cr.top - wr.top) - dx, FALSE);
+        height = cr.top - wr.top - dx;
+        MoveWindow(hwnd, wr.left + dx, wr.top + dx, width, height, FALSE);
+
         return 0;
     case WM_PAINT:
         BeginPaint(hwnd, &ps);
@@ -1493,15 +1498,19 @@ INT_PTR ui_new_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     char text[128];
-    COLORREF colours[3];
     DRAWITEMSTRUCT *dis;
     COLORREF bg, fg;
     HBRUSH brush;
     HWND lb;
-    int i, height;
+    int i;
+    WORD notify;
 
     switch (msg) {
-    case WM_DRAWITEM:
+    default:
+        return select_game_bld_proc(hwnd, msg, wparam, lparam);
+    case WM_DRAWITEM: {
+        COLORREF colours[3];
+
         dis = (DRAWITEMSTRUCT *)lparam;
         colours[0] = RGB(0, 0, 255);
         colours[1] = RGB(255, 0, 0);
@@ -1525,11 +1534,15 @@ INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpa
         SetBkMode(dis->hDC, TRANSPARENT);
         TextOut(dis->hDC, dis->rcItem.left, dis->rcItem.top, text, lstrlen(text));
         DeleteObject(brush);
-        return 1;
-    case WM_MEASUREITEM:
+        break;
+    }
+    case WM_MEASUREITEM: {
+        int height;
+
         text_size(hwnd, load_string(48, 0), NULL, &height);
         ((MEASUREITEMSTRUCT *)lparam)->itemHeight = height;
-        return 1;
+        break;
+    }
     case WM_INITDIALOG:
         select_kind = game_get_music_mode();
         SendMessage(GetDlgItem(hwnd, play_mode_buttons[play_mode]), BM_SETCHECK, 1, 0);
@@ -1538,39 +1551,42 @@ INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpa
         ui_center_dialog(main_hwnd, hwnd);
         return select_game_bld_proc(hwnd, msg, wparam, lparam);
     case WM_COMMAND:
+        notify = HIWORD(wparam);
         switch (LOWORD(wparam)) {
+        default:
+            return select_game_bld_proc(hwnd, msg, wparam, lparam);
         case IDCANCEL:
             if (!select_game_bld_proc(hwnd, msg, wparam, lparam))
                 EndDialog(hwnd, IDCANCEL);
-            return 1;
+            break;
         case 0x64:
             play_mode = EXP_LONGEVITY;
             select_fill(hwnd);
-            return 1;
+            break;
         case 0x65:
             play_mode = EXP_QUICKENING;
             select_fill(hwnd);
-            return 1;
+            break;
         case 0x66:
             play_mode = EXP_ABUNDANCE;
             select_fill(hwnd);
-            return 1;
+            break;
+        case 0x67:
+            if (notify == LBN_DBLCLK)
+                goto ok;
+            lb = GetDlgItem(hwnd, 0x67);
+            i = (int)SendMessage(lb, LB_GETCURSEL, 0, 0);
+            if (i >= 0) {
+                SendMessage(lb, LB_GETTEXT, i, (LPARAM)text);
+                SetWindowText(GetDlgItem(hwnd, 0x76), games_description(text));
+            }
+            break;
         case 0x6b:
             play_mode = EXP_ALL;
             select_fill(hwnd);
-            return 1;
-        case 0x67:
-            if (HIWORD(wparam) != LBN_DBLCLK) {
-                lb = GetDlgItem(hwnd, 0x67);
-                i = (int)SendMessage(lb, LB_GETCURSEL, 0, 0);
-                if (i >= 0) {
-                    SendMessage(lb, LB_GETTEXT, i, (LPARAM)text);
-                    SetWindowText(GetDlgItem(hwnd, 0x76), games_description(text));
-                }
-                return 1;
-            }
-            /* a double click is OK */
+            break;
         case IDOK:
+        ok:
             lb = GetDlgItem(hwnd, 0x67);
             i = (int)SendMessage(lb, LB_GETCURSEL, 0, 0);
             if (i >= 0) {
@@ -1581,11 +1597,11 @@ INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpa
                 game_new();
             } else
                 files_error(hwnd, load_string(57, 0), "");      /* "No Game Experience selected!" */
-            return 1;
+            break;
         }
         break;
     }
-    return select_game_bld_proc(hwnd, msg, wparam, lparam);
+    return 1;
 }
 
 /* 0x00415d70 */
