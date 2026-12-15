@@ -114,7 +114,7 @@ def coff_functions(obj):
         code, rels, _ = sects[sec - 1]
         ends = sorted(v for s_, v, k, t, c in syms if k == sec and v > value and t == 0x20)
         end = ends[0] if ends else len(code)
-        name = sname[1:] if sname.startswith('_') else sname
+        name = (sname[1:] if sname.startswith('_') else sname).split('@')[0]   # stdcall: _name@n
         out[name] = (code[value:end], [(r - value, by_index.get(si), t) for r, si, t in rels
                                        if value <= r < end])
     return out

@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**422 of 580 functions match.**
+**423 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -17,7 +17,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | game.c | 91 | 110 |
 | gdrv.c | 13 | 22 |
 | ilbm.c | 7 | 16 |
-| main.c | 20 | 22 |
+| main.c | 20 | 24 |
 | math3d.c | 18 | 24 |
 | matrix.c | 0 | 2 |
 | memory.c | 3 | 3 |
@@ -27,7 +27,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
-| ui.c | 50 | 69 |
+| ui.c | 51 | 77 |
 | view3d.c | 2 | 4 |
 | window.c | 14 | 20 |
 | wm_runtime.c | 68 | 90 |
@@ -264,6 +264,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00414300 | `status_create` | 77 | 2 |
 | 0x00414610 | `score_register` | 16 |  |
 | 0x00414620 | `score_init_2` | 5 |  |
+| 0x00414760 | `score_proc` | 84 |  |
 | 0x004147c0 | `score_paint` | 50 |  |
 | 0x00414800 | `status_show_level` | 322 | 3 |
 | 0x004149d0 | `scores_show` | 26 |  |
