@@ -441,6 +441,13 @@ main.c, wm_runtime.c):
     before the first `memmove` call, as the EXE does) and `old` declared after `i`, only the
     loops' bottom tests differ: the EXE has `cmp edi, [level_count]` / `jl`, CL
     `cmp [level_count], edi` / `jg`, for every form of the loop and of the test tried.
+  - `keymap_direction` (84 bytes): the EXE loads each `key_map[i]` into `eax` once and
+    compares `key` (in `ecx`) with it; CL compares memory directly, with a local copy too,
+    and with the operands either way round.
+  - `wm_focus_toolbars` (66 bytes): the EXE keeps `GetWindow`, `SendMessage` and `SetFocus`
+    in registers and loads `kind` once for both tests; CL keeps `&kind` in a register
+    instead. Reusing `hwnd` for the walk, a `while` loop and a range written `> 0 && < 6` do
+    not change it.
   - `wm_ctl_colour` (3 bytes): the EXE has two `return 0` blocks after the shared tail, one
     for a `STATIC` control without its grey bit and one for any other class. The `if` /
     `else` chain gives the bit's `return 0` in line; `lstrcmpi(...) || !(bit)` gives one
