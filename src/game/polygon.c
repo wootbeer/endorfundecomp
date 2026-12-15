@@ -246,16 +246,34 @@ void poly_scan(int n, POINT3_I *pts)
 /* 0x00402d60 */
 void poly_fill(int n, POINT3_I *pts, BYTE color)
 {
+    int off;
+    int len;
     int y;
-    PolyEdge *e;
 
     poly_scan(n, pts);
     for (y = poly_ymin; y <= poly_ymax; y++) {
-        e = &poly_edges[y];
-        if (e->count == 1)
-            poly_bits[poly_row_offset[y] + e->x0] = color;
-        else if (e->count != 0)
-            memset(poly_bits + poly_row_offset[y] + e->x0, color, e->x1 - e->x0 + 1);  /* __asm rep stosb */
+        if (poly_edges[y].count == 0)
+            continue;
+        if (poly_edges[y].count == 1) {
+            poly_bits[poly_row_offset[y] + poly_edges[y].x0] = color;
+        } else {
+            len = poly_edges[y].x1 - poly_edges[y].x0 + 1;
+            off = poly_row_offset[y] + poly_edges[y].x0;
+#ifdef MATCHING
+            __asm {
+                push edi
+                mov edi, poly_bits
+                add edi, off
+                mov ecx, len
+                mov al, color
+                cld
+                rep stosb
+                pop edi
+            }
+#else
+            memset(poly_bits + off, color, len);
+#endif
+        }
     }
 }
 
@@ -274,11 +292,22 @@ void poly_fill_triangle(POINT3_I *a, POINT3_I *b, POINT3_I *c, int color)
  * tex->zero_color, 1 shows the background texture where a texel is 0. */
 void poly_texture(POINT3_I *pts, Texture *tex)
 {
-    int shift, mask, y, n, du, dv, u, v;
-    BYTE *dst;
     BYTE c;
-    unsigned idx;
+    BYTE zero;
+    int n;
+    int mask;
     PolyEdge *e;
+    int off1;
+    int shift;
+    int y;
+    BYTE *bits2;
+    int off2;
+    BYTE *bits0;
+    int off0;
+    unsigned v;
+    unsigned u;
+    int dv;
+    int du;
 
     poly_tex_w = (WORD)tex->x << 16;
     poly_tex_h = (WORD)tex->y << 16;
@@ -290,50 +319,130 @@ void poly_texture(POINT3_I *pts, Texture *tex)
     }
     mask = tex->y * tex->x - 1;
     poly_scan(4, pts);
-    du = dv = 0;    /* BUG: uninitialised in the original when a row has a single point */
+#ifndef MATCHING
+    du = dv = 0;    /* the original leaves them unset until a row has two ends */
+#endif
     for (y = poly_ymin; y <= poly_ymax; y++) {
         e = &poly_edges[y];
         if (e->count == 0)
             continue;
         if (e->count == 1) {
-            n = 1;
+            n = 1;        /* BUG: du and dv keep the last row's (uninitialised at first) */
         } else {
             n = e->x1 - e->x0 + 1;
             du = (e->u1 - e->u0) / n;
             dv = (e->v1 - e->v0) / n;
         }
         u = e->u0;
-        v = (WORD)tex->y * 65536 - e->v0;  /* the texture's rows run bottom to top */
+        v = e->v0;
+        v = ((WORD)tex->y << 16) - v;   /* the texture's rows run bottom to top */
         dv = -dv;
-        dst = poly_bits + poly_row_offset[y] + e->x0;
         if (tex->mode == 0) {
-            /* __asm: the counter is a 16-bit word */
-            WORD k = (WORD)n;
-            do {
-                idx = ((((unsigned)v >> 16) << shift) + ((unsigned)u >> 16)) & mask;
-                *dst++ = tex->bits[idx];
-                u += du;
-                v += dv;
-            } while (--k);
+            bits0 = tex->bits;
+            off0 = poly_row_offset[y] + e->x0;
+#ifdef MATCHING
+            __asm {
+                push esi
+                push edi
+                mov edi, poly_bits
+                add edi, off0
+                mov esi, bits0
+            next0:
+                mov ecx, shift
+                mov ebx, dword ptr v+2
+                shl ebx, cl
+                add ebx, dword ptr u+2
+                and ebx, mask
+                mov al, [esi+ebx]
+                mov [edi], al
+                mov eax, du
+                add u, eax
+                mov eax, dv
+                add v, eax
+                inc edi
+                dec word ptr n
+                jnz next0
+                pop edi
+                pop esi
+            }
+#else
+            {
+                BYTE *dst = poly_bits + off0;
+                WORD k = (WORD)n;      /* the counter is a 16-bit word */
+                do {
+                    *dst++ = bits0[(((v >> 16) << shift) + (u >> 16)) & mask];
+                    u += du;
+                    v += dv;
+                } while (--k);
+            }
+#endif
         } else if (tex->mode == 2) {
-            WORD k = (WORD)n;
-            BYTE zero = tex->zero_color;
-            do {
-                idx = ((((unsigned)v >> 16) << shift) + ((unsigned)u >> 16)) & mask;
-                c = tex->bits[idx];
-                *dst++ = c ? c : zero;
-                u += du;
-                v += dv;
-            } while (--k);
+            bits2 = tex->bits;
+            off2 = poly_row_offset[y] + e->x0;
+            zero = tex->zero_color;
+#ifdef MATCHING
+            __asm {
+                push esi
+                push edi
+                mov edi, poly_bits
+                add edi, off2
+                mov esi, bits2
+                mov ecx, shift
+                mov dl, zero
+            next2:
+                mov ebx, dword ptr v+2
+                shl ebx, cl
+                add ebx, dword ptr u+2
+                and ebx, mask
+                mov al, [esi+ebx]
+                cmp al, 1
+                sbb dh, dh
+                and dh, dl
+                add al, dh
+                mov [edi], al
+                mov eax, du
+                add u, eax
+                mov eax, dv
+                add v, eax
+                inc edi
+                dec word ptr n
+                jnz next2
+                pop edi
+                pop esi
+            }
+#else
+            {
+                BYTE *dst = poly_bits + off2;
+                WORD k = (WORD)n;
+                do {
+                    c = bits2[(((v >> 16) << shift) + (u >> 16)) & mask];
+                    *dst++ = c ? c : zero;
+                    u += du;
+                    v += dv;
+                } while (--k);
+            }
+#endif
         } else if (tex->mode == 1) {
+            off1 = poly_row_offset[y] + e->x0;
             while (n--) {
-                idx = (((((unsigned)v >> 16) & 0xffff) << shift) + (((unsigned)u >> 16) & 0xffff)) & mask;
-                c = tex->bits[idx];
+                c = tex->bits[((((v >> 16) & 0xffff) << shift) + ((u >> 16) & 0xffff)) & mask];
                 if (c == 0)
-                    c = tex->background[idx];
-                *dst++ = c;
+                    c = tex->background[((((v >> 16) & 0xffff) << shift) + ((u >> 16) & 0xffff)) & mask];
+#ifdef MATCHING
+                __asm {
+                    push edi
+                    mov edi, poly_bits
+                    add edi, off1
+                    mov al, c
+                    mov [edi], al
+                    pop edi
+                }
+#else
+                poly_bits[off1] = c;
+#endif
                 u += du;
                 v += dv;
+                off1++;
             }
         }
     }
@@ -342,19 +451,37 @@ void poly_texture(POINT3_I *pts, Texture *tex)
 /* 0x004030e0: copy the polygon's pixels from src, a buffer laid out like poly_bits */
 void poly_copy(int n, POINT3_I *pts, BYTE *src)
 {
-    int y;
-    PolyEdge *e;
     int off;
+    BYTE *from = src;
+    int len;
+    int y;
 
     poly_scan(n, pts);
     for (y = poly_ymin; y <= poly_ymax; y++) {
-        e = &poly_edges[y];
-        if (e->count == 0)
+        if (poly_edges[y].count == 0)
             continue;
-        off = poly_row_offset[y] + e->x0;
-        if (e->count == 1)
-            poly_bits[off] = src[off];
-        else
-            memcpy(poly_bits + off, src + off, e->x1 - e->x0 + 1);   /* __asm rep movsb */
+        if (poly_edges[y].count == 1) {
+            poly_bits[poly_row_offset[y] + poly_edges[y].x0] = from[poly_row_offset[y] + poly_edges[y].x0];
+        } else {
+            len = poly_edges[y].x1 - poly_edges[y].x0 + 1;
+            off = poly_row_offset[y] + poly_edges[y].x0;
+#ifdef MATCHING
+            __asm {
+                push esi
+                push edi
+                mov edi, poly_bits
+                add edi, off
+                mov esi, from
+                add esi, off
+                mov ecx, len
+                cld
+                rep movsb
+                pop edi
+                pop esi
+            }
+#else
+            memcpy(poly_bits + off, from + off, len);
+#endif
+        }
     }
 }

@@ -3,6 +3,9 @@
 #ifndef WIN32_H
 #define WIN32_H
 
+/* the game C's few inline assembly blocks are compiled only here (the port uses C) */
+#define MATCHING 1
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 /* The EXE calls winmm through its import table (call [__imp_...]), as a later SDK's

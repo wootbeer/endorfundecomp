@@ -75,6 +75,12 @@ What is known
   `APIENTRY` alone, which calls a `jmp` stub. The shim includes `mmsystem.h` with `APIENTRY`
   made `dllimport` (8 more functions match). comdlg32 is called through `jmp` stubs in the EXE,
   so `commdlg.h` stays as it is.
+- Inline assembly: `poly_fill`, `poly_copy` and `poly_texture` (polygon.c) have a frame
+  pointer and `rep stosb`/`rep movsb` loops in the EXE, the code of `__asm` blocks. The C has
+  those blocks under `#ifdef MATCHING` (defined only by the shim) and C for the port.
+  `poly_fill` is down to the unmovable bytes below; `poly_copy` differs where CL 9.00 loads
+  `x0` once for both branches (the EXE loads it in each), and `poly_texture`'s locals land in
+  other frame slots (CL orders the slots by how the locals are used, not declared).
 - Some differences have not moved with any C tried or any flag: see "Unmovable differences"
   below.
 
@@ -245,4 +251,16 @@ ffd6 call esi                                    | ffd7 call edi
 83ff01 cmp edi, 1                                | 83fe01 cmp esi, 1
 83ff04 cmp edi, 4                                | 83fe04 cmp esi, 4
 ```
-
+### poly_fill (polygon.c)
+6 of 153 bytes, first at +0x20
+```
+CL 9.00                                          | ENDORF95.EXE
+391500000000 cmp dword ptr [0], edx              | 3b15b4774200 cmp edx, dword ptr [0x4277b4]
+7c6a jl 0x402df2                                 | 7f6a jg 0x402df2
+8d1c9500000000 lea ebx, [edx*4]                  | 8d1c9518704200 lea ebx, [edx*4 + 0x427018]
+8d348504000000 lea esi, [eax*4 + 4]              | 8d3485bc774200 lea esi, [eax*4 + 0x4277bc]
+8b0e mov ecx, dword ptr [esi]                    | 8b0b mov ecx, dword ptr [ebx]
+030b add ecx, dword ptr [ebx]                    | 030e add ecx, dword ptr [esi]
+391500000000 cmp dword ptr [0], edx              | 3b15b4774200 cmp edx, dword ptr [0x4277b4]
+7dad jge 0x402d9f                                | 7ead jle 0x402d9f
+```
