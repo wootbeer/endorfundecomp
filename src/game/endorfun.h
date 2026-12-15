@@ -93,8 +93,8 @@ typedef struct BoardSquare {       /* 0x64 */
 
 #pragma pack(push, 1)
 typedef struct ColourCycle {       /* 7: an ILBM CRNG range */
-    short rate;                    /* +0 */
-    short acc;                     /* +2 */
+    WORD rate;                     /* +0 */
+    WORD acc;                      /* +2 */
     BYTE low, high;                /* +4 */
     BYTE active;                   /* +6 */
 } ColourCycle;

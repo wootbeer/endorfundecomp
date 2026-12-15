@@ -129,10 +129,11 @@ int board_set_palette(const BYTE *rgb, int unused)
     return k;
 }
 
+MATCH_PAD(board_cycle_colours, 7)
 /* 0x00404cd0: advance the colour cycles and animate the palette entries that moved */
 void board_cycle_colours(ColourCycles *cyc, PALETTEENTRY *pal_unused)
 {
-    int lo_min = 256, hi_max = -1, i, lo = 0, hi = 0;
+    int lo_min, hi_max, i, lo, hi;
     ColourCycle *c;
     PALETTEENTRY tmp;
 
@@ -141,9 +142,14 @@ void board_cycle_colours(ColourCycles *cyc, PALETTEENTRY *pal_unused)
         return;
     if (palette_dirty)
         board_reset_palette();
-    for (i = 0; i < cyc->count; i++) {
-        c = &cyc->cycle[cyc->count - 1 - i];         /* the last range first */
-        c->acc += c->rate;
+    lo_min = 256;
+    hi_max = -1;
+    i = 0;
+#ifndef MATCHING
+    lo = hi = 0;        /* the EXE leaves them unset until a range moves */
+#endif
+    for (c = &cyc->cycle[cyc->count - 1]; i < cyc->count; i++, c--) {   /* the last range first */
+        c->acc = c->rate + c->acc;
         if (c->acc < 0x1332)
             continue;
         c->acc -= 0x1332;
@@ -160,7 +166,7 @@ void board_cycle_colours(ColourCycles *cyc, PALETTEENTRY *pal_unused)
             memmove(&board_palette[lo + 1], &board_palette[lo], (hi - lo) * 4);
             board_palette[lo] = tmp;
         }
-        /* note: equal ends reuse the last range's lo and hi */
+        /* note: equal ends reuse the last range's lo and hi (unset before the first) */
         if (lo < lo_min)
             lo_min = lo;
         if (hi > hi_max)
@@ -185,6 +191,7 @@ void board_black_palette(void)
     palette_dirty = 1;
 }
 
+MATCH_PAD(board_reset_palette, 8)
 /* 0x00404eb0: put the base palette back and restart the colour cycles */
 void board_reset_palette(void)
 {
@@ -561,7 +568,6 @@ void board_show(void)
     gdrv_blat(&background_bitmap, board_origin_x, board_origin_y);
 }
 
-MATCH_PAD(board_free, 16)
 /* 0x00405c50: free the textures and bitmaps */
 void board_free(void)
 {
@@ -1163,7 +1169,7 @@ void board_set_view_count(int n)
     board_view_count = n;
 }
 
-MATCH_PAD(board_select_view, 11)
+MATCH_PAD(board_select_view, 12)
 /* 0x00406fa0 */
 void board_select_view(int n)
 {
