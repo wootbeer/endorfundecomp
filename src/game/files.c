@@ -438,8 +438,13 @@ int files_save_options(void)
  * missing or bad. */
 int files_load_options(void)
 {
+#ifdef MATCHING
+    char ini[256];
+#else
     char ini[MAX_PATH];
-    char scratch[MAX_PATH];
+#endif
+    char flags[20];
+    BvwChunk hdr;
     BvwChunk ck;
     short ani;
     HFILE f;
@@ -468,7 +473,7 @@ int files_load_options(void)
     f = _lopen(path_join("", "ENDORFUN.BVW"), OF_READ);
     if (f < 0)
         return 1;
-    if (_lread(f, &ck, 6) != 6 || strncmp(ck.id, "ECFG", 4) != 0 || ck.size != 1) {
+    if (_lread(f, &hdr, 6) != 6 || strncmp(hdr.id, "ECFG", 4) != 0 || hdr.size != 1) {
         err = 1;
     } else {
         do {
@@ -478,15 +483,20 @@ int files_load_options(void)
                 if (_lread(f, &ani, 2) != 2) /* read and not used */
                     err = 1;
             } else if (strncmp(ck.id, "EBVW", 4) == 0) {
-                size = ck.size;
-                if ((unsigned)_lread(f, board_get_views(), size) != size)
+                if ((unsigned)_lread(f, board_get_views(), ck.size) != ck.size)
                     err = 1;
                 else
-                    board_set_view_count((int)size / board_view_size());
+                    board_set_view_count(ck.size / board_view_size());
             } else if (strncmp(ck.id, "FLGS", 4) == 0) {
-                /* read over the locals (the INI path) and not used */
+                /* read and not used; a chunk bigger than 4 bytes runs over into ini */
                 size = ck.size;
-                if ((unsigned)_lread(f, scratch, size) != size)
+#ifndef MATCHING
+                if (size > sizeof(flags)) {     /* the EXE reads on over ini */
+                    if (_llseek(f, size, 1) < 0)
+                        err = 1;
+                } else
+#endif
+                if ((unsigned)_lread(f, flags, size) != size)
                     err = 1;
             }
             /* any other chunk: its data is read as the next chunk header */
