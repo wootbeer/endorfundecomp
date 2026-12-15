@@ -7,14 +7,14 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**416 of 580 functions match.**
+**420 of 580 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
 | board.c | 54 | 74 |
 | dib.c | 2 | 18 |
-| files.c | 39 | 55 |
-| game.c | 90 | 110 |
+| files.c | 40 | 55 |
+| game.c | 91 | 110 |
 | gdrv.c | 13 | 22 |
 | ilbm.c | 7 | 16 |
 | main.c | 20 | 22 |
@@ -27,7 +27,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
-| ui.c | 46 | 69 |
+| ui.c | 48 | 69 |
 | view3d.c | 2 | 4 |
 | window.c | 14 | 20 |
 | wm_runtime.c | 68 | 90 |
@@ -230,16 +230,17 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040f870 | `level_set_set_flag_b` | 10 |  |
 | 0x0040f880 | `level_set_reload` | 16 |  |
 | 0x0040f890 | `files_ini_path` | 101 | 2 |
+| 0x0040f900 | `files_save_options` | 660 | 41 |
 | 0x0040fef0 | `files_save_game` | 248 | 5 |
 | 0x004100d0 | `files_ask_open_name` | 416 | 4 |
 | 0x00410270 | `files_ask_save_name` | 416 | 4 |
 | 0x00410410 | `files_save_as` | 31 |  |
 | 0x00410680 | `games_add` | 224 |  |
 | 0x00410970 | `games_remember` | 16 |  |
+| 0x00410980 | `games_restore` | 176 | 1 |
+| 0x00410a30 | `games_select` | 186 | 1 |
 | 0x00410af0 | `games_description` | 81 | 1 |
 | 0x00410b50 | `scores_path` | 146 | 3 |
-| 0x00410e10 | `files_load_window_rect` | 144 | 12 |
-| 0x00410ea0 | `files_save_window_rect` | 245 | 17 |
 | 0x00411180 | `messages_free` | 33 |  |
 | 0x004111b0 | `messages_lose` | 100 | 2 |
 | 0x00411220 | `messages_win` | 100 | 2 |
@@ -255,8 +256,10 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00412b70 | `select_game_dialog` | 82 | 2 |
 | 0x004130c0 | `mouse_sensitivity_dialog` | 82 | 2 |
 | 0x004132e0 | `about_dialog` | 82 | 2 |
+| 0x00413340 | `about_bld_proc` | 2232 | 37 |
 | 0x00413ff0 | `keymap_dialog` | 82 | 2 |
 | 0x004142e0 | `ui_send_destroy` | 25 |  |
+| 0x00414300 | `status_create` | 77 | 2 |
 | 0x00414610 | `score_register` | 16 |  |
 | 0x00414620 | `score_init_2` | 5 |  |
 | 0x004147c0 | `score_paint` | 50 |  |
@@ -360,6 +363,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041a6c0 | `level_background` | 9 |  |
 | 0x0041a6d0 | `level_palette` | 9 |  |
 | 0x0041a6e0 | `level_texture` | 9 |  |
+| 0x0041a720 | `level_set_wall` | 67 |  |
 | 0x0041a770 | `scores_count` | 8 |  |
 | 0x0041a780 | `scores_new_index` | 6 |  |
 | 0x0041a790 | `scores_name` | 18 |  |

@@ -1344,25 +1344,33 @@ const char *level_texture(void)
     return current_level->texture;
 }
 
+/* a byte of Level.walls: two squares, the even one in the high four bits */
+typedef struct WallPair {
+    unsigned char odd : 4;
+    unsigned char even : 4;
+} WallPair;
+
 /* 0x0041a6f0: square i's wall nibble (high nibble for even squares) */
 int level_wall(Level *lv, int i)
 {
-    BYTE b = lv->walls[i / 2];
+    WallPair *b = (WallPair *)&lv->walls[i / 2];
 
     if (i & 1)
-        return b & 15;
-    return (b >> 4) & 15;
+        return b->odd;
+    return b->even;
+
 }
 
 /* 0x0041a720 */
 void level_set_wall(Level *lv, int i, int v)
 {
-    BYTE *b = &lv->walls[i / 2];
+    WallPair *b = (WallPair *)&lv->walls[i / 2];
 
     if (i & 1)
-        *b = (BYTE)(((v ^ *b) & 15) ^ *b);
+        b->odd = v;
     else
-        *b = (BYTE)((v << 4) | (*b & 15));
+        *(BYTE *)b = (BYTE)((v << 4) | (*(BYTE *)b & 15)); /* by hand, as the EXE has it */
+
 }
 
 /* 0x0041a770 */

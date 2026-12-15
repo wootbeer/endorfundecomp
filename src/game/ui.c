@@ -404,32 +404,43 @@ INT_PTR about_dialog(HWND parent, LPCSTR name)
     return r;
 }
 
-/* the grey controls, in the generated order; 0x74 and 0x90-0x93 also get a font */
-static const short about_controls[] = {
-    0x74, 0x76, 0x78, 0x79, 0x7a, 0x7d, 0x7e, 0x7f, 0x80, 0x96, 0x97, 0x84, 0x87, 0x88, 0x89,
-    0x8a, 0x8b, 0x8c, 0x8d, 0x90, 0x91, 0x92, 0x93};
-
-static int about_has_font(int id)
-{
-    return id == 0x74 || (id >= 0x90 && id <= 0x93);
-}
-
 /* 0x00413340 */
 INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     int handled = 0;
-    size_t i;
-    int id;
 
     if (bld_dialog_user_proc(hwnd, msg, wparam, lparam, 6, 0, &handled))
         return handled;
     switch (msg) {
     case WM_DESTROY:
-        for (i = 0; i < sizeof about_controls / sizeof about_controls[0]; i++) {
-            if (about_has_font(about_controls[i]))
-                bld_free_control_font(hwnd, about_controls[i]);
-            bld_free_brush(GetDlgItem(hwnd, about_controls[i]));
-        }
+        bld_free_control_font(hwnd, 0x74);
+        bld_free_brush(GetDlgItem(hwnd, 0x74));
+        bld_free_brush(GetDlgItem(hwnd, 0x76));
+        bld_free_brush(GetDlgItem(hwnd, 0x78));
+        bld_free_brush(GetDlgItem(hwnd, 0x79));
+        bld_free_brush(GetDlgItem(hwnd, 0x7a));
+        bld_free_brush(GetDlgItem(hwnd, 0x7d));
+        bld_free_brush(GetDlgItem(hwnd, 0x7e));
+        bld_free_brush(GetDlgItem(hwnd, 0x7f));
+        bld_free_brush(GetDlgItem(hwnd, 0x80));
+        bld_free_brush(GetDlgItem(hwnd, 0x96));
+        bld_free_brush(GetDlgItem(hwnd, 0x97));
+        bld_free_brush(GetDlgItem(hwnd, 0x84));
+        bld_free_brush(GetDlgItem(hwnd, 0x87));
+        bld_free_brush(GetDlgItem(hwnd, 0x88));
+        bld_free_brush(GetDlgItem(hwnd, 0x89));
+        bld_free_brush(GetDlgItem(hwnd, 0x8a));
+        bld_free_brush(GetDlgItem(hwnd, 0x8b));
+        bld_free_brush(GetDlgItem(hwnd, 0x8c));
+        bld_free_brush(GetDlgItem(hwnd, 0x8d));
+        bld_free_control_font(hwnd, 0x90);
+        bld_free_brush(GetDlgItem(hwnd, 0x90));
+        bld_free_control_font(hwnd, 0x91);
+        bld_free_brush(GetDlgItem(hwnd, 0x91));
+        bld_free_control_font(hwnd, 0x92);
+        bld_free_brush(GetDlgItem(hwnd, 0x92));
+        bld_free_control_font(hwnd, 0x93);
+        bld_free_brush(GetDlgItem(hwnd, 0x93));
         break;
     case WM_DRAWITEM:
         if (bld_draw_3d_button(hwnd, (DRAWITEMSTRUCT *)lparam))
@@ -437,13 +448,40 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
         break;
     case WM_INITDIALOG:
         handled = 1;
-        for (i = 0; i < sizeof about_controls / sizeof about_controls[0]; i++) {
-            bld_set_brush(GetDlgItem(hwnd, about_controls[i]), DIALOG_GREY);
-            /* a CreateFont: 12 pixels, normal weight, Times New Roman */
-            if (about_has_font(about_controls[i]))
-                bld_set_control_font(hwnd, about_controls[i], -12, 0, 0, 0, 400, 0, 0, 0, 0, 3, 2, 1, 0x12,
-                           "Times New Roman");
-        }
+        /* the fonts: a CreateFont of 12 pixels, normal weight, Times New Roman */
+        bld_set_brush(GetDlgItem(hwnd, 0x74), DIALOG_GREY);
+        bld_set_control_font(hwnd, 0x74, -12, 0, 0, 0, 400, 0, 0, 0, 0, 3, 2, 1, 0x12,
+                             "Times New Roman");
+        bld_set_brush(GetDlgItem(hwnd, 0x76), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x78), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x79), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x7a), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x7d), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x7e), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x7f), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x80), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x96), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x97), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x84), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x87), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x88), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x89), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x8a), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x8b), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x8c), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x8d), DIALOG_GREY);
+        bld_set_brush(GetDlgItem(hwnd, 0x90), DIALOG_GREY);
+        bld_set_control_font(hwnd, 0x90, -12, 0, 0, 0, 400, 0, 0, 0, 0, 3, 2, 1, 0x12,
+                             "Times New Roman");
+        bld_set_brush(GetDlgItem(hwnd, 0x91), DIALOG_GREY);
+        bld_set_control_font(hwnd, 0x91, -12, 0, 0, 0, 400, 0, 0, 0, 0, 3, 2, 1, 0x12,
+                             "Times New Roman");
+        bld_set_brush(GetDlgItem(hwnd, 0x92), DIALOG_GREY);
+        bld_set_control_font(hwnd, 0x92, -12, 0, 0, 0, 400, 0, 0, 0, 0, 3, 2, 1, 0x12,
+                             "Times New Roman");
+        bld_set_brush(GetDlgItem(hwnd, 0x93), DIALOG_GREY);
+        bld_set_control_font(hwnd, 0x93, -12, 0, 0, 0, 400, 0, 0, 0, 0, 3, 2, 1, 0x12,
+                             "Times New Roman");
         break;
     case WM_COMMAND:
         if (lparam == 0 && bld_command(hwnd, msg, wparam, lparam))
@@ -458,12 +496,77 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_CTLCOLORSTATIC:
         if (msg == WM_CTLCOLORDLG)
             return (INT_PTR)bld_dialog_brush(hwnd, 1);
-        id = GetDlgCtrlID((HWND)lparam);
-        for (i = 0; i < sizeof about_controls / sizeof about_controls[0]; i++)
-            if (about_controls[i] == id) {
-                SetBkMode((HDC)wparam, TRANSPARENT);
-                return (INT_PTR)bld_control_brush((HWND)lparam);
-            }
+        switch (GetDlgCtrlID((HWND)lparam)) {
+        case 0x74:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x76:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x78:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x79:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x7a:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x7d:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x7e:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x7f:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x80:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x96:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x97:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x84:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x87:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x88:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x89:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x8a:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x8b:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x8c:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x8d:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x90:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x91:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x92:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        case 0x93:
+            SetBkMode((HDC)wparam, TRANSPARENT);
+            return (INT_PTR)bld_control_brush((HWND)lparam);
+        }
         break;
     }
     return handled;
@@ -621,8 +724,8 @@ int ui_send_destroy(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00414300: the status board that fits the game window: wide, normal or narrow */
 HWND status_create(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    RECT r;
     LPCSTR name;
+    RECT r;
 
     GetWindowRect(overcoat_hwnd, &r);
     if (r.right - r.left >= 640)

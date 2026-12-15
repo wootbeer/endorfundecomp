@@ -20,10 +20,10 @@
 /* 0x0042c820 */ char install_dir[MAX_PATH];
 /* 0x0042c924 */ char *messages;               /* ENDOISMS.TXT */
 /* 0x0042c928 */ char (*win_pictures)[13];     /* the names in ART\WIN */
+/* 0x0042cc70 */ GameEntry *current_game;      /* also the list's tail while it is made */
 /* 0x0042c92c */ GameEntry *remembered_game;
 /* 0x0042c930 */ LevelSetInfo level_set_info;   /* the LVTL chunk */
 /* 0x0042cb50 */ char path_buffer[MAX_PATH];    /* path_join's result, and the INI's path */
-/* 0x0042cc70 */ GameEntry *current_game;      /* also the list's tail while it is made */
 /* 0x0042cc74 */ short *win_message_offsets;
 /* 0x0042cc78 */ int save_dialog_used;
 /* 0x0042cd84 */ GameEntry *games;             /* the level sets in ELVRL */
@@ -365,32 +365,38 @@ void files_ini_path(char *buf)
     strcat(buf, "Endorfun.ini");
 }
 
-static void write_int(const char *key, int v)
+/* 0x0040f900: save the options */
+int files_save_options(void)
 {
     char s[12];
 
-    _itoa(v, s, 10);
-    WritePrivateProfileString("Endorfun Options", key, s, path_buffer);
-}
-
-/* 0x0040f900: save the options (each WritePrivateProfileString is written out in the
- * original) */
-int files_save_options(void)
-{
     files_ini_path(path_buffer);
-    write_int("Show Game Status", game_get_show_status());
-    write_int("Save Game Alert", game_get_save_alert());
-    write_int("Sound Status", sound_get_mode());
-    write_int("Color Animation", palette_cycling_enabled());
-    write_int("Textured Cube", cube_get_textured());
-    write_int("Record Winning Times", scores_get_record());
-    write_int("Mouse Sensitivity", window_get_mouse_sensitivity());
-    write_int("Play Mode Showing", play_mode_get());
-    write_int("Quick Play Buttons", quick_buttons_get());
-    write_int("Cube Left", keymap_get(0));
-    write_int("Cube Right", keymap_get(1));
-    write_int("Cube Down", keymap_get(3));
-    write_int("Cube Up", keymap_get(2));
+    _itoa(game_get_show_status(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Show Game Status", s, path_buffer);
+    _itoa(game_get_save_alert(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Save Game Alert", s, path_buffer);
+    _itoa(sound_get_mode(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Sound Status", s, path_buffer);
+    _itoa(palette_cycling_enabled(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Color Animation", s, path_buffer);
+    _itoa(cube_get_textured(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Textured Cube", s, path_buffer);
+    _itoa(scores_get_record(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Record Winning Times", s, path_buffer);
+    _itoa(window_get_mouse_sensitivity(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Mouse Sensitivity", s, path_buffer);
+    _itoa(play_mode_get(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Play Mode Showing", s, path_buffer);
+    _itoa(quick_buttons_get(), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Quick Play Buttons", s, path_buffer);
+    _itoa(keymap_get(0), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Cube Left", s, path_buffer);
+    _itoa(keymap_get(1), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Cube Right", s, path_buffer);
+    _itoa(keymap_get(3), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Cube Down", s, path_buffer);
+    _itoa(keymap_get(2), s, 10);
+    WritePrivateProfileString("Endorfun Options", "Cube Up", s, path_buffer);
     if (current_game) {
         if (current_game->title[0] == ' ')
             current_game->title[0] = '_';
@@ -762,15 +768,6 @@ void games_remember(void)
     remembered_game = current_game;
 }
 
-static void use_game(void)
-{
-    level_set_set_path(path_join("\\ELVRL", current_game->file));
-    strcpy(level_set_info.title, current_game->title);
-    level_set_info.flag_a = current_game->flag_a;
-    level_set_info.flag_b = current_game->flag_b;
-    scores_load();
-}
-
 /* 0x00410980: go back to the remembered game */
 void games_restore(void)
 {
@@ -778,7 +775,11 @@ void games_restore(void)
         return;
     current_game = remembered_game;
     if (current_game) {
-        use_game();
+        level_set_set_path(path_join("\\ELVRL", current_game->file));
+        strcpy(level_set_info.title, current_game->title);
+        level_set_info.flag_a = current_game->flag_a;
+        level_set_info.flag_b = current_game->flag_b;
+        scores_load();
     } else {
         EnableMenuItem(GetMenu(main_hwnd), 4001, MF_GRAYED);
         level_set_path[0] = 0;
@@ -794,7 +795,11 @@ void games_select(const char *title)
         if (strcmp(e->title, title) == 0) {
             scores_save();
             current_game = e;
-            use_game();
+            level_set_set_path(path_join("\\ELVRL", current_game->file));
+            strcpy(level_set_info.title, current_game->title);
+            level_set_info.flag_a = current_game->flag_a;
+            level_set_info.flag_b = current_game->flag_b;
+            scores_load();
             return;
         }
     }
