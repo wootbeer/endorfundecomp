@@ -1250,7 +1250,7 @@ void game_tick(void)
     int ms = now - game_last_tick;
     int n, colour;
     short *p;
-    Square *sq;
+    int pos;
 
     game_last_tick = now;
     if (title_countdown > 0) {
@@ -1276,13 +1276,13 @@ void game_tick(void)
     }
     n = game.timed_count;
     for (p = game.timed; n && p < game.timed + 120; p++) {
-        if (*p == -1)
+        pos = *p;
+        if (pos == -1)
             continue;
-        sq = &game.squares[*p];
-        sq->time -= ms;
-        if (sq->time <= 0) {
-            sq->kind = SQ_EMPTY;
-            board_square_changed(*p);
+        game.squares[pos].time -= ms;
+        if (game.squares[pos].time <= 0) {
+            game.squares[pos].kind = SQ_EMPTY;
+            board_square_changed(pos);
             *p = -1;
             game.timed_count--;
         }
