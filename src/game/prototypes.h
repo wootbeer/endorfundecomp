@@ -413,7 +413,7 @@ void gdrv_end_blit_sequence(void);
 void gdrv_blit_dc(HDC dc, GBitmap *bmp, int x_src, int y_src, int x_dst, int y_dst, int w, int h);
 void gdrv_blit(GBitmap *bmp, int x_src, int y_src, int x_dst, int y_dst, int w, int h);
 void gdrv_blat(GBitmap *bmp, int x_dst, int y_dst);
-void gdrv_fill_bitmap(GBitmap *bmp, int width, int height, int x_off, int y_off, BYTE colour);
+void gdrv_fill_bitmap(GBitmap *bmp, int width, int height, int x_off, int y_off, char colour);
 void gdrv_copy_bitmap(GBitmap *dst, int width, int height, int x_dst, int y_dst, GBitmap *src, int x_src, int y_src);
 void gdrv_copy_bitmap_transparent(GBitmap *dst, int width, int height, int x_dst, int y_dst, GBitmap *src, int x_src, int y_src);
 void gdrv_flip_bitmap(GBitmap *bmp);

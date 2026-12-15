@@ -236,16 +236,21 @@ void gdrv_blat(GBitmap *bmp, int x_dst, int y_dst)
 }
 
 /* 0x0041beb0: fill a rectangle (y_off from the top) */
-void gdrv_fill_bitmap(GBitmap *bmp, int width, int height, int x_off, int y_off, BYTE colour)
+void gdrv_fill_bitmap(GBitmap *bmp, int width, int height, int x_off, int y_off, char colour)
 {
-    int bh = bmp->height < 0 ? -bmp->height : bmp->height;
-    /* BUG (as in Pinball): the row offset uses the width, not the stride. */
-    BYTE *p = bmp->bits + bmp->width * (bh - height - y_off) + x_off;
+    int bh = bmp->height;
+    BYTE *p;
+    int x, y;
 
-    for (; height > 0; height--) {
-        if (width > 0)
-            memset(p, colour, width);
-        p += bmp->stride;
+    if (bh < 0)
+        bh = -bh;
+    /* BUG (as in Pinball): the row offset uses the width, not the stride. */
+    p = bmp->bits + bmp->width * (bh - y_off - height) + x_off;
+
+    for (y = height; y > 0; y--) {
+        for (x = width; x > 0; x--)
+            *p++ = colour;
+        p += bmp->stride - width;
     }
 }
 
