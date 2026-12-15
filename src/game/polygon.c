@@ -54,7 +54,11 @@ void poly_set_clip(RECT_I *clip)
 
 /* 0x00402740: one point of an edge on row y. The first point of a row is kept; a second one
  * makes the span, in left-to-right order; later ones widen it. Rows outside the clip are
- * dropped (note: the last clip row, poly_clip_ymax, is dropped too). */
+ * dropped (note: the last clip row, poly_clip_ymax, is dropped too).
+ * Matching: the EXE indexes poly_edges[y] for each field (no pointer) and moves the left end to
+ * the right as one 12-byte struct, so PolyEdge's ends were a struct of x, u, v; written so
+ * (with an untagged struct) it comes to 178 differing bytes, registers and load order, and
+ * moves poly_copy's registers (the declarations count, docs/MATCHING.md), so not kept yet. */
 void poly_add_point(int x, int y)
 {
     PolyEdge *e;

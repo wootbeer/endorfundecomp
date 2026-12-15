@@ -5,6 +5,7 @@
  * registers.
  */
 #include "endorfun.h"
+MATCH_PAD(file_math3d, 1)
 
 /* 0x004087c0: empty */
 void m3_nothing(void)
@@ -146,7 +147,6 @@ void m3_set_translation(Matrix *m, const Vec3 *v)
     m->m[2][3] = v->z;
 }
 
-MATCH_PAD(v3_add, 1)
 /* 0x00408aa0: out = a + b */
 void v3_add(const Vec3 *a, const Vec3 *b, Vec3 *out)
 {
