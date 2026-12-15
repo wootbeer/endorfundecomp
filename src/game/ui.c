@@ -1158,17 +1158,20 @@ void scores_fill(HWND hwnd)
                 sprintf(text, "%02ld:%02ld", (long)(scores_value(i) / 60),
                         (long)(scores_value(i) % 60));
         } else
-            text[0] = 0;
+            strcpy(text, "");
         SetWindowText(GetDlgItem(hwnd, 0xbf + i), text);
         if (valid && (level_set_get_experience() != EXP_QUICKENING || scores_value(i) == 7200))
             sprintf(text, load_string(80, 0), scores_levels(i) + 1);  /* "Level %2d" */
         else
-            text[0] = 0;
+            strcpy(text, "");
         SetWindowText(GetDlgItem(hwnd, 0xc9 + i), valid ? text : "");
     }
     if (scores_mode != 1) {
         strcpy(text, load_string(74, 0));                          /* "Endorfun Best Times: " */
-        strcat(text, load_string(level_set_get_experience() == EXP_QUICKENING ? 90 : 91, 0));
+        if (level_set_get_experience() == EXP_QUICKENING)
+            strcat(text, load_string(90, 0));
+        else
+            strcat(text, load_string(91, 0));
         SetWindowText(hwnd, text);
     }
 }
