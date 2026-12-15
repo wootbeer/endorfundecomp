@@ -462,7 +462,7 @@ extern HWND modeless_dialog;
 extern DLGPROC modeless_proc;
 extern HWND mdi_client;
 extern int app_active;
-int bld_init_app(HINSTANCE hinst, HINSTANCE prev, LPSTR *cmdline, int show);
+int bld_init_app(HINSTANCE hinst, HINSTANCE prev, int *show, LPSTR cmdline);
 int bld_register_classes(HINSTANCE hinst);
 HWND bld_create_main_window(HINSTANCE hinst);
 int bld_load_accelerators(HWND hwnd);

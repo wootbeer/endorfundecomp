@@ -30,7 +30,7 @@
 LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 /* 0x0041cfd0 */
-int bld_init_app(HINSTANCE hinst, HINSTANCE prev, LPSTR *cmdline, int show)
+int bld_init_app(HINSTANCE hinst, HINSTANCE prev, int *show, LPSTR cmdline)
 {
     toolbar_msg = RegisterWindowMessage("BLDToolbarMessage");
     help_msg = RegisterWindowMessage("BLDHelpMessage");
@@ -423,7 +423,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
 {
     HWND other;
     HCURSOR old_cursor;
-    RECT r, desk, wr;
+    RECT desk, r, wr;
     POINT pt;
     MSG msg;
 
@@ -435,7 +435,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
     }
     main_hinstance = hinst;
     files_init();
-    if (!bld_init_app(hinst, prev, &cmdline, show))
+    if (!bld_init_app(hinst, prev, &show, cmdline))
         return 0;
     if (!prev && !bld_register_classes(hinst))
         return 0;
@@ -497,10 +497,11 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
         if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT)
                 break;
-            if (playing || !bld_translate(&msg)) {
-                TranslateMessage(&msg);
-                DispatchMessage(&msg);
-            }
+            if (!playing && bld_translate(&msg))
+                continue;       /* an accelerator: the loop starts again */
+            TranslateMessage(&msg);
+            DispatchMessage(&msg);
+
         }
         if (playing && !window_unused_flag) {
             /* keep the pointer in the window while the mouse steers */
