@@ -479,6 +479,7 @@ int board_init(int w, int h)
     RECT_I clip;
     int err, ret;
     BoardView *v;
+    char *msg;
 
     clip.x = 0;
     clip.y = 0;
@@ -486,51 +487,57 @@ int board_init(int w, int h)
     clip.w = w;
     screen_h = h;
     clip.h = h;
-    err = ilbm_init();
-    if (err == 0)
-        err = ilbm_load(&texture_bitmap, path_join("\\art", "texture.lbm"), w, h);
-    if (err != 0) {
-        MessageBox(main_hwnd, load_string(err == 2 ? 68 : 67, 0), NULL, MB_ICONHAND);
-        return 1;
-    }
-    strcpy(board_texture_name, "texture.lbm");
-    if (ilbm_load(&background_bitmap, path_join("\\art", "title.lbm"), w, h) != 0) {
-        gdrv_destroy_bitmap(&texture_bitmap);
-        MessageBox(main_hwnd, load_string(err == 2 ? 68 : 66, 0), NULL, MB_ICONHAND);
-        return 1;
-    }
-    if (!board_make_textures() || gdrv_create_bitmap(&cube_bitmap, 150, 150) != 0) {
+    if ((err = ilbm_init()) == 0 &&
+        (err = ilbm_load(&texture_bitmap, path_join("\\art", "texture.lbm"), w, h)) == 0) {
+        strcpy(board_texture_name, "texture.lbm");
+        if (ilbm_load(&background_bitmap, path_join("\\art", "title.lbm"), w, h) != 0) {
+            gdrv_destroy_bitmap(&texture_bitmap);
+            if (err == 2)
+                msg = load_string(68, 0);
+            else
+                msg = load_string(66, 0);
+            MessageBox(main_hwnd, msg, NULL, MB_ICONHAND);
+            return 1;
+        }
+        if (board_make_textures() && gdrv_create_bitmap(&cube_bitmap, 150, 150) == 0) {
+            board_bits = background_bitmap.bits;
+            poly_init(&clip, 0, background_bitmap.bits, w, h);
+            display_16_colours = pal_is_16_colours();
+            colour_animation = !display_16_colours && pal_is_palette_device();
+            /* view 0: x -0.8, fov 50, distance 200; copied to all 30 */
+            board_views[0].rot_x = -0.8f;
+            board_views[0].fov = 50.0f;
+            board_views[0].distance = 200.0f;
+            board_views[0].rot_z = 0;
+            board_views[0].rot_y = 0;
+            for (v = &board_views[1]; v < &board_views[30]; v++)
+                *v = v[-1];
+            board_target.x = 0;
+            board_target.y = 0;
+            board_target.z = 0;
+            board_build(11, 10.0f);
+            cube_reset_points(10.0f);
+            cube_col = 5;
+            board_centre_col = 5;
+            cube_row = 5;
+            board_centre_row = 5;
+            cube_unused_vec.x = 0;
+            cube_unused_vec.y = 100.0f;
+            cube_unused_vec.z = 30.0f;
+            ret = 0;
+            return ret;
+        }
         gdrv_destroy_bitmap(&texture_bitmap);
         gdrv_destroy_bitmap(&background_bitmap);
         MessageBox(main_hwnd, load_string(68, 0), NULL, MB_ICONHAND);
         return 1;
     }
-    board_bits = background_bitmap.bits;
-    poly_init(&clip, 0, background_bitmap.bits, w, h);
-    display_16_colours = pal_is_16_colours();
-    colour_animation = !display_16_colours && pal_is_palette_device();
-    /* view 0: x -0.8, fov 50, distance 200; copied to all 30 */
-    board_views[0].rot_x = -0.8f;
-    board_views[0].fov = 50.0f;
-    board_views[0].distance = 200.0f;
-    board_views[0].rot_z = 0;
-    board_views[0].rot_y = 0;
-    for (v = &board_views[1]; v < &board_views[30]; v++)
-        *v = v[-1];
-    board_target.x = 0;
-    board_target.y = 0;
-    board_target.z = 0;
-    board_build(11, 10.0f);
-    cube_reset_points(10.0f);
-    cube_col = 5;
-    board_centre_col = 5;
-    cube_row = 5;
-    board_centre_row = 5;
-    cube_unused_vec.x = 0;
-    cube_unused_vec.y = 100.0f;
-    cube_unused_vec.z = 30.0f;
-    ret = 0;
-    return ret;
+    if (err == 2)
+        msg = load_string(68, 0);
+    else
+        msg = load_string(67, 0);
+    MessageBox(main_hwnd, msg, NULL, MB_ICONHAND);
+    return 1;
 }
 
 /* 0x00405be0: show the board (or the title picture) in the window */
