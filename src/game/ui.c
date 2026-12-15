@@ -1389,11 +1389,18 @@ int quick_buttons_shown(void)
  * one over the other */
 void quick_buttons_show(void)
 {
+    int stacked;
     RECT rc;
-    char text[128];
+    char text[120];
     SIZE size;
     HDC dc;
-    int width, w, w_new, h, x, y, gap, stacked;
+    int width;
+    int w;
+    int w_new;
+    int h;
+    int x;
+    int y;
+    int gap;
 
     if (!quick_play_buttons || play_button || overcoat_hwnd || game_paused()) {
         if (play_button) {
@@ -1403,7 +1410,10 @@ void quick_buttons_show(void)
         return;
     }
     GetClientRect(main_hwnd, &rc);
-    strcpy(text, load_string(game_get_started() ? 70 : 64, 0)); /* "&Replay Game", "&Play Game" */
+    if (game_get_started())
+        strcpy(text, load_string(70, 0));                       /* "&Replay Game" */
+    else
+        strcpy(text, load_string(64, 0));                       /* "&Play Game" */
     strcat(text, ": ");
     strcat(text, level_set_get_title());
     dc = GetDC(main_hwnd);
