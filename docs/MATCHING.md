@@ -432,6 +432,10 @@ main.c, wm_runtime.c):
     entry (`e = &...entry[i]`) the loop has the EXE's registers only with the pads, and then
     the entry pointer's first value is still loaded after `pal` where the EXE loads it before.
     No order of the locals or form of the loop moves it.
+  - `levels_from_v6` (4 bytes): with `i++` in the `for` (CL then schedules the `inc` just
+    before the first `memmove` call, as the EXE does) and `old` declared after `i`, only the
+    loops' bottom tests differ: the EXE has `cmp edi, [level_count]` / `jl`, CL
+    `cmp [level_count], edi` / `jg`, for every form of the loop and of the test tried.
   - `wm_ctl_colour` (3 bytes): the EXE has two `return 0` blocks after the shared tail, one
     for a `STATIC` control without its grey bit and one for any other class. The `if` /
     `else` chain gives the bit's `return 0` in line; `lstrcmpi(...) || !(bit)` gives one

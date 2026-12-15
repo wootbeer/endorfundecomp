@@ -1576,11 +1576,10 @@ void levels_from_v5(void)
 void levels_from_v6(void)
 {
     Level *lv = &levels[level_count - 1];
-    BYTE *old = (BYTE *)levels + level_count * 0x1c9 - 0x1c9;
     int i;
+    BYTE *old = (BYTE *)levels + level_count * 0x1c9 - 0x1c9;
 
-    for (i = 0; i < level_count;) {
-        i++;
+    for (i = 0; i < level_count; i++) {
         memmove((BYTE *)lv + 0x16, old + 0x10, 0x1b9);
         memmove(lv, old, 0x10);
         old -= 0x1c9;
@@ -1594,8 +1593,7 @@ void levels_from_v6(void)
     }
     lv = &bonus_levels[bonus_level_count - 1];
     old = (BYTE *)bonus_levels + bonus_level_count * 0x1c9 - 0x1c9;
-    for (i = 0; i < bonus_level_count;) {
-        i++;
+    for (i = 0; i < bonus_level_count; i++) {
         memmove((BYTE *)lv + 0x16, old + 0x10, 0x1b9);
         memmove(lv, old, 0x10);
         old -= 0x1c9;
