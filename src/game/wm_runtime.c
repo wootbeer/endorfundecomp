@@ -32,11 +32,13 @@ typedef struct ModelessEntry {
 } ModelessEntry;
 
 /* --- message boxes, bitmaps and icons ------------------------------------------------------ */
+MATCH_PAD(wm_message_box, 5)
 
 /* 0x0040a2b0: a message box with string id (none for 0) and extra text after it */
 int wm_message_box(HWND owner, UINT id, LPCSTR extra, UINT flags)
 {
-    char text[200];
+    char text[204];
+    int len;
 
     if (id) {
         if (!LoadString(main_hinstance, id, text, 200)) {
@@ -45,7 +47,7 @@ int wm_message_box(HWND owner, UINT id, LPCSTR extra, UINT flags)
         }
     } else
         text[0] = 0;
-    if (extra && lstrlen(text) + lstrlen(extra) + 1 <= 200) {
+    if (extra && (len = lstrlen(text)) + lstrlen(extra) + 1 <= 200) {
         lstrcat(text, " ");
         lstrcat(text, extra);
     }
@@ -215,6 +217,7 @@ int wm_draw_button(DRAWITEMSTRUCT *dis, LPCSTR name, int is_bitmap, int stretch)
     return 1;
 }
 
+MATCH_PAD(wm_draw_bitmap_button, 6)
 /* 0x0040a910: a bitmap button: the bitmap for its state, or a grey button when only the first
  * name is given */
 int wm_draw_bitmap_button(DRAWITEMSTRUCT *dis, LPCSTR up, LPCSTR focus, LPCSTR down,
@@ -363,6 +366,7 @@ void wm_set_scroll(HWND hwnd, int h, int v)
         RemoveProp(hwnd, "BLDPROPVSCROLLED");
 }
 
+MATCH_PAD(wm_clear_scroll, 20)
 /* 0x0040afa0 */
 int wm_clear_scroll(HWND hwnd)
 {
@@ -873,16 +877,18 @@ int wm_mdi_command(HWND hwnd, UINT msg)
 {
     LRESULT active;
 
-    if (!mdi_client)
-        return 0;
-    if (msg == WM_MDIGETACTIVE) { /* close the active child */
-        active = SendMessage(mdi_client, WM_MDIGETACTIVE, 0, 0);
-        if (active)
-            SendMessage(mdi_client, WM_MDIDESTROY, (WPARAM)active, 0);
+    if (mdi_client) {
+        if (msg == WM_MDIGETACTIVE) { /* close the active child */
+            active = SendMessage(mdi_client, WM_MDIGETACTIVE, 0, 0);
+            if (active)
+                SendMessage(mdi_client, WM_MDIDESTROY, (WPARAM)active, 0);
+            return 1;
+        }
+        SendMessage(mdi_client, msg, 0, 0);
         return 1;
     }
-    SendMessage(mdi_client, msg, 0, 0);
-    return 1;
+    return 0;
+
 }
 
 /* 0x0040c070: grows the window to show all of its children (and a margin) */
@@ -1332,7 +1338,7 @@ HBRUSH wm_ctl_colour(HWND ctrl, HDC dc)
     return control_grey_brush;
 }
 
-MATCH_PAD(wm_def_proc, 1)
+MATCH_PAD(wm_def_proc, 3)
 /* 0x0040cd50: DefWindowProc, or the MDI frame's and children's */
 LRESULT wm_def_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {

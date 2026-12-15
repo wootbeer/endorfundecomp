@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**490 of 590 functions match.**
+**492 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -30,7 +30,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | ui.c | 67 | 77 |
 | view3d.c | 4 | 4 |
 | window.c | 14 | 20 |
-| wm_runtime.c | 72 | 90 |
+| wm_runtime.c | 74 | 90 |
 
 | Address | Function | Bytes | Unchecked fields |
 |---|---|---|---|
@@ -144,6 +144,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x004093d0 | `ilbm_refill` | 118 | 1 |
 | 0x00409450 | `ilbm_skip_id` | 8 |  |
 | 0x004098b0 | `ilbm_read_crng` | 181 |  |
+| 0x0040a2b0 | `wm_message_box` | 197 | 4 |
 | 0x0040a380 | `wm_draw_bitmap` | 297 |  |
 | 0x0040a4b0 | `wm_draw_item_icon` | 89 |  |
 | 0x0040a510 | `wm_draw_item_bitmap` | 74 |  |
@@ -160,6 +161,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040b070 | `wm_scroll_range` | 108 |  |
 | 0x0040b480 | `wm_show_modeless` | 64 |  |
 | 0x0040bbd0 | `wm_toolbar_margins` | 248 |  |
+| 0x0040c010 | `wm_mdi_command` | 86 |  |
 | 0x0040c370 | `wm_set_control_font` | 176 | 1 |
 | 0x0040c520 | `wm_set_brush` | 52 | 1 |
 | 0x0040c560 | `wm_set_pattern_brush` | 91 | 1 |

@@ -345,12 +345,17 @@ main.c, wm_runtime.c):
   two flag stores, and with `n++` after the stores it becomes `add ebx, eax`.
 - Where the EXE's success path is the fall-through and the failure `return 0` comes last, the
   C is `if (font) { ...; return 1; } return 0;` (`wm_set_control_font`,
-  `wm_free_control_font`). `wm_add_modeless` moves the locked pointer to the new entry
+  `wm_free_control_font`, and `wm_mdi_command`'s whole body under `if (mdi_client)`). `wm_add_modeless` moves the locked pointer to the new entry
   (`list += modeless_count`) and stores through it. `add_new_square` keeps
   `rand_range`'s result in `pos` before `scale_time` (the call comes before the
   `ramp_fastest` push). `board_setup_view` writes `(fov * 3.14159265359) * (1.0 / 180.0)`:
   without the parentheses CL folds the two constants into one `fmul`. `wm_ctl_colour`'s
   class buffer is 24 bytes (the frame is `0x18`) though it asks `GetClassName` for 20.
+- `wm_message_box`'s text buffer is 204 bytes (frame `0xcc`) though `LoadString` is given
+  200, and the length test keeps the first `lstrlen` in a local:
+  `(len = lstrlen(text)) + lstrlen(extra) + 1 <= 200` (without it CL calls `lstrlen(extra)`
+  first). It needs 5 pads; `pad.py` then gives `wm_draw_bitmap_button` 6, `wm_clear_scroll`
+  20 and `wm_def_proc` 3.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in
