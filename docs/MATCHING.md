@@ -84,6 +84,21 @@ differs by 1 byte for `n` = 1-5 mod 32 and 6 bytes otherwise), so what they need
 order of earlier declarations, not a different number (the order of the `extern`s in
 `prototypes.h` moves `ilbm.c`'s registers too).
 
+The order of a file's declarations in `prototypes.h` can be set from the C file, by comments
+that `symbols.py protos` reads (the port is unaffected: only the order of declarations moves):
+
+    /* protos-first: NAME NAME ... */   these first in the file's block, in this order
+    /* protos-skip: NAME NAME ... */    these left out (globals only that file uses: declared by
+                                        their definitions alone, as the original's C files did)
+
+What matters is a symbol's position, not its neighbours (in `ilbm.c`, `ilbm_pos` after
+`ilbm_fill`, or `ilbm_height` after `ilbm_pos`, both take `ilbm_skip_chunk` from 37 differing
+bytes to 4), and one order can't suit every function: no order of `ilbm.c`'s globals, in
+`prototypes.h` or in `ilbm.c`, matches more of its functions than the current one. Any line
+added to or removed from `prototypes.h` shifts every file: one more declaration there loses
+5 matches and gains 3. So rerun `pad.py` on a file when its matches change after an unrelated
+change to `prototypes.h`.
+
 Setting up
 ----------
 Copy the CD's `MSVC20` (or `MSVC`) folder somewhere and set `MSVC_DIR` to it, so that

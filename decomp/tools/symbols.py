@@ -142,6 +142,38 @@ ONELINE = re.compile(r'^(?!static\b)([A-Za-z_][\w \t\*]*?\b[A-Za-z_]\w*\s*\([^;{
 GLOBAL = re.compile(r'^/\*\s*0x[0-9a-fA-F]{8}\s*\*/(?!\s*extern\b|\s*static\b)\s*(.*?)\s*(=.*|;.*)$')
 
 
+PROTOS_FIRST = re.compile(r'/\*\s*protos-first:\s*([\w\s]*?)\s*\*/')
+PROTOS_SKIP = re.compile(r'/\*\s*protos-skip:\s*([\w\s]*?)\s*\*/')
+
+
+def decl_name(decl):
+    """The name a prototypes.h line declares."""
+    m = re.search(r'\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*;$', decl) if '(' not in decl else \
+        re.search(r'\b([A-Za-z_]\w*)\s*\(', decl)
+    return m.group(1) if m else None
+
+
+def order_decls(decls, text, path):
+    """A C file's declarations in the order its directives ask for.
+
+    cl 9.00 picks registers by the order and number of the symbols declared before a function
+    (docs/MATCHING.md), so the matching build can need a file's declarations in another order
+    than its definitions', or a file-local global left out of prototypes.h (declared by its
+    definition alone, as the original's own C files did). In the C file:
+        /* protos-first: NAME NAME ... */   these first, in this order
+        /* protos-skip: NAME NAME ... */    these not at all (only that file may use them)
+    """
+    first = [n for m in PROTOS_FIRST.finditer(text) for n in m.group(1).split()]
+    skip = {n for m in PROTOS_SKIP.finditer(text) for n in m.group(1).split()}
+    names = [decl_name(d) for d in decls]
+    for n in first + sorted(skip):
+        if n not in names:
+            raise SystemExit('%s: %s is not declared in this file' % (os.path.basename(path), n))
+    head = [decls[names.index(n)] for n in first if n not in skip]
+    rest = [d for d, n in zip(decls, names) if n not in first and n not in skip]
+    return head + rest
+
+
 def protos():
     out = ['/* prototypes.h: made by decomp/tools/symbols.py protos -- do not edit */',
            '#ifndef PROTOTYPES_H', '#define PROTOTYPES_H', '']
@@ -175,6 +207,7 @@ def protos():
                     decls.append('%s;' % re.sub(r'\s+', ' ', text))
                     i = j
             i += 1
+        decls = order_decls(decls, '\n'.join(lines), path)
         if decls:
             out.append('/* %s */' % os.path.basename(path))
             out.extend(decls)
