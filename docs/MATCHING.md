@@ -466,6 +466,26 @@ main.c, wm_runtime.c):
   bytes smaller, while the EXE adds afresh each time and keeps `h` in `ebp`. It matches. The
   four locals stay declared, unused: taking them out loses `wm_clear_scroll`,
   `wm_scroll_range` and `wm_def_proc` and puts `wm_fit_client` back to 225 bytes.
+- Pads past 16 repeat: scanning 17 to 96 dummy externs before `wm_fit_children`,
+  `wm_ctl_colour`, `wm_fit_client`, `wm_scroll`, `cube_update_rect`,
+  `board_update_window_origin`, `board_draw`, `level_set_wall`, `game_new`, `poly_fill` and
+  `poly_copy` gives the counts of 0 to 16 again, about every 17 pads, and nothing new.
+- `select_game_bld_proc` (38 bytes): the EXE's jump table has a 12th entry, for control
+  0x7d, that points at the same exit as the default; `break`, `goto` to the final
+  `return`, an empty statement and `handled = handled` all share the default's entry,
+  and `return handled` gives the case its own copy of the epilogue.
+- `quick_buttons_show`: with `stacked = 0` before `GetClientRect` and no `else`, the frame
+  is the EXE's 0x9c (`stacked` then lives across `dc`), but the EXE stores the 0 in an
+  `else`, and with the `else` the early store is dropped as dead.
+- `window_mouse_move` (178 bytes): the EXE loads `mouse_dir` in each arm of the
+  `ady < adx` test and copies `mouse_pos` one field at a time through `eax`; loading `d`
+  in each arm and assigning the fields give the same code as before.
+- `cube_update_rect` (24 bytes): the EXE loads `screen_h` once and copies it for the
+  second sum; a local copy is propagated back to two loads.
+- `files_load_level_set` still matches with `levels_buffer(void)`, but the two parameters
+  dropped from `prototypes.h` cost 40 functions over all the files.
+- `wm_layout_toolbars` (622 bytes): `child`, `cx` and `cy` are in `edi`, `ebx` and `ebp`
+  where the EXE has `ebp`, `edi` and `ebx`; no declaration order or loop form changes it.
 - `wm_fit_children` (568 bytes): the EXE compares `right` with `cr.right` (and `bottom` with
   `cr.bottom`) with the local first; CL puts it second, whichever way round the C writes
   the tests. Pads up to 16 do not change it.
