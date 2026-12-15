@@ -105,8 +105,14 @@ typedef struct ColourCycles {
 } ColourCycles;
 #pragma pack(pop)
 
+typedef struct CubePoints {        /* 0x120: the cube's corners; board_draw walks the three with one pointer */
+    Vec3 points[8];                /* +0x00 in the cube's own space, rolled */
+    Vec3 view[8];                  /* +0x60 transformed by the view */
+    POINT3_I screen[8];            /* +0xc0 projected */
+} CubePoints;
+
 typedef struct CubeFace {          /* 0x14 */
-    int point[4];                  /* +0x00 indexes into cube_points */
+    int point[4];                  /* +0x00 indexes into cube.points */
     int colour;                    /* +0x10 */
 } CubeFace;
 

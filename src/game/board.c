@@ -71,9 +71,7 @@
 /* 0x00430dd0 */ RECT cube_screen_rect;
 /* 0x00430de0 */ RECT board_window_rect;
 /* 0x00434000 */ CubeFace cube_faces[6] EXE_DATA(0x00434000);
-/* 0x00434078 */ Vec3 cube_points[8] EXE_DATA(0x00434078);
-/* 0x004340d8 */ Vec3 cube_points_view[8] EXE_DATA(0x004340d8);
-/* 0x00434138 */ POINT3_I cube_points_screen[8] EXE_DATA(0x00434138);
+/* 0x00434078 */ CubePoints cube EXE_DATA(0x00434078);
 /* 0x00434198 */ int square_colours[6] EXE_DATA(0x00434198);                 /* the colour of each kind of square */
 /* 0x004341b0 */ int cube_textured EXE_DATA(0x004341b0);                   /* Options > Display > Textured Cube */
 /* 0x004341b8 */ CubeColourSet cube_colour_sets[24] EXE_DATA(0x004341b8);
@@ -252,7 +250,7 @@ void board_draw(void)
     Vec3 v[4];
     RECT r;
     Matrix rm;
-    int solid, i, kind, k, colour, t;
+    int i, solid, kind, k, colour, t;
     BoardSquare *sq;
     Vec3 off;
 
@@ -397,17 +395,17 @@ void board_draw(void)
         else
             m3_rotation_y(&rm, cube_angle);
         for (k = 0; k < 8; k++)
-            m3_transform(&rm, &cube_points[k], &cube_points[k]);
+            m3_transform(&rm, &cube.points[k], &cube.points[k]);
     }
     off.x = (float)((cube_col - board_centre_col) * 10.0);
     off.y = (float)((board_centre_row - cube_row) * 10.0);
     off.z = 0;
     for (k = 0; k < 8; k++) {
-        v3_add(&off, &cube_points[k], &cube_points[k]);
-        m3_transform(&view_matrix, &cube_points[k], &cube_points_view[k]);
-        board_project(&cube_points_view[k], &cube_points_screen[k]);
-        cube_points_screen[k].x += board_offset_x;
-        cube_points_screen[k].y += board_offset_y;
+        v3_add(&off, &cube.points[k], &cube.points[k]);
+        m3_transform(&view_matrix, &cube.points[k], &cube.view[k]);
+        board_project(&cube.view[k], &cube.screen[k]);
+        cube.screen[k].x += board_offset_x;
+        cube.screen[k].y += board_offset_y;
     }
     cube_update_rect();
     cube_save_area();
@@ -464,14 +462,14 @@ void board_build(int n, float size)
 /* 0x004058b0: the cube's 8 corners, size wide */
 void cube_reset_points(float size)
 {
-    cube_points[0].x = 0;    cube_points[0].y = 0;    cube_points[0].z = size;
-    cube_points[1].x = size; cube_points[1].y = 0;    cube_points[1].z = size;
-    cube_points[2].x = size; cube_points[2].y = size; cube_points[2].z = size;
-    cube_points[3].x = 0;    cube_points[3].y = size; cube_points[3].z = size;
-    cube_points[4].x = 0;    cube_points[4].y = size; cube_points[4].z = 0;
-    cube_points[5].x = 0;    cube_points[5].y = 0;    cube_points[5].z = 0;
-    cube_points[6].x = size; cube_points[6].y = 0;    cube_points[6].z = 0;
-    cube_points[7].x = size; cube_points[7].y = size; cube_points[7].z = 0;
+    cube.points[0].x = 0;    cube.points[0].y = 0;    cube.points[0].z = size;
+    cube.points[1].x = size; cube.points[1].y = 0;    cube.points[1].z = size;
+    cube.points[2].x = size; cube.points[2].y = size; cube.points[2].z = size;
+    cube.points[3].x = 0;    cube.points[3].y = size; cube.points[3].z = size;
+    cube.points[4].x = 0;    cube.points[4].y = size; cube.points[4].z = 0;
+    cube.points[5].x = 0;    cube.points[5].y = 0;    cube.points[5].z = 0;
+    cube.points[6].x = size; cube.points[6].y = 0;    cube.points[6].z = 0;
+    cube.points[7].x = size; cube.points[7].y = size; cube.points[7].z = 0;
 }
 
 /* 0x00405940: load texture.lbm and title.lbm, build the textures, set up the board. Returns 0
@@ -643,11 +641,11 @@ void cube_update_rect(void)
     POINT3_I *p;
     int t;
 
-    cube_screen_rect.right = cube_points_screen[0].x;
-    cube_screen_rect.left = cube_points_screen[0].x;
-    cube_screen_rect.bottom = cube_points_screen[0].y;
-    cube_screen_rect.top = cube_points_screen[0].y;
-    for (p = &cube_points_screen[1]; p < &cube_points_screen[8]; p++) {
+    cube_screen_rect.right = cube.screen[0].x;
+    cube_screen_rect.left = cube.screen[0].x;
+    cube_screen_rect.bottom = cube.screen[0].y;
+    cube_screen_rect.top = cube.screen[0].y;
+    for (p = &cube.screen[1]; p < &cube.screen[8]; p++) {
         if (cube_screen_rect.left > p->x)
             cube_screen_rect.left = p->x;
         else if (cube_screen_rect.right < p->x)
@@ -740,7 +738,7 @@ void cube_face_points3d(int i)
     int k;
 
     for (k = 0; k < 4; k++)
-        cube_face3d[k] = cube_points_view[cube_faces[i].point[k]];
+        cube_face3d[k] = cube.view[cube_faces[i].point[k]];
 }
 
 /* 0x004062a0: the 4 screen points of face i */
@@ -749,7 +747,7 @@ void cube_face_points2d(int i)
     int k;
 
     for (k = 0; k < 4; k++)
-        cube_face2d[k] = cube_points_screen[cube_faces[i].point[k]];
+        cube_face2d[k] = cube.screen[cube_faces[i].point[k]];
 }
 
 /* 0x004062f0: give the cube colour set n */
@@ -798,24 +796,24 @@ void board_fit(void)
                 rotated = 0;
             }
             for (k = 0; k < 8; k++) {
-                Vec3 *p = &cube_points[k];
+                Vec3 *p = &cube.points[k];
                 if (rotated)
                     m3_transform(&rm, p, p);
                 v3_add(&off, p, p);
-                m3_transform(&view_matrix, p, &cube_points_view[k]);
-                board_project(&cube_points_view[k], &cube_points_screen[k]);
+                m3_transform(&view_matrix, p, &cube.view[k]);
+                board_project(&cube.view[k], &cube.screen[k]);
                 if (i == 0 && k == 0) {
-                    xmin = xmax = cube_points_screen[0].x;
-                    ymin = ymax = cube_points_screen[0].y;
+                    xmin = xmax = cube.screen[0].x;
+                    ymin = ymax = cube.screen[0].y;
                 } else {
-                    if (cube_points_screen[k].x < xmin)
-                        xmin = cube_points_screen[k].x;
-                    else if (cube_points_screen[k].x > xmax)
-                        xmax = cube_points_screen[k].x;
-                    if (cube_points_screen[k].y < ymin)
-                        ymin = cube_points_screen[k].y;
-                    else if (cube_points_screen[k].y > ymax)
-                        ymax = cube_points_screen[k].y;
+                    if (cube.screen[k].x < xmin)
+                        xmin = cube.screen[k].x;
+                    else if (cube.screen[k].x > xmax)
+                        xmax = cube.screen[k].x;
+                    if (cube.screen[k].y < ymin)
+                        ymin = cube.screen[k].y;
+                    else if (cube.screen[k].y > ymax)
+                        ymax = cube.screen[k].y;
                 }
             }
         }
