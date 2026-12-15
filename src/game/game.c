@@ -105,7 +105,7 @@ void game_set_music_mode(int mode)
  * takes the colour that would come on top; a bump sound otherwise */
 void game_move(int dir)
 {
-    int row, col, top, next;
+    int row, col, top, pos;
 
     if (game.state != GS_PLAYING || cube_rolling())
         return;
@@ -141,12 +141,14 @@ void game_move(int dir)
         row++;
         break;
     }
-    next = cube_rolls[game.cube_set].next[dir];
+    pos = row * 11 + col;
+    top = cube_rolls[game.cube_set].next[dir];
     if (use_roll_table)
-        top = cube_rolls[next].top;
+        top = cube_rolls[top].top;
     else
-        top = cube_colour_set_top(next);
-    if (square_accepts(row * 11 + col, top) == -1) {
+        top = cube_colour_set_top(top);
+    if (square_accepts(pos, top) == -1) {
+
         sound_effect(1, -1);
         return;
     }
@@ -430,13 +432,14 @@ int can_move(void)
 {
     int found = 0, dx = 0, dy = 0;
     int row, col, dir, pos, top;
-    Square *sq;
 
     if (cube_rolling())
         return 1;
     row = game_cube_pos() / 11;
     col = game_cube_pos() % 11;
-    for (dir = 0; !found && dir < 4; dir++) {
+    for (dir = 0; dir < 4; dir++) {
+        if (found)
+            break;
         switch (dir) {
         case 0:
             if (col != 0)
@@ -463,14 +466,16 @@ int can_move(void)
             top = cube_rolls[top].top;
         else
             top = cube_colour_set_top(top);
-        sq = &game.squares[pos];
-        if (sq->kind != SQ_WALL && (sq->kind != SQ_SIMPLE || sq->colour == top) &&
-            (sq->kind != SQ_LIFE_FORCE || sq->colour == top ||
+        if (game.squares[pos].kind != SQ_WALL &&
+            (game.squares[pos].kind != SQ_SIMPLE || game.squares[pos].colour == top) &&
+            (game.squares[pos].kind != SQ_LIFE_FORCE || game.squares[pos].colour == top ||
+
              (game.in_bonus && random_empty_square(-1) != -1))) {
             found = 1;
             continue;
         }
-        dx = dy = 0;
+        dy = dx = 0;
+
     }
     return found;
 }

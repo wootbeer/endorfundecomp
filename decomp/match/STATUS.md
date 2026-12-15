@@ -7,14 +7,14 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**507 of 590 functions match.**
+**509 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
 | board.c | 65 | 74 |
 | dib.c | 11 | 18 |
 | files.c | 53 | 55 |
-| game.c | 101 | 110 |
+| game.c | 103 | 110 |
 | gdrv.c | 17 | 22 |
 | ilbm.c | 11 | 16 |
 | main.c | 22 | 24 |
@@ -369,6 +369,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x004183d0 | `game_title` | 42 | 1 |
 | 0x00418400 | `game_get_music_mode` | 8 |  |
 | 0x00418410 | `game_set_music_mode` | 11 |  |
+| 0x00418420 | `game_move` | 280 |  |
 | 0x00418540 | `rand_range` | 36 | 1 |
 | 0x00418630 | `timed_remove` | 52 |  |
 | 0x00418670 | `clear_around` | 121 |  |
@@ -378,6 +379,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00418b20 | `add_multiplier_block` | 149 | 2 |
 | 0x00418bc0 | `add_global_block` | 115 | 1 |
 | 0x00418c40 | `add_timer_block` | 134 | 2 |
+| 0x00418cd0 | `can_move` | 364 |  |
 | 0x00418e40 | `square_accepts` | 52 |  |
 | 0x00418e80 | `square_land` | 436 |  |
 | 0x00419040 | `scale_time` | 105 |  |

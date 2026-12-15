@@ -423,6 +423,13 @@ main.c, wm_runtime.c):
 - A local that is not used still moves the code after it: taking `game_new`'s unused `lv`
   out loses `scores_add` and `levels_from_v5` (CL 9.00 counts it with the symbols, though
   `pad.py`'s notes say locals do not count), so it stays.
+- `can_move` reads `game.squares[pos]` for each field (no pointer), tests `found` with a
+  `break` at the top of a `for (dir = 0; dir < 4; dir++)`, and clears `dy = dx = 0`: it
+  matches. `game_move` works out `pos` before the cube's next top and reuses `top` for the
+  roll-table index (a new local `pos` beside `next` cost `rand_range` and
+  `life_force_choose_next` their match; with `next` gone the count of locals is the same).
+- `cube_landed` (161 bytes, a 4-byte shift): the EXE reads `game.cube_set` back from memory
+  after storing it, for `cube_rolls[game.cube_set].top`; CL reuses `ax`.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in
