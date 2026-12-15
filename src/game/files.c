@@ -50,15 +50,14 @@ void files_init(void)
     if (n == MAX_PATH)
         n--;
     p = home_dir + n;
-    if (p > home_dir) {
-        while (*p != '\\') {
-            p--;
-            if (p <= home_dir)
-                break;
-        }
-        if (p > home_dir && *p == '\\')
+    while (p > home_dir) {
+        if (*p == '\\') {
             *p = 0;
+            break;
+        }
+        p--;
     }
+
     if (p == home_dir) {
         p = strchr(home_dir, ':');
         if (p)
@@ -714,15 +713,16 @@ void games_add(const char *file, const char *dir, int kind)
 /* 0x00410760 */
 void games_free(void)
 {
-    GameEntry *e, *next;
+    GameEntry *next;
 
     if (win_pictures)
         mem_free(win_pictures);
-    for (e = games; e; e = next) {
-        next = e->next;
-        mem_free(e);
+    while (games) {
+        next = games->next;
+        mem_free(games);
         games = next;
     }
+
 }
 
 /* 0x004107a0: fill a list box with the games of a music mode (kind) and Game Experience
