@@ -1891,7 +1891,7 @@ void quick_buttons_set(int on)
 void ui_center_dialog(HWND owner, HWND dlg)
 {
     RECT desk, d, o;
-    int x, y, w, h;
+    int x, y, h, w;
 
     GetWindowRect(owner, &o);
     GetWindowRect(dlg, &d);

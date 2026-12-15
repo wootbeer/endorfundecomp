@@ -335,6 +335,9 @@ main.c, wm_runtime.c):
   of its own. `games_init` picks the first Quickening level set with
   `if (best == NULL) best = ...; else if (strcmp(...) < 0) best = ...;` (`current_game` is
   read again in each arm).
+- `gdrv_create_bitmap_dib` stores `CreateDib`'s result in `bmp->dib` and reads it back from
+  there (no local). `level_wall` reads the wall byte as a `char` and shifts and masks it by
+  hand (`sar`, `and 0xf`); a 4-bit field gives `and 0xff` on the even half.
 - WindowsMAKER's create functions take the four arguments of the function that calls them:
   `score_create` and `overcoat_create` are `(parent, msg, wparam, lparam)`, as
   `status_create` is (the callers push all four). The three named parameters each add a
@@ -388,6 +391,18 @@ main.c, wm_runtime.c):
   - `games_fill_combo`: `cb`, `SendMessage` and `want` rotate among `ebx`, `esi` and `edi`
     (115 bytes; 27 with 28 pads, where the list pointer gets `ebp`); no order of the locals,
     form of the loop or of the test, or parameter names moves them.
+  - `level_set_wall`: the 4-bit fields give the EXE's code for the odd half but `old ^ v`
+    where the EXE has `v ^ old`; written out by hand, `*b` is loaded before the branch.
+  - Register rotations or commutative operand order only, with no pad up to 48 or order of
+    locals found: `ui_sound_mode`, `overcoat_show_continue` (the window and the cached
+    `GetMenu` / `CheckMenuItem` pointers), `wm_focus_client`, `wm_modeless_message`,
+    `wm_move_on_screen` (2 bytes with 11 pads: `x + w`'s operands), `game_lost` (8 bytes:
+    the index and `timeGetTime`'s pointer swap `ebx` and `ebp`), `ui_center_dialog` (14
+    bytes: the width and height, and the order of the subtractions), `cube_update_rect`
+    (the `cmp [mem], reg` direction and the two results of the flip).
+  - `gdrv_copy_bitmap` / `gdrv_copy_bitmap_transparent`: the EXE keeps the row count in
+    `ecx` and reads `src` from the stack in each row; CL keeps both pointers' bitmaps in
+    registers whatever the order of the declarations, the statements or the row step.
   - `games_fill_listbox` matches with 18 pads (the count loop's `cmp` direction).
   - `gdrv_flip_bitmap`: the EXE loads the stride, the height and the bits into `esi`, `edi`
     and `ebp` and turns the height into the high row's pointer in place; CL keeps the height in

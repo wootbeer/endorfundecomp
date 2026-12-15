@@ -7,15 +7,15 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**480 of 590 functions match.**
+**482 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
 | board.c | 62 | 74 |
 | dib.c | 4 | 18 |
 | files.c | 53 | 55 |
-| game.c | 95 | 110 |
-| gdrv.c | 16 | 22 |
+| game.c | 96 | 110 |
+| gdrv.c | 17 | 22 |
 | ilbm.c | 8 | 16 |
 | main.c | 22 | 24 |
 | math3d.c | 22 | 24 |
@@ -419,6 +419,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041a6c0 | `level_background` | 9 |  |
 | 0x0041a6d0 | `level_palette` | 9 |  |
 | 0x0041a6e0 | `level_texture` | 9 |  |
+| 0x0041a6f0 | `level_wall` | 47 |  |
 | 0x0041a770 | `scores_count` | 8 |  |
 | 0x0041a780 | `scores_new_index` | 6 |  |
 | 0x0041a790 | `scores_name` | 18 |  |
@@ -448,6 +449,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041baa0 | `gdrv_get_focus` | 1 |  |
 | 0x0041bab0 | `gdrv_kill_focus` | 1 |  |
 | 0x0041bac0 | `gdrv_uninit` | 19 |  |
+| 0x0041bae0 | `gdrv_create_bitmap_dib` | 153 |  |
 | 0x0041bb80 | `gdrv_create_bitmap` | 24 |  |
 | 0x0041bba0 | `gdrv_create_raw_bitmap` | 88 |  |
 | 0x0041bc00 | `gdrv_bitmap_palette_changed` | 37 |  |

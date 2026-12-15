@@ -661,18 +661,19 @@ void cube_update_rect(void)
     cube_screen_rect.bottom = cube.screen[0].y;
     cube_screen_rect.top = cube.screen[0].y;
     for (p = &cube.screen[1]; p < &cube.screen[8]; p++) {
-        if (cube_screen_rect.left > p->x)
+        if (p->x < cube_screen_rect.left)
             cube_screen_rect.left = p->x;
-        else if (cube_screen_rect.right < p->x)
+        else if (p->x > cube_screen_rect.right)
             cube_screen_rect.right = p->x;
-        if (cube_screen_rect.top > p->y)
+        if (p->y < cube_screen_rect.top)
             cube_screen_rect.top = p->y;
-        else if (cube_screen_rect.bottom < p->y)
+        else if (p->y > cube_screen_rect.bottom)
             cube_screen_rect.bottom = p->y;
     }
-    t = cube_screen_rect.top;
+    t = screen_h - cube_screen_rect.top - 1;
     cube_screen_rect.top = screen_h - cube_screen_rect.bottom - 1;
-    cube_screen_rect.bottom = screen_h - t - 1;
+    cube_screen_rect.bottom = t;
+
 }
 
 /* 0x00405fc0: remember where the cube was and save what is under it */

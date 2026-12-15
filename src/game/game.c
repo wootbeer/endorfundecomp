@@ -914,13 +914,13 @@ void game_won(void)
 void game_lost(void)
 {
     const char *loop;
-    Square *sq;
     DWORD until;
-    int i = 0;
+    Square *sq;
+    int i;
 
     timing_stop();
     sound_effect(7, -1);
-    for (sq = game.squares; sq < game.squares + 121; sq++, i++) {
+    for (i = 0, sq = game.squares; sq < game.squares + 121; sq++, i++) {
         if (sq->kind != SQ_EMPTY)
             continue;
         until = timeGetTime() + 20;

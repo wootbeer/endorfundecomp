@@ -554,10 +554,14 @@ BOOL wm_move_on_screen(HWND hwnd, int x, int y, int w, int h, BOOL repaint)
     int cx = GetSystemMetrics(SM_CXSCREEN);
     int cy = GetSystemMetrics(SM_CYSCREEN);
 
-    if (cx >= w && x + w > cx)
-        x = cx - w;
-    if (cy >= h && y + h > cy)
-        y = cy - h;
+    if (cx >= w && x + w > cx) {
+        cx -= w;
+        x = cx;
+    }
+    if (cy >= h && y + h > cy) {
+        cy -= h;
+        y = cy;
+    }
     return MoveWindow(hwnd, x, y, w, h, repaint);
 }
 
