@@ -99,6 +99,27 @@ added to or removed from `prototypes.h` shifts every file: one more declaration 
 5 matches and gains 3. So rerun `pad.py` on a file when its matches change after an unrelated
 change to `prototypes.h`.
 
+No real header or declaration order has been found yet that accounts for any of the pads, so
+all 21 stay. Taking each out on its own shows the 26 matches that rely on them (a pad also
+holds up the functions after it):
+
+| Pad | Matches that depend on it |
+|---|---|
+| board.c `board_free` 16, `board_select_view` 11 | `board_free`, `board_select_view` |
+| dib.c `StretchDibBlt` 8 | `StretchDibBlt`, `CopyDib` |
+| files.c `files_load_window_rect` 17 | `files_load_window_rect`, `files_save_window_rect` |
+| game.c `clear_around` 1, `life_force_choose_next` 3, `scale_time` 1 | `clear_around`, `life_force_place`, `life_force_choose_next`, `scale_time` |
+| gdrv.c `gdrv_blit_sequence` 1, `gdrv_blit_dc` 2 | `gdrv_blit_sequence`, `gdrv_blit_dc` |
+| ilbm.c `ilbm_read_crng` 1 | `ilbm_read_crng` |
+| main.c `bld_dialog_user_proc` 7, `bld_load_menu` 12 | `bld_dialog_user_proc`, `bld_load_menu` |
+| math3d.c top of file 1, `v3_dot` 6, `v3_set_length` 6, `v3_normalise` 1 | `v3_add`, `v3_dot`, `v3_set_length`, `v3_normalise` |
+| palutil.c `pal_is_16_colours` 17 | `pal_is_16_colours` |
+| sound.c `sound_play_loop` 3 | `sound_play_loop` |
+| ui.c `overcoat_bld_proc` 8 | `overcoat_bld_proc` |
+| wm_runtime.c `wm_scroll_range` 11, `wm_toolbar_margins` 7 | `wm_scroll_range`, `wm_help_filter`, `wm_toolbar_margins`, `wm_def_proc` |
+
+So 427 of the 453 matches need no padding.
+
 Setting up
 ----------
 Copy the CD's `MSVC20` (or `MSVC`) folder somewhere and set `MSVC_DIR` to it, so that
