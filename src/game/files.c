@@ -168,8 +168,7 @@ int files_load_level_set(const char *name)
     int err = 0;
     unsigned size;
 
-    f = _lopen(name, OF_READ);
-    if (f < 0)
+    if ((f = _lopen(name, OF_READ)) < 0)
         return 1;
     if (_lread(f, &hdr, 8) != 8 || _lread(f, &ck, 6) != 6 || strncmp(hdr.id, "ELVD", 4) != 0 ||
         hdr.version < 5)
@@ -194,19 +193,19 @@ int files_load_level_set(const char *name)
     size = ck.size;
     if ((unsigned)_lread(f, levels_buffer(size), size) != size)
         goto bad;
-    err = 0;
     set_level_count(hdr.levels);
+    err = 0;
     level_set_set_path(name);
-    if (_lread(f, &ck, 6) == 6 && strncmp(ck.id, "LVBN", 4) == 0 &&
+    goto bonus;
+bad:
+    err = 1;
+bonus:
+    if (!err && _lread(f, &ck, 6) == 6 && strncmp(ck.id, "LVBN", 4) == 0 &&
         (unsigned)(level_size() * 140) >= ck.size) {
         size = ck.size;
         if ((unsigned)_lread(f, bonus_levels_buffer(size), size) == size)
             set_bonus_level_count(hdr.bonus_levels);
     }
-    goto done;
-bad:
-    err = 1;
-done:
     _lclose(f);
     if (!err && hdr.version < 8) {
         if (hdr.version == 5) {

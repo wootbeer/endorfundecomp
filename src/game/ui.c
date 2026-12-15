@@ -56,7 +56,7 @@ int score_init(void)
 }
 
 /* 0x00411cf0: the window, at the top left of the top-level window's client area */
-HWND score_create(HWND parent)
+HWND score_create(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     RECT r;
     HWND hwnd;
@@ -132,7 +132,7 @@ int overcoat_init(void)
 }
 
 /* 0x00411f70 */
-HWND overcoat_create(HWND parent)
+HWND overcoat_create(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     RECT r;
     HWND hwnd;
@@ -155,7 +155,7 @@ HWND overcoat_create(HWND parent)
     return hwnd;
 }
 
-MATCH_PAD(overcoat_bld_proc, 8)
+MATCH_PAD(overcoat_bld_proc, 2)
 /* 0x00412050 */
 LRESULT overcoat_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
@@ -751,6 +751,7 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 
 /* --- the Status Bar (a modeless dialog in the score window) -------------------------------- */
 
+/* protos-skip: overcoat_hwnd play_button quick_play_buttons new_game_button status_hwnd score_hwnd */
 /* 0x0042c59c */ HWND overcoat_hwnd;    /* the strip over the game window's caption and menu */
 /* 0x0042c5a0 */ HWND play_button;      /* the quick play buttons */
 /* 0x0042c5a4 */ int quick_play_buttons;
@@ -759,6 +760,7 @@ INT_PTR about_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x0042c5bc */ HWND score_hwnd;       /* the score window that holds it */
 /* 0x0042c5c0 */ int scores_mode;       /* the high scores dialog: 1 scores, 0 best times */
 
+MATCH_PAD(status_dialog, 9)
 /* 0x00413c00: create the Status Bar dialog (template NULL: SCBD_CLIENT_LONG) */
 HWND status_dialog(HWND parent, LPCSTR name, int param)
 {
@@ -766,8 +768,9 @@ HWND status_dialog(HWND parent, LPCSTR name, int param)
 
     if (!hwnd) {
         bld_message_box(parent, 4001, name ? name : "SCBD_CLIENT_LONG", MB_ICONHAND);
-        return NULL;
+        return hwnd;
     }
+
     if (!bld_add_modeless(hwnd, status_proc)) {
         bld_message_box(parent, 4001, name ? name : "SCBD_CLIENT_LONG", MB_ICONHAND);
         DestroyWindow(hwnd);
@@ -1023,7 +1026,7 @@ HWND score_show(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
     if (GetMenuState(GetMenu(window_get_hwnd()), IDM_ShowGameStatus, MF_BYCOMMAND) & MF_CHECKED) {
         GetWindowRect(overcoat_hwnd, &r);
         if (r.right - r.left >= 240) {
-            score_hwnd = score_create(parent);
+            score_hwnd = score_create(parent, msg, wparam, lparam);
             return score_hwnd;
         }
     }
@@ -1140,6 +1143,7 @@ INT_PTR scores_show_times(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return high_scores_dialog(hwnd, NULL);
 }
 
+MATCH_PAD(scores_fill, 1)
 /* 0x00414a30: the ten lines of the high scores dialog */
 void scores_fill(HWND hwnd)
 {
@@ -1308,7 +1312,7 @@ HWND overcoat_show(HWND parent, UINT msg, WPARAM wparam, LPARAM lparam)
         return overcoat_hwnd;
     quick_buttons_hide();
     running = game_running();
-    hwnd = overcoat_create(parent);
+    hwnd = overcoat_create(parent, msg, wparam, lparam);
     if (running)
         score_hwnd = score_show(hwnd, msg, wparam, lparam);
     window_focus();
@@ -1496,7 +1500,7 @@ void play_mode_set(int mode)
     play_mode = mode;
 }
 
-MATCH_PAD(select_fill, 20)
+MATCH_PAD(select_fill, 4)
 /* 0x00415750: the list of games and the first one's description */
 void select_fill(HWND hwnd)
 {

@@ -312,6 +312,30 @@ main.c, wm_runtime.c):
   `while (games) { next = games->next; mem_free(games); games = next; }`), and a backward scan
   with the work inside the loop is `while (p > start) { if (...) { ...; break; } p--; }`
   (`files_init`).
+- The flags of `board_load_level_art` are `strcmp`'s results themselves (`bg_changed =
+  strcmp(...)`), not `strcmp(...) != 0`. `board_cycle_colours`' cycle rate and accumulator are
+  `WORD`s (the compare is `jb`), `c->acc = c->rate + c->acc` loads the rate first, and `lo` /
+  `hi` are not set before the first range that moves (the port sets them under
+  `#ifndef MATCHING`).
+- Where the EXE adds two globals in the opposite order to the C, their declarations are in the
+  other order: CL loads the operands of `+` in the order of their symbols, whatever the order
+  written (`messages_load`: `win_message_count` is declared before `lose_message_count`).
+  The test of a file handle is `if ((f = _lopen(...)) < 0)` where the EXE has `cmp eax, reg`
+  before the `mov` (`messages_load`, `files_load_level_set`); `f = ...; if (f < 0)` gives
+  `test`.
+- A load that succeeds or fails as a whole is one `if` whose `else` sets `err = 1` and reports
+  (`mov edi, 0` before the last `cmp`, then the `else`): `files_load_game`, `scores_load`.
+  `files_load_level_set` ends its level checks with `goto bad` / `bad: err = 1;` and reads the
+  bonus levels under `if (!err && ...)` after the label.
+- After `zero_memory` the EXE sets every field of the `OPENFILENAME` again, the zeros too
+  (`files_choose_level_set`). `path_join`'s length is a `short` (`movsx` where it is used).
+- WindowsMAKER's create functions take the four arguments of the function that calls them:
+  `score_create` and `overcoat_create` are `(parent, msg, wparam, lparam)`, as
+  `status_create` is (the callers push all four). The three named parameters each add a
+  symbol to `prototypes.h`; to keep the count, six of `ui.c`'s file-local globals (the window
+  handles and the quick play buttons' state, used by no other file) are left out of it with
+  `protos-skip`, which leaves every other file's code unchanged. `status_dialog`'s first
+  failure returns its (null) `hwnd`, not `NULL`.
 - Fixes the port needs where the EXE's code is wrong on a 64-bit host or with host paths are
   under `#ifndef MATCHING` (the matching build defines `MATCHING`), or written so that the
   matching build's code does not change: `level_set_set_path` copies with `memmove` (it is
@@ -348,6 +372,17 @@ main.c, wm_runtime.c):
   - `gdrv_fill_bitmap`: the EXE keeps `colour` in `ebx` (a dword load, then `movsx eax, bl`)
     and saves the row's count in a frame slot for `rep stosb`; the C's `char colour` is read
     from the stack each row.
+  - `files_load_level_set` matches with `levels_buffer()` and `bonus_levels_buffer()` taking
+    no argument (the EXE pushes the size once, for `_lread`) and `char` level counts in the
+    `.ELV` header (`movsx`). Dropping the two `size` parameters takes two symbols out of
+    `prototypes.h` between `game.c` and `ui.c`; with any balance found in this file's own
+    sections, `cd_seconds_left` (`sound.c`) loads `cd_track_start` and `cd_track_length` the
+    other way round, so the parameters stay and the function does not match. The rest of the
+    C above is the EXE's shape.
+  - `games_fill_combo`: `cb`, `SendMessage` and `want` rotate among `ebx`, `esi` and `edi`
+    (115 bytes; 27 with 28 pads, where the list pointer gets `ebp`); no order of the locals,
+    form of the loop or of the test, or parameter names moves them.
+  - `games_fill_listbox` matches with 18 pads (the count loop's `cmp` direction).
   - (`board_black_palette`, which animates 491 entries from 10 as the EXE does, matches since
     the port's `AnimatePalette` changes only the `PC_RESERVED` entries, as Windows does.)
 

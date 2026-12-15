@@ -132,8 +132,8 @@ typedef struct BoardFitPoint {     /* 0x10 */
 typedef struct ElvHeader {         /* 8: an .ELV file */
     char id[4];                    /* "ELVD" */
     short version;                 /* 5-8 */
-    BYTE levels;                   /* +6 */
-    BYTE bonus_levels;             /* +7 */
+    char levels;                   /* +6 */
+    char bonus_levels;             /* +7 */
 } ElvHeader;
 
 typedef struct ElvChunk {          /* 6: .ELV, .ESG, .EHS and .BVW chunks */
