@@ -113,45 +113,46 @@ DWORD cd_play_from(int track, int start_ms)
     MCI_PLAY_PARMS play;
     int m, s, f;
 
-    if (!cd_present || start_ms < 0)
-        return 600000;
-    set.dwTimeFormat = MCI_FORMAT_MILLISECONDS;
-    mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
-    st.dwTrack = track;
-    st.dwItem = MCI_STATUS_POSITION;
-    mciSendCommand(cd_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK | MCI_WAIT,
-                   (DWORD_PTR)&st);
-    cd_track_start = (DWORD)st.dwReturn;
-    set.dwTimeFormat = MCI_FORMAT_TMSF;
-    mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
-    st.dwItem = MCI_STATUS_LENGTH;
-    mciSendCommand(cd_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK | MCI_WAIT,
-                   (DWORD_PTR)&st);
-    /* a track's length comes back as MSF */
-    m = MCI_MSF_MINUTE(st.dwReturn);
-    s = MCI_MSF_SECOND(st.dwReturn);
-    f = MCI_MSF_FRAME(st.dwReturn);
-    cd_track_length = (m * 60 + s) * 1000 + f * 1000 / 75;
-    /* one frame before the end */
-    if (f != 0) {
-        f--;
-    } else {
-        f = 74;
-        if (s != 0) {
-            s--;
+    if (cd_present && start_ms >= 0) {
+        set.dwTimeFormat = MCI_FORMAT_MILLISECONDS;
+        mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
+        st.dwTrack = track;
+        st.dwItem = MCI_STATUS_POSITION;
+        mciSendCommand(cd_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK | MCI_WAIT,
+                       (DWORD_PTR)&st);
+        cd_track_start = (DWORD)st.dwReturn;
+        set.dwTimeFormat = MCI_FORMAT_TMSF;
+        mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
+        st.dwItem = MCI_STATUS_LENGTH;
+        mciSendCommand(cd_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK | MCI_WAIT,
+                       (DWORD_PTR)&st);
+        /* a track's length comes back as MSF */
+        m = MCI_MSF_MINUTE(st.dwReturn);
+        s = MCI_MSF_SECOND(st.dwReturn);
+        f = MCI_MSF_FRAME(st.dwReturn);
+        cd_track_length = (m * 60 + s) * 1000 + f * 1000 / 75;
+        /* one frame before the end */
+        if (f != 0) {
+            f--;
         } else {
-            m--;
-            s = 59;
+            f = 74;
+            if (s == 0) {
+                m--;
+                s = 59;
+            } else {
+                s--;
+            }
+        }
+        /* BUG: the start's frames are (ms % 1000) / 75, not * 75 / 1000 */
+        play.dwFrom = MCI_MAKE_TMSF(track, start_ms / 60000, start_ms % 60000 / 1000,
+                                    start_ms % 1000 / 75);
+        play.dwTo = MCI_MAKE_TMSF(track, m, s, f);
+        if (mciSendCommand(cd_open.wDeviceID, MCI_PLAY, MCI_FROM | MCI_TO, (DWORD_PTR)&play) == 0) {
+            cd_playing = 1;
+            return cd_track_length;
         }
     }
-    /* BUG: the start's frames are (ms % 1000) / 75, not * 75 / 1000 */
-    play.dwFrom = MCI_MAKE_TMSF(track, start_ms / 60000, start_ms % 60000 / 1000,
-                                start_ms % 1000 / 75);
-    play.dwTo = MCI_MAKE_TMSF(track, m, s, f);
-    if (mciSendCommand(cd_open.wDeviceID, MCI_PLAY, MCI_FROM | MCI_TO, (DWORD_PTR)&play) != 0)
-        return 600000;
-    cd_playing = 1;
-    return cd_track_length;
+    return 600000;
 }
 
 /* 0x0040e760 */
@@ -167,18 +168,18 @@ int cd_seconds_left(void)
     MCI_STATUS_PARMS st;
     DWORD err;
 
-    if (!cd_present || !cd_playing)
-        return -1;
-    set.dwTimeFormat = MCI_FORMAT_MILLISECONDS;
-    mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
-    st.dwItem = MCI_STATUS_POSITION;
-    err = mciSendCommand(cd_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT,
-                         (DWORD_PTR)&st);
-    set.dwTimeFormat = MCI_FORMAT_TMSF;
-    mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
-    if (err)
-        return -1;
-    return (int)((cd_track_length - (DWORD)st.dwReturn + cd_track_start) / 1000);
+    if (cd_present && cd_playing) {
+        set.dwTimeFormat = MCI_FORMAT_MILLISECONDS;
+        mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
+        st.dwItem = MCI_STATUS_POSITION;
+        err = mciSendCommand(cd_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT,
+                             (DWORD_PTR)&st);
+        set.dwTimeFormat = MCI_FORMAT_TMSF;
+        mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
+        if (!err)
+            return (int)((cd_track_length - (DWORD)st.dwReturn + cd_track_start) / 1000);
+    }
+    return -1;
 }
 
 /* 0x0040e830: stop the CD; the ms played of the track, or -1 */
@@ -188,20 +189,20 @@ int cd_stop(void)
     MCI_STATUS_PARMS st;
     DWORD err;
 
-    if (!cd_present || !cd_playing)
-        return -1;
-    set.dwTimeFormat = MCI_FORMAT_MILLISECONDS;
-    mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
-    st.dwItem = MCI_STATUS_POSITION;
-    err = mciSendCommand(cd_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT,
-                         (DWORD_PTR)&st);
-    mciSendCommand(cd_open.wDeviceID, MCI_STOP, MCI_WAIT, 0);
-    set.dwTimeFormat = MCI_FORMAT_TMSF;
-    mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
-    cd_playing = 0;
-    if (err)
-        return -1;
-    return (int)((DWORD)st.dwReturn - cd_track_start);
+    if (cd_present && cd_playing) {
+        set.dwTimeFormat = MCI_FORMAT_MILLISECONDS;
+        mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
+        st.dwItem = MCI_STATUS_POSITION;
+        err = mciSendCommand(cd_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT,
+                             (DWORD_PTR)&st);
+        mciSendCommand(cd_open.wDeviceID, MCI_STOP, MCI_WAIT, 0);
+        set.dwTimeFormat = MCI_FORMAT_TMSF;
+        mciSendCommand(cd_open.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT | MCI_WAIT, (DWORD_PTR)&set);
+        cd_playing = 0;
+        if (!err)
+            return (int)((DWORD)st.dwReturn - cd_track_start);
+    }
+    return -1;
 }
 
 /* 0x0040e8f0 */
@@ -340,18 +341,17 @@ void *wav_load(const char *path)
     LONG size;
     BYTE *p = NULL;
 
-    h = mmioOpen((LPSTR)path, NULL, 0);
-    if (h == NULL)
-        return NULL;
-    size = mmioSeek(h, 0, SEEK_END);
-    p = (BYTE *)GlobalLock(GlobalAlloc(GMEM_MOVEABLE | GMEM_SHARE, size));
-    if (p == NULL)
-        return NULL; /* BUG: the file is left open */
-    mmioSeek(h, 0, SEEK_SET);
-    if (mmioRead(h, (HPSTR)p, size) != size) {
-        global_free_ptr(p);
-        p = NULL;
+    if ((h = mmioOpen((LPSTR)path, NULL, 0)) != NULL) {
+        size = mmioSeek(h, 0, SEEK_END);
+        p = (BYTE *)GlobalLock(GlobalAlloc(GMEM_MOVEABLE | GMEM_SHARE, size));
+        if (p != NULL) {    /* BUG: else the file is left open */
+            mmioSeek(h, 0, SEEK_SET);
+            if (mmioRead(h, (HPSTR)p, size) != size) {
+                global_free_ptr(p);
+                p = NULL;
+            }
+            mmioClose(h, 0);
+        }
     }
-    mmioClose(h, 0);
     return p;
 }
