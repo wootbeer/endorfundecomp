@@ -252,18 +252,62 @@ main.c, wm_runtime.c):
 - Element types show in the loads: `square_colours` is read as dwords (`[eax*4 + ...]`), so it
   is `int[6]`, not `BYTE[24]`; `key_name`'s callers push the key without `and 0xffff`, so it
   takes a `WORD`.
-- In `board_draw`, the cube's three point arrays (`cube_points`, `cube_points_view`,
-  `cube_points_screen`, one after the other at 0x00434078) are walked with one pointer and
-  offsets 0x60 and 0xc0 from it (`lea edi, [esi+0x60]`). CL can do that only for one symbol, so
-  in the original they were most likely one struct (or array); as three arrays the loop keeps an
-  offset and three bases. Not changed yet: it touches every use in board.c and the port's data
-  table.
+- In `board_draw` and `board_fit`, the cube's three point arrays (0x00434078) are walked with
+  one pointer and offsets 0x60 and 0xc0 from it (`lea edi, [esi+0x60]`). CL can do that only for
+  one symbol, so they are one struct, `CubePoints cube` (`points`, `view`, `screen`). `board_fit`
+  walks it with a `Vec3 *p` alone and finds the view and screen points at `p + 8` and
+  `p + 16`, and its "first point" test is `p == cube.points`.
+- Locals share stack slots, and the frame's size shows it. Locals of different blocks share
+  (`select_game_proc`: `colours[3]` for `WM_DRAWITEM` and `height` for `WM_MEASUREITEM`, each in
+  its case's block, give the EXE's 0x8c frame; as function locals the frame is 4 bytes bigger),
+  and scalars whose lifetimes do not cross share too (`quick_buttons_show`: CL puts `gap` with
+  `w_new` and `dc` with `stacked`; the EXE has `gap` with `dc` and one slot more, not found).
+  A frame 4 or 8 bytes off from the EXE's is the first thing to fix: every `[esp + n]` after
+  it differs. Buffers have the EXE's size (`quick_buttons_show`'s text is 120 bytes).
+- CL merges the tails of an `if`/`else` that call the same function with different constants
+  (`push 0x46` / `jmp` / `push 0x40` / one `call`); a `?:` in the argument gives `cmp` / `sbb`
+  / `and` / `add` instead (`quick_buttons_show`'s Play/Replay label, `scores_proc`'s Clear
+  label). Where the EXE has a lone `mov ecx, 0` before a compare, the C is a `?:` whose result
+  is a register (`next_level`: `n = bl < bonus_level_count ? bl : 0`).
+- A call nested in another call's arguments is evaluated after the other, simpler arguments;
+  where the EXE calls it first, its result went through a variable (`next_level`:
+  `n = rand_range(...); game.new_square_timer = scale_time(n, ...)`).
+- Dialog procs in WindowsMAKER's shape: `switch (msg)` with `default: return <x>_bld_proc(...)`
+  as the first label, each case `break`ing to one `return 1`, and the same for the
+  `switch (LOWORD(wparam))` in `WM_COMMAND`; `HIWORD(wparam)` is taken into a `WORD` before that
+  switch (`shr ecx, 0x10` before the jump table, then `cmp cx, n`). `scores_proc` and
+  `select_game_proc` match this way. `main_wnd_proc` has its default code after the first leaf
+  of the compare tree, which neither order of the labels gives.
+- Float constants: `x += 1.0` (a double) gives `fld1` / `fadd dword ptr [x]`; `1.0f` or `1` gives
+  `fld [x]` / `fadd` of a constant. `-= 10.0` is `fsub qword ptr` (`board_fit`).
+- A RECT whose fields are kept in registers still has its slots in the frame, loaded before the
+  loop (`board_fit`'s extent, of which only `left` is set first: four separate ints give a
+  smaller frame).
+- `WinMain` passes `&show, cmdline` to `bld_init_app` (`lea ecx, [esp+0x74]`), so its parameters
+  are `(hinst, prev, int *show, LPSTR cmdline)`; and an accelerator `continue`s the message loop
+  (the cursor check and `game_tick` are skipped for that message).
+- Fixes the port needs where the EXE's code is wrong on a 64-bit host or with host paths are
+  under `#ifndef MATCHING` (the matching build defines `MATCHING`), or written so that the
+  matching build's code does not change: `level_set_set_path` copies with `memmove` (it is
+  called with `level_set_path` itself), `remove()` of a failed save goes through the port's
+  path mapping, `board_fit` sets `off.z`, and the modeless list is sized with
+  `sizeof(ModelessEntry)` (same code in the matching build).
 - Not matched, and why:
   - `files_ask_open_name` / `files_ask_save_name` (two copies of the same dialog code in the
     EXE): `strcat(file, ".ESG")` is, in the EXE, `repne scasb` / `dec edi` and a 5-byte copy of
     the literal; CL 9.00 always takes the literal's length with another `repne scasb` and copies
     with `rep movs`. (Both match now, with C that 2.0's compiler compiles this way: not a sign
     of a later compiler.)
+  - Same instructions, other registers, no pad (up to 48) or order of locals helps: `WinMain`
+    (the cached API pointers in the message loop), `next_level` (which of the loop index and
+    the `Square` pointer gets `ecx` and which `eax`, and `i` against `n` in the keep loop),
+    `select_game_proc` without its pad (`IDOK`'s list and index swap `esi` and `edi`).
+  - `overcoat_proc` (7 bytes with 11 pads): `cr.top - wr.top - dx` is computed as
+    `cr.top - dx - wr.top` whatever the order or the parentheses in the C.
+  - `keymap_proc`: CL keeps `SendDlgItemMessage` in `edi` where the EXE keeps the loop's `last`
+    there, so `last` goes to the frame and every offset after it differs.
+  - `game_tick`: the EXE loads `title_countdown` into `eax`, subtracts and stores it; the C's
+    `title_countdown -= ms` is `sub [mem], esi` with any form tried (a local copy too).
   - (`board_black_palette`, which animates 491 entries from 10 as the EXE does, matches since
     the port's `AnimatePalette` changes only the `PC_RESERVED` entries, as Windows does.)
 
