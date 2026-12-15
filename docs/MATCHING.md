@@ -11,8 +11,9 @@ claimed).**
 
 The compiler
 ------------
-`ENDORF95.EXE` was linked by Microsoft's linker 2.50, which came with **Visual C++ 2.0 / 2.2**
-(32-bit `cl` 9.00 / 9.10). Its C run-time is the static single-threaded `LIBC.LIB` of that
+`ENDORF95.EXE` was linked by Microsoft's linker 2.50, which came with **Visual C++ 2.0**
+(32-bit `cl` 9.00; Visual C++ 2.2's `LINK.EXE` is 2.55, so not 2.2's; see "Visual C++ 2.2"
+below for its compiler). Its C run-time is the static single-threaded `LIBC.LIB` of that
 version (memmove, malloc, free, rand, _ftol, the acos and the file functions from 0x0041e9c0
 on). The linking was incremental (`/INCREMENTAL`): every call goes through a `jmp` thunk at
 0x00401000-0x00401b59, and every object file is padded with `0xCC` (the run of `CC`s between
@@ -21,6 +22,49 @@ two functions is where one object file ends).
 We can't ship the compiler: you need your own Visual C++ 2.x. Only `BIN` (`CL.EXE`, `C1.DLL`,
 `C1XX.DLL`, `C2.DLL`, `LINK.EXE`, `MSPDB*.DLL`) and `INCLUDE` / `LIB` are needed. It runs under
 **Wine** on Linux (and natively on Windows).
+
+Visual C++ 2.2
+--------------
+Visual C++ 2.2's `CL.EXE`, `C1`, `C2` and `LINK.EXE` all differ from 2.0's (its `C2` still
+says 9.00; its linker is 2.55.4340 where 2.0's is 2.50.4018 and the EXE's header says 2.50), and
+its `INCLUDE` has a newer Win32 SDK (`windows.h` and the rest; the C run-time headers are the
+same). Every file of `src/game` was compiled with `/Ox` four ways, each compiler with each
+`INCLUDE` (`MSVC_DIR` points at a folder whose `BIN` is one version's and `INCLUDE`/`LIB` the
+other's), on the C as of this writing:
+
+| Compiler | Headers | Functions matching |
+|---|---|---|
+| 2.0 | 2.0 | **416** |
+| 2.0 | 2.2 | 411 |
+| 2.2 | 2.0 | 399 |
+| 2.2 | 2.2 | 394 |
+
+- **The compiler is 2.0's.** 17 functions match with 2.0's compiler whichever headers are used
+  and with 2.2's with neither (`bld_command`, `bld_default_proc`, `bld_register_main_class`,
+  `bld_set_control_font`, `cd_play_from`, `ilbm_get_long`, `ilbm_get_word`, `key_name`,
+  `load_string`, `overcoat_register_class`, `score_bld_proc`, `score_register_class`,
+  `v3_normalise`, `v3_project`, `v3_to_spherical`, `view_project`, `view_project_f`), most by
+  many bytes (2.2 schedules differently); no function matches with 2.2's compiler alone.
+- **The headers change register choices, not code.** Four functions match only with 2.2's
+  headers, with either compiler (`pal_is_16_colours`, `status_create`, `v3_length`,
+  `wm_modeless_message`); nine only with 2.0's (`cd_seconds_left`, `clear_around`,
+  `overcoat_create`, `pal_is_palette_device`, `score_create`, `wm_clear_scroll`,
+  `wm_draw_icon_button`, `wm_get_scroll`, `wm_set_scroll`). Their differences are of the
+  "same instructions" kind: registers and operand order.
+- That is because `cl` 9.00's register allocator depends on **how many symbols were declared
+  before the function**: an `extern int` (or `typedef`, or an enumerator; any name, any type)
+  added before a function changes the registers of that function and the following ones, and of
+  no earlier one; a macro, or an unused local, changes nothing. With 2.0, one more declaration
+  at the top of math3d.c makes `v3_add` and `v3_length` match; seven before `v3_dot` (or 15, 25
+  or 32; not 1-6) make it match. The effect is not periodic, as if the allocator broke ties by
+  the symbols' addresses in the compiler's memory. `#define STRICT` (more types) gives 414:
+  9 more functions match and 11 fewer.
+
+So a mix of compilers is not plausible: the EXE was compiled by 2.0's compiler (and linked by
+2.0's linker). The "unmovable differences" below are not another compiler build: the original
+had other declarations before those functions (its own headers, WindowsMAKER's, a different
+SDK), which can't be recovered name for name, but whose number can be matched. `match.py` keeps
+2.0 as the reference; to run it with another one, set `MSVC_DIR` for that run.
 
 Setting up
 ----------
@@ -132,7 +176,8 @@ main.c, wm_runtime.c):
   - `files_ask_open_name` / `files_ask_save_name` (two copies of the same dialog code in the
     EXE): `strcat(file, ".ESG")` is, in the EXE, `repne scasb` / `dec edi` and a 5-byte copy of
     the literal; CL 9.00 always takes the literal's length with another `repne scasb` and copies
-    with `rep movs`. Another sign of a later compiler (CL 9.10).
+    with `rep movs`. (Both match now, with C that 2.0's compiler compiles this way: not a sign
+    of a later compiler.)
   - `board_black_palette`: the EXE animates 491 entries from 10 (`pal_animate(10, 0x1eb, ...)`);
     Windows only changes the entries marked `PC_RESERVED` (10 to 245), but the port's
     `AnimatePalette` changes every entry it is given, so the C keeps 235.
@@ -211,8 +256,9 @@ ones, and those found in more than one place). The imports of a whole-EXE link w
 Unmovable differences
 ---------------------
 Functions whose difference from the EXE stayed the same through every C rewrite and flag tried,
-kept here byte for byte so they can be tried again with another build of the compiler (Visual
-C++ 2.1 or 2.2, CL 9.10). All have the same instructions as the EXE in the same order; only
+kept here byte for byte. Visual C++ 2.2's compiler does not explain them (see "Visual C++ 2.2":
+`v3_length` and `pal_is_16_colours` match with its headers, with either compiler); the number
+of symbols declared before each function does. All have the same instructions as the EXE in the same order; only
 registers, the order of the operands of a commutative operation, or the direction of a `cmp`
 differ. What was tried for each: every order of the operands of `+` and `*` written in the C,
 every order of the locals' declarations (and of their assignments), K&R parameter lists, other

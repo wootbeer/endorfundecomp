@@ -78,11 +78,15 @@ int ilbm_get_word(void)
  * changed. */
 int ilbm_refill(void)
 {
-    int used = ilbm_pos;
     int n;
 
-    memmove(ilbm_buffer, ilbm_buffer + used, ilbm_fill - used);
-    n = _lread(ilbm_file, ilbm_buffer + (ilbm_fill - used), used);
+#ifdef MATCHING
+    /* the regions overlap: the original's inline rep movsd copies forward, which is safe */
+    memcpy(ilbm_buffer, ilbm_buffer + ilbm_pos, ilbm_fill - ilbm_pos);
+#else
+    memmove(ilbm_buffer, ilbm_buffer + ilbm_pos, ilbm_fill - ilbm_pos);
+#endif
+    n = _lread(ilbm_file, ilbm_buffer + (ilbm_fill - ilbm_pos), ilbm_pos);
     ilbm_pos = 0;
     if (n == -1) {
         _lclose(ilbm_file);

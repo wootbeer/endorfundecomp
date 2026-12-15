@@ -121,8 +121,8 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x004092f0 | `ilbm_even` | 32 |  |
 | 0x00409310 | `ilbm_get_long` | 122 |  |
 | 0x00409390 | `ilbm_get_word` | 58 |  |
+| 0x004093d0 | `ilbm_refill` | 118 | 1 |
 | 0x00409450 | `ilbm_skip_id` | 8 |  |
-| 0x004098b0 | `ilbm_read_crng` | 181 |  |
 | 0x0040a380 | `wm_draw_bitmap` | 297 |  |
 | 0x0040a4b0 | `wm_draw_item_icon` | 89 |  |
 | 0x0040a510 | `wm_draw_item_bitmap` | 74 |  |

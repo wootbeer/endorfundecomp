@@ -296,6 +296,7 @@ void sound_effect(int kind, int variant)
     int first, n;
     UINT flags;
     SoundEffect *e;
+    BOOL ok;
 
     if (sound_mode != 2)
         return;
@@ -324,14 +325,12 @@ void sound_effect(int kind, int variant)
     if ((kind == 0 && last_effect != 0) || (kind < 6 && last_effect == 6))
         flags = SND_ASYNC | SND_NOSTOP;
     e = &sound_effects[first];
-    if (e->preload == 1 && e->data) {
-        if (!sndPlaySound((LPCSTR)e->data, flags | SND_MEMORY))
-            return;
-    } else {
-        if (!sndPlaySound(path_join(effects_dir, e->name), flags | SND_NODEFAULT))
-            return;
-    }
-    last_effect = kind;
+    if (e->preload == 1 && e->data)
+        ok = sndPlaySound((LPCSTR)e->data, flags | SND_MEMORY);
+    else
+        ok = sndPlaySound(path_join(effects_dir, e->name), flags | SND_NODEFAULT);
+    if (ok)
+        last_effect = kind;
 }
 
 /* 0x0040ec60: read a whole file into global memory; NULL on failure */
