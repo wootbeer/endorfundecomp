@@ -183,7 +183,7 @@ void board_black_palette(void)
     if (!colour_animation)
         return;
     memset(board_palette, 0, sizeof(board_palette));
-    pal_animate(10, 235, &board_palette[10]);
+    pal_animate(10, 491, &board_palette[10]); /* sic: 491 entries (Windows, and the port, stop at 256) */
     palette_dirty = 1;
 }
 

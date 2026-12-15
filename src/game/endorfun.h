@@ -118,7 +118,7 @@ typedef struct BoardFitPoint {     /* 0x10 */
 #pragma pack(push, 1)
 typedef struct ElvHeader {         /* 8: an .ELV file */
     char id[4];                    /* "ELVD" */
-    WORD version;                  /* 5-8 */
+    short version;                 /* 5-8 */
     BYTE levels;                   /* +6 */
     BYTE bonus_levels;             /* +7 */
 } ElvHeader;
@@ -148,6 +148,7 @@ typedef struct LevelSetInfo {      /* 0x101: the LVTL chunk */
 } LevelSetInfo;
 #pragma pack(pop)
 
+#pragma pack(push, 1)
 typedef struct GameEntry {         /* 0xd6: a level set found in ELVRL */
     struct GameEntry *next;        /* +0x00 */
     int kind;                      /* +0x04 */
@@ -157,6 +158,7 @@ typedef struct GameEntry {         /* 0xd6: a level set found in ELVRL */
     char title[30];                /* +0x18 */
     char description[160];         /* +0x36 */
 } GameEntry;
+#pragma pack(pop)
 
 /* --- sound ------------------------------------------------------------------------------- */
 

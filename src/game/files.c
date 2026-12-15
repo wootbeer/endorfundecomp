@@ -9,6 +9,7 @@
 #include "endorfun.h"
 
 /* 0x0042c5d0 */ char level_set_path[MAX_PATH];
+/* 0x0042cc80 */ char home_dir[MAX_PATH];       /* the program's directory */
 /* 0x0042c6d4 */ short lose_message_count;
 /* 0x0042c6d8 */ int names_mangled;            /* the CD has X102RHYT.WAV, not !102RHYT.WAV */
 /* 0x0042c6e0 */ char save_name[MAX_PATH];     /* the saved game's file */
@@ -25,7 +26,6 @@
 /* 0x0042cc70 */ GameEntry *current_game;      /* also the list's tail while it is made */
 /* 0x0042cc74 */ short *win_message_offsets;
 /* 0x0042cc78 */ int save_dialog_used;
-/* 0x0042cc80 */ char home_dir[MAX_PATH];       /* the program's directory */
 /* 0x0042cd84 */ GameEntry *games;             /* the level sets in ELVRL */
 /* 0x0042cd88 */ int win_picture_count;
 
@@ -228,8 +228,8 @@ const char *level_set_relative_path(void)
     const char *h = home_dir;
 
     while (*h == *p) {
-        h++;
         p++;
+        h++;
     }
     if (*p == '\\')
         p++;
@@ -974,8 +974,7 @@ const char *files_random_win_picture(void)
     if (win_pictures && win_picture_count) {
         strcpy(win_picture_name, "win\\");
         strcat(win_picture_name, win_pictures[rand() * win_picture_count / 32768]);
-        return win_picture_name;
-    }
-    strcpy(win_picture_name, "title.lbm");
+    } else
+        strcpy(win_picture_name, "title.lbm");
     return win_picture_name;
 }

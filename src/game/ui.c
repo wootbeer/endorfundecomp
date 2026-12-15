@@ -32,7 +32,7 @@ INT_PTR CALLBACK keymap_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
 
 /* 0x00411c60 */
-ATOM score_register_class(HINSTANCE hinst)
+BOOL score_register_class(HINSTANCE hinst)
 {
     WNDCLASS wc;
 
@@ -108,7 +108,7 @@ LRESULT score_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 
 
 /* 0x00411ee0 */
-ATOM overcoat_register_class(HINSTANCE hinst)
+BOOL overcoat_register_class(HINSTANCE hinst)
 {
     WNDCLASS wc;
 

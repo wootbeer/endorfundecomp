@@ -179,6 +179,7 @@ HPALETTE CopyPalette(HPALETTE hpal);
 
 /* files.c */
 extern char level_set_path[MAX_PATH];
+extern char home_dir[MAX_PATH];
 extern short lose_message_count;
 extern int names_mangled;
 extern char save_name[MAX_PATH];
@@ -194,7 +195,6 @@ extern char path_buffer[MAX_PATH];
 extern GameEntry *current_game;
 extern short *win_message_offsets;
 extern int save_dialog_used;
-extern char home_dir[MAX_PATH];
 extern GameEntry *games;
 extern int win_picture_count;
 void files_init(void);
@@ -622,11 +622,11 @@ void editor_copy_level(HWND h, UINT m, WPARAM w, LPARAM l);
 void text_size(HWND hwnd, const char *text, int *width, int *height);
 
 /* ui.c */
-ATOM score_register_class(HINSTANCE hinst);
+BOOL score_register_class(HINSTANCE hinst);
 int score_init(void);
 HWND score_create(HWND parent);
 LRESULT score_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
-ATOM overcoat_register_class(HINSTANCE hinst);
+BOOL overcoat_register_class(HINSTANCE hinst);
 int overcoat_init(void);
 HWND overcoat_create(HWND parent);
 LRESULT overcoat_bld_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
