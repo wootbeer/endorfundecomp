@@ -5,7 +5,13 @@
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+/* The EXE calls winmm through its import table (call [__imp_...]), as a later SDK's
+ * WINMMAPI (dllimport) gives; this SDK's mmsystem.h declares the functions APIENTRY alone. */
+#undef APIENTRY
+#define APIENTRY __declspec(dllimport) WINAPI
 #include <mmsystem.h>
+#undef APIENTRY
+#define APIENTRY WINAPI
 #include <commdlg.h>
 #include <shellapi.h>
 

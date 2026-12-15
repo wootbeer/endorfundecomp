@@ -7,11 +7,11 @@
 /* 0x00409020: out = m * (p, 1), no divide. p may be out. */
 void m3_transform(const Matrix *m, const Vec3 *p, Vec3 *out)
 {
-    float x = p->x, y = p->y, z = p->z;
+    float x = p->x, z = p->z, y = p->y;
 
-    out->x = m->m[0][2] * z + m->m[0][1] * y + m->m[0][0] * x + m->m[0][3];
+    out->x = m->m[0][1] * y + m->m[0][2] * z + m->m[0][0] * x + m->m[0][3];
     out->y = m->m[1][2] * z + m->m[1][1] * y + m->m[1][0] * x + m->m[1][3];
-    out->z = m->m[2][1] * y + m->m[2][2] * z + m->m[2][0] * x + m->m[2][3];
+    out->z = m->m[2][2] * z + m->m[2][1] * y + m->m[2][0] * x + m->m[2][3];
 }
 
 /* 0x00409080: out = a * b, both affine; out may be either of them */

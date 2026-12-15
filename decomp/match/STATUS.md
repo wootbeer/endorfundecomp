@@ -7,14 +7,14 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**369 of 580 functions match.**
+**377 of 580 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
 | board.c | 54 | 74 |
 | dib.c | 2 | 18 |
 | files.c | 30 | 55 |
-| game.c | 84 | 110 |
+| game.c | 88 | 110 |
 | gdrv.c | 13 | 22 |
 | ilbm.c | 7 | 16 |
 | main.c | 18 | 22 |
@@ -23,7 +23,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | memory.c | 3 | 3 |
 | palutil.c | 2 | 3 |
 | polygon.c | 1 | 9 |
-| sound.c | 4 | 17 |
+| sound.c | 8 | 17 |
 | strings.c | 0 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
@@ -179,10 +179,14 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040d5e0 | `bld_add_modeless` | 19 |  |
 | 0x0040d600 | `bld_remove_modeless` | 14 |  |
 | 0x0040d610 | `bld_modeless_message` | 14 |  |
+| 0x0040e370 | `sound_init` | 232 | 5 |
+| 0x0040e460 | `sound_shutdown` | 93 |  |
 | 0x0040e760 | `cd_play` | 16 |  |
 | 0x0040e8f0 | `cd_resume` | 19 |  |
+| 0x0040e910 | `cd_stop_now` | 31 |  |
 | 0x0040e930 | `cd_is_present` | 6 |  |
 | 0x0040e940 | `sound_get_mode` | 6 |  |
+| 0x0040eb00 | `sound_stop` | 11 |  |
 | 0x0040f2a0 | `files_true` | 6 |  |
 | 0x0040f2b0 | `files_error` | 51 |  |
 | 0x0040f650 | `level_set_set_path` | 43 |  |
@@ -262,6 +266,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00418bc0 | `add_bomb_square` | 115 | 1 |
 | 0x00418c40 | `add_time_square` | 134 | 2 |
 | 0x004190b0 | `next_level_continues` | 67 |  |
+| 0x004198a0 | `game_pause` | 151 |  |
 | 0x00419940 | `game_resume` | 130 |  |
 | 0x004199d0 | `game_save_alert` | 54 |  |
 | 0x00419a10 | `game_save` | 103 |  |
@@ -302,6 +307,9 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041a170 | `add_multi` | 169 |  |
 | 0x0041a220 | `add_bomb` | 169 |  |
 | 0x0041a2d0 | `add_time` | 169 |  |
+| 0x0041a380 | `title_timer_start` | 21 |  |
+| 0x0041a3a0 | `game_wait` | 36 |  |
+| 0x0041a3d0 | `timing_start` | 26 | 1 |
 | 0x0041a3f0 | `timing_stop` | 11 | 1 |
 | 0x0041a630 | `game_state_size` | 6 |  |
 | 0x0041a640 | `game_state` | 6 |  |

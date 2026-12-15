@@ -31,11 +31,7 @@
 };
 
 /* GlobalUnlock + GlobalFree of a GlobalLock pointer (written out each time in the original) */
-static void global_free_ptr(void *p)
-{
-    GlobalUnlock(GlobalHandle(p));
-    GlobalFree(GlobalHandle(p));
-}
+#define global_free_ptr(p) (GlobalUnlock(GlobalHandle(p)), GlobalFree(GlobalHandle(p)))
 
 /* 0x0040e370 */
 void sound_init(void)

@@ -4,7 +4,7 @@ Matching decomp
 The optional last step: C that the original compiler turns into the same bytes as
 `ENDORF95.EXE`. The port does not need it. It proves the decomp is exact.
 
-**Status: the flags are found: `cl /c /O2`. 369 of the 580 functions compared match byte for
+**Status: the flags are found: `cl /c /O2`. 377 of the 580 functions compared match byte for
 byte, as verified by `decomp/tools/match.py` and listed in
 [decomp/match/STATUS.md](../decomp/match/STATUS.md) (written by the tool; only what it lists is
 claimed).**
@@ -70,6 +70,11 @@ What is known
   takes the place of the port's `src/sys/win32.h` (it includes `windows.h`, `mmsystem.h`,
   `commdlg.h` and `shellapi.h`, and gives the fixed-size types). Window and dialog procedures
   must be `CALLBACK` (they are `__stdcall`, `ret 10h`).
+- The EXE calls winmm through its import table (`call [__imp_...]`), as a later SDK's
+  `WINMMAPI` (`dllimport`) declares it; Visual C++ 2.0's `mmsystem.h` declares the functions
+  `APIENTRY` alone, which calls a `jmp` stub. The shim includes `mmsystem.h` with `APIENTRY`
+  made `dllimport` (8 more functions match). comdlg32 is called through `jmp` stubs in the EXE,
+  so `commdlg.h` stays as it is.
 
 Matching functions
 ------------------
