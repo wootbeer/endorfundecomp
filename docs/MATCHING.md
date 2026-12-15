@@ -243,9 +243,8 @@ main.c, wm_runtime.c):
     the literal; CL 9.00 always takes the literal's length with another `repne scasb` and copies
     with `rep movs`. (Both match now, with C that 2.0's compiler compiles this way: not a sign
     of a later compiler.)
-  - `board_black_palette`: the EXE animates 491 entries from 10 (`pal_animate(10, 0x1eb, ...)`);
-    Windows only changes the entries marked `PC_RESERVED` (10 to 245), but the port's
-    `AnimatePalette` changes every entry it is given, so the C keeps 235.
+  - (`board_black_palette`, which animates 491 entries from 10 as the EXE does, matches since
+    the port's `AnimatePalette` changes only the `PC_RESERVED` entries, as Windows does.)
 
 Matching functions
 ------------------

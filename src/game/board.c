@@ -181,7 +181,7 @@ void board_black_palette(void)
     if (!colour_animation)
         return;
     memset(board_palette, 0, sizeof(board_palette));
-    pal_animate(10, 235, &board_palette[10]); /* the EXE passes 491; see docs/MATCHING.md */
+    pal_animate(10, 491, &board_palette[10]); /* 491 as in the EXE: only the PC_RESERVED entries change */
     palette_dirty = 1;
 }
 
