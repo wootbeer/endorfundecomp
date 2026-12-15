@@ -449,6 +449,27 @@ main.c, wm_runtime.c):
   `gap` share one slot, and `stacked` and `w_new` have their own; ours shares two pairs.
   The EXE also tests `stacked` twice at the end (`if (!stacked) x += w + gap; if
   (stacked) y += h;`), but that is only right once the frame is.
+- `wm_scroll` (777 bytes to 24): the EXE keeps `units` in `ecx`, so every case that sets a
+  step also sets `units = 0` again after its `MulDiv` (the flag is set to 0 once after
+  `bld_scroll_range`, not at its declaration); the client `RECT` is declared in each page
+  case's block, so `negy` shares its slot and the frame is 0x20; `dy` is declared before
+  `dx` and `negy` before `negx`; both "nothing to do" tests jump to the one `return 1` at
+  the end (a `goto done`); and the scroll bar positions go through `dx` and `dy` before
+  `SetScrollPos` (the EXE calls `MulDiv` before it pushes `TRUE`). Left: the first two
+  calls' arguments are loaded into `eax` and `ecx` the other way round, which no
+  declaration order or pad up to 16 changes. The new locals move `wm_mdi_command`, which
+  needs a pad of 12.
+- `wm_fit_client` (225 bytes to 6): `int extra, dw, dh;`. Left: CL adds `cr.left` before
+  `cr2.right` in `dw` and `dh`, whichever way round the C writes the four terms.
+- `wm_draw_3d_frame` (615 bytes): the EXE's frame is 4 bytes bigger. It does not keep
+  `x + w` in a register (CL does, in `ebp`), keeps `h` there instead, and stores
+  `right = x + w + 4` in memory. Writing the sums in other orders gives the same code.
+- `wm_fit_children` (568 bytes): the EXE compares `right` with `cr.right` (and `bottom` with
+  `cr.bottom`) with the local first; CL puts it second, whichever way round the C writes
+  the tests. Pads up to 16 do not change it.
+- `wm_draw_button` (153 bytes) and `high_scores_bld_proc` (173): registers only (the
+  rectangle's corners, and `esi` and `edi` swapped all through the long list of
+  `GetDlgItem` calls); no declaration order or pad helps.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in

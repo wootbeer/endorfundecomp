@@ -417,12 +417,12 @@ int wm_scroll(HWND hwnd, UINT msg, WPARAM code, LPARAM pos, int vline, int hline
               int hpage, int hmargin, int vmargin, int repaint)
 {
     int hpos, vpos, vrange, hrange;
-    RECT rc;
-    int dx = 0, dy = 0, units = 0;
+    int dy = 0, dx = 0, units;
     int oldh, oldv;
 
     bld_get_scroll(hwnd, &hpos, &vpos);
     bld_scroll_range(hwnd, &hrange, &vrange, hpos, vpos, hmargin, vmargin);
+    units = 0;
     switch (msg) {
     case WM_HSCROLL:
         switch (code) {
@@ -436,24 +436,31 @@ int wm_scroll(HWND hwnd, UINT msg, WPARAM code, LPARAM pos, int vline, int hline
             break;
         case SB_PAGEUP:
             if (vpage) { /* BUG: tests the vertical page and uses the client's height */
+                RECT rc;
                 GetClientRect(hwnd, &rc);
                 dx = -MulDiv(rc.bottom, hpage, 100);
+                units = 0;
             }
             break;
         case SB_PAGEDOWN:
             if (vpage) {
+                RECT rc;
                 GetClientRect(hwnd, &rc);
                 dx = MulDiv(rc.right, hpage, 100);
+                units = 0;
             }
             break;
         case SB_THUMBPOSITION:
             dx = MulDiv((int)pos, hrange, 100) - hpos;
+            units = 0;
             break;
         case SB_TOP:
             dx = -hpos;
+            units = 0;
             break;
         case SB_BOTTOM:
             dx = hrange - hpos;
+            units = 0;
             break;
         }
         break;
@@ -469,32 +476,39 @@ int wm_scroll(HWND hwnd, UINT msg, WPARAM code, LPARAM pos, int vline, int hline
             break;
         case SB_PAGEUP:
             if (vpage) {
+                RECT rc;
                 GetClientRect(hwnd, &rc);
                 dy = -MulDiv(rc.bottom, vpage, 100);
+                units = 0;
             }
             break;
         case SB_PAGEDOWN:
             if (vpage) {
+                RECT rc;
                 GetClientRect(hwnd, &rc);
                 dy = MulDiv(rc.bottom, vpage, 100);
+                units = 0;
             }
             break;
         case SB_THUMBPOSITION:
             dy = MulDiv((int)pos, vrange, 100) - vpos;
+            units = 0;
             break;
         case SB_TOP:
             dy = -vpos;
+            units = 0;
             break;
         case SB_BOTTOM:
             dy = vrange - vpos;
+            units = 0;
             break;
         }
         break;
     }
     if (!dx && !dy)
-        return 1;
+        goto done;
     if (units) { /* lines are in dialog units */
-        int negx = 0, negy = 0;
+        int negy = 0, negx = 0;
         if (dx < 0) {
             dx = -dx;
             negx = 1;
@@ -525,15 +539,20 @@ int wm_scroll(HWND hwnd, UINT msg, WPARAM code, LPARAM pos, int vline, int hline
     dx = hpos - oldh;
     dy = vpos - oldv;
     if (!dx && !dy)
-        return 1;
+        goto done;
     ScrollWindow(hwnd, -dx, -dy, NULL, NULL);
-    if (hrange)
-        SetScrollPos(hwnd, SB_HORZ, MulDiv(hpos, 100, hrange), TRUE);
-    if (vrange)
-        SetScrollPos(hwnd, SB_VERT, MulDiv(vpos, 100, vrange), TRUE);
+    if (hrange) {
+        dx = MulDiv(hpos, 100, hrange);
+        SetScrollPos(hwnd, SB_HORZ, dx, TRUE);
+    }
+    if (vrange) {
+        dy = MulDiv(vpos, 100, vrange);
+        SetScrollPos(hwnd, SB_VERT, dy, TRUE);
+    }
     if (repaint)
         InvalidateRect(hwnd, NULL, FALSE);
     bld_set_scroll(hwnd, hpos, vpos);
+done:
     return 1;
 }
 
@@ -574,7 +593,7 @@ void wm_fit_client(HWND hwnd, HWND client)
 {
     int top, left, bottom, right;
     RECT wr, cr2, cr;
-    int dw, dh, extra;
+    int extra, dw, dh;
 
     bld_toolbar_margins(hwnd, &left, &top, &right, &bottom);
     GetClientRect(hwnd, &cr);
@@ -876,6 +895,7 @@ int wm_layout_toolbars(HWND hwnd, UINT msg, WPARAM type, int cx, int cy, int cor
     return 1;
 }
 
+MATCH_PAD(wm_mdi_command, 12)
 /* 0x0040c010: the MDI commands of the Window menu */
 int wm_mdi_command(HWND hwnd, UINT msg)
 {
