@@ -120,7 +120,6 @@ BITMAPINFOHEADER *ReadDibBitmapInfo(HFILE fh)
     LONG off;
     BITMAPFILEHEADER bf;
     BITMAPINFOHEADER bi;
-    BITMAPCOREHEADER bc;
     BITMAPINFOHEADER *p;
     DWORD hsize;
     int ncol, i;
@@ -141,6 +140,8 @@ BITMAPINFOHEADER *ReadDibBitmapInfo(HFILE fh)
         return NULL;
     hsize = bi.biSize;
     if (hsize == sizeof(BITMAPCOREHEADER)) {
+        BITMAPCOREHEADER bc;
+
         memcpy(&bc, &bi, sizeof(bc));
         bi.biSize = sizeof(BITMAPINFOHEADER);
         bi.biWidth = bc.bcWidth;
@@ -157,7 +158,7 @@ BITMAPINFOHEADER *ReadDibBitmapInfo(HFILE fh)
     }
     ncol = DIB_NUM_COLORS(&bi);
     if (bi.biSizeImage == 0)
-        bi.biSizeImage = DIB_WIDTH_BYTES(bi.biBitCount * bi.biWidth) * bi.biHeight;
+        bi.biSizeImage = (((DWORD)bi.biBitCount * bi.biWidth + 31) / 32 * 4) * bi.biHeight;
     if (bi.biClrUsed == 0)
         bi.biClrUsed = DIB_NUM_COLORS(&bi);
     p = (BITMAPINFOHEADER *)GlobalLock(GlobalAlloc(GMEM_MOVEABLE, bi.biSize + ncol * 4));

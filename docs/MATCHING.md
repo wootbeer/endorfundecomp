@@ -365,6 +365,12 @@ main.c, wm_runtime.c):
   gets it to 80 bytes: the operands of each sum still come in another order.
   `DibMapRle8` tests the run count's byte with the run case in the `else` (79 bytes: the EXE
   loads both bytes into registers first).
+- `m3_transform_h` compares `w` with 0 as a double (a qword compare), so `w` is copied into
+  the double `k` before the test; `k` is declared with the floats at the top, since a new
+  local declared later shifts the other `math3d.c` functions' code. 4 bytes stay off: the
+  operand order of `out->y`'s sum. `ReadDibBitmapInfo` declares the `BITMAPCOREHEADER` inside
+  the `if` block, so it shares a stack slot and the frame matches; only the `GlobalAlloc`
+  size (`lea ecx,[eax+ebp*4]`) still differs.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in

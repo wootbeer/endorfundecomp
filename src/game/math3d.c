@@ -17,14 +17,15 @@ void m3_transform_h(const Matrix *m, const Vec3 *p, Vec3 *out)
 {
     float x = p->x, y = p->y, z = p->z;
     float w;
+    double k;
 
     out->x = m->m[0][1] * y + m->m[0][2] * z + m->m[0][0] * x + m->m[0][3];
     out->y = m->m[1][0] * x + m->m[1][1] * y + m->m[1][2] * z + m->m[1][3];
     out->z = m->m[2][1] * y + m->m[2][0] * x + m->m[2][2] * z + m->m[2][3];
     w = x * m->m[3][0] + m->m[3][1] * y + m->m[3][2] * z + m->m[3][3];
+    k = w;
     if (w != 1.0f) {
-        double k;
-        if ((double)w == 0.0)
+        if (k == 0.0)
             w = 1e-7f;
         k = 1.0 / w;
         out->x = (float)(out->x * k);
