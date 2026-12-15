@@ -1113,12 +1113,15 @@ void status_show_level(int unused)
 LRESULT score_on_create(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     RECT oc, r;
+    int w, ow;
 
     status_create(hwnd, msg, wparam, lparam);
     GetWindowRect(overcoat_hwnd, &oc);
     GetWindowRect(hwnd, &r);
-    SetWindowPos(hwnd, NULL, oc.left + ((oc.right - oc.left) - (r.right - r.left)) / 2, oc.top, 0,
-                 0, SWP_NOSIZE | SWP_NOZORDER);
+    w = r.right - r.left;
+    ow = oc.right - oc.left;
+    SetWindowPos(hwnd, NULL, oc.left + (ow - w) / 2, oc.top, 0, 0,
+                 SWP_NOSIZE | SWP_NOACTIVATE);
     return 0;
 }
 
@@ -1143,7 +1146,7 @@ INT_PTR scores_show_times(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
     return high_scores_dialog(hwnd, NULL);
 }
 
-MATCH_PAD(scores_fill, 1)
+MATCH_PAD(scores_fill, 3)
 /* 0x00414a30: the ten lines of the high scores dialog */
 void scores_fill(HWND hwnd)
 {
@@ -1522,7 +1525,7 @@ INT_PTR ui_new_game(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 /* 0x00435640 */ int play_mode_buttons[4] EXE_DATA(0x00435640);   /* an experience's radio button */
 /* 0x00435650 */ int unused_buttons[4] EXE_DATA(0x00435650);
 
-MATCH_PAD(select_game_proc, 21)
+MATCH_PAD(select_game_proc, 17)
 /* 0x00415800: the Select New Game dialog: games in an owner-drawn list, coloured by
  * difficulty */
 INT_PTR CALLBACK select_game_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)

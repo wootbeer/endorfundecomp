@@ -356,6 +356,10 @@ main.c, wm_runtime.c):
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in
   `prototypes.h`) in the place of `cube_row_to` and `cube_col_to`, out of address order. No
   other file uses the four, so no other file's code changes.
+- `score_on_create` centres the score window over the overcoat from two widths in locals
+  (`w = r.right - r.left; ow = oc.right - oc.left;`, then `(ow - w) / 2`), with
+  `SWP_NOSIZE | SWP_NOACTIVATE`; written in one expression CL subtracts the four fields in
+  another order. The two locals move `scores_fill`'s pad to 3 and `select_game_proc`'s to 17.
 - WindowsMAKER's create functions take the four arguments of the function that calls them:
   `score_create` and `overcoat_create` are `(parent, msg, wparam, lparam)`, as
   `status_create` is (the callers push all four). The three named parameters each add a
