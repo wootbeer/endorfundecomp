@@ -978,11 +978,12 @@ int wm_set_control_font(HWND dlg, int id, int height, int width, int escapement,
         return 0;
     font = CreateFont(height, width, escapement, orientation, weight, italic, underline, strike,
                       charset, out_precision, clip_precision, quality, pitch, face);
-    if (!font)
-        return 0;
-    SetProp(ctrl, "BLDCTRLPROPHFONT", font);
-    SendDlgItemMessage(dlg, id, WM_SETFONT, (WPARAM)font, TRUE);
-    return 1;
+    if (font) {
+        SetProp(ctrl, "BLDCTRLPROPHFONT", font);
+        SendDlgItemMessage(dlg, id, WM_SETFONT, (WPARAM)font, TRUE);
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x0040c420 */
@@ -994,12 +995,13 @@ int wm_free_control_font(HWND dlg, int id)
     if (!ctrl)
         return 0;
     font = (HFONT)GetProp(ctrl, "BLDCTRLPROPHFONT");
-    if (!font)
-        return 0;
-    SendDlgItemMessage(dlg, id, WM_SETFONT, 0, 0);
-    DeleteObject(font);
-    RemoveProp(ctrl, "BLDCTRLPROPHFONT");
-    return 1;
+    if (font) {
+        SendDlgItemMessage(dlg, id, WM_SETFONT, 0, 0);
+        DeleteObject(font);
+        RemoveProp(ctrl, "BLDCTRLPROPHFONT");
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x0040c490: the window's brush, lined up with the scrolled client */
@@ -1300,7 +1302,7 @@ int wm_user_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam, int kind, LR
 /* 0x0040cc10: the grey brush for the standard controls the program asked to have grey */
 HBRUSH wm_ctl_colour(HWND ctrl, HDC dc)
 {
-    char cls[20];
+    char cls[24];
 
     if (!ctrl)
         return 0;
@@ -1323,16 +1325,14 @@ HBRUSH wm_ctl_colour(HWND ctrl, HDC dc)
     } else if (!lstrcmpi(cls, "SCROLLBAR")) {
         if (!(grey_controls & 0x20))
             return 0;
-    } else if (!lstrcmpi(cls, "STATIC")) {
-        if (!(grey_controls & 0x40))
-            return 0;
-    } else
+    } else if (lstrcmpi(cls, "STATIC") || !(grey_controls & 0x40))
         return 0;
     if (dc)
         SetBkColor(dc, GREY);
     return control_grey_brush;
 }
 
+MATCH_PAD(wm_def_proc, 1)
 /* 0x0040cd50: DefWindowProc, or the MDI frame's and children's */
 LRESULT wm_def_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
@@ -1360,8 +1360,9 @@ int wm_add_modeless(HWND hwnd, DLGPROC proc)
     list = (ModelessEntry *)GlobalLock(modeless_list);
     if (!list)
         return 0;
-    list[modeless_count].hwnd = hwnd;
-    list[modeless_count].proc = proc;
+    list += modeless_count;
+    list->hwnd = hwnd;
+    list->proc = proc;
     GlobalUnlock(modeless_list);
     modeless_count++;
     return 1;

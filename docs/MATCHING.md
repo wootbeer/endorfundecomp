@@ -343,6 +343,14 @@ main.c, wm_runtime.c):
   incremented after the call in the body, not before: CL schedules the `inc` before the
   call's `push`es either way, but with `n++` first it comes before the `mov eax, 1` of the
   two flag stores, and with `n++` after the stores it becomes `add ebx, eax`.
+- Where the EXE's success path is the fall-through and the failure `return 0` comes last, the
+  C is `if (font) { ...; return 1; } return 0;` (`wm_set_control_font`,
+  `wm_free_control_font`). `wm_add_modeless` moves the locked pointer to the new entry
+  (`list += modeless_count`) and stores through it. `add_new_square` keeps
+  `rand_range`'s result in `pos` before `scale_time` (the call comes before the
+  `ramp_fastest` push). `board_setup_view` writes `(fov * 3.14159265359) * (1.0 / 180.0)`:
+  without the parentheses CL folds the two constants into one `fmul`. `wm_ctl_colour`'s
+  class buffer is 24 bytes (the frame is `0x18`) though it asks `GetClassName` for 20.
 - WindowsMAKER's create functions take the four arguments of the function that calls them:
   `score_create` and `overcoat_create` are `(parent, msg, wparam, lparam)`, as
   `status_create` is (the callers push all four). The three named parameters each add a
@@ -404,7 +412,13 @@ main.c, wm_runtime.c):
     `wm_move_on_screen` (2 bytes with 11 pads: `x + w`'s operands), `game_lost` (8 bytes:
     the index and `timeGetTime`'s pointer swap `ebx` and `ebp`), `ui_center_dialog` (14
     bytes: the width and height, and the order of the subtractions), `cube_update_rect`
-    (the `cmp [mem], reg` direction and the two results of the flip).
+    (the `cmp [mem], reg` direction and the two results of the flip),
+    `wm_free_control_font` (14 bytes: `id`, the control and the font get `edi`, `ebx`,
+    `ebp` in the EXE, as in `wm_set_control_font`, and `ebp`, `edi`, `ebx` here).
+  - `wm_ctl_colour` (3 bytes): the EXE has two `return 0` blocks after the shared tail, one
+    for a `STATIC` control without its grey bit and one for any other class. The `if` /
+    `else` chain gives the bit's `return 0` in line; `lstrcmpi(...) || !(bit)` gives one
+    block for both.
   - `gdrv_copy_bitmap` / `gdrv_copy_bitmap_transparent`: the EXE keeps the row count in
     `ecx` and reads `src` from the stack in each row; CL keeps both pointers' bitmaps in
     registers whatever the order of the declarations, the statements or the row step.

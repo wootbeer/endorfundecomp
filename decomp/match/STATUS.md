@@ -7,14 +7,14 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**482 of 590 functions match.**
+**487 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
-| board.c | 62 | 74 |
+| board.c | 64 | 74 |
 | dib.c | 4 | 18 |
 | files.c | 53 | 55 |
-| game.c | 96 | 110 |
+| game.c | 97 | 110 |
 | gdrv.c | 17 | 22 |
 | ilbm.c | 8 | 16 |
 | main.c | 22 | 24 |
@@ -30,7 +30,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | ui.c | 65 | 77 |
 | view3d.c | 4 | 4 |
 | window.c | 14 | 20 |
-| wm_runtime.c | 70 | 90 |
+| wm_runtime.c | 72 | 90 |
 
 | Address | Function | Bytes | Unchecked fields |
 |---|---|---|---|
@@ -48,6 +48,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00404e70 | `board_black_palette` | 56 |  |
 | 0x00404eb0 | `board_reset_palette` | 166 |  |
 | 0x00404f60 | `board_palette_tick` | 58 |  |
+| 0x00404fa0 | `board_setup_view` | 127 | 2 |
 | 0x004058b0 | `cube_reset_points` | 139 |  |
 | 0x00405940 | `board_init` | 664 | 10 |
 | 0x00405be0 | `board_show` | 112 |  |
@@ -69,6 +70,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00406910 | `palette_cycling_start` | 21 |  |
 | 0x00406930 | `palette_cycling_stop` | 15 |  |
 | 0x00406940 | `board_load_level_art` | 707 | 6 |
+| 0x00406cc0 | `cube_measure_speed` | 340 |  |
 | 0x00406e20 | `cube_measure_later` | 11 |  |
 | 0x00406e30 | `cube_get_roll_ms` | 6 |  |
 | 0x00406e40 | `cube_set_roll_ms` | 64 | 1 |
@@ -157,6 +159,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040b070 | `wm_scroll_range` | 108 |  |
 | 0x0040b480 | `wm_show_modeless` | 64 |  |
 | 0x0040bbd0 | `wm_toolbar_margins` | 248 |  |
+| 0x0040c370 | `wm_set_control_font` | 176 | 1 |
 | 0x0040c520 | `wm_set_brush` | 52 | 1 |
 | 0x0040c560 | `wm_set_pattern_brush` | 91 | 1 |
 | 0x0040c5c0 | `wm_free_brush` | 59 | 2 |
@@ -167,6 +170,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040c6e0 | `wm_help_filter` | 189 | 1 |
 | 0x0040c7a0 | `wm_help` | 81 |  |
 | 0x0040cd50 | `wm_def_proc` | 124 |  |
+| 0x0040cdd0 | `wm_add_modeless` | 129 |  |
 | 0x0040d010 | `bld_message_box` | 29 |  |
 | 0x0040d030 | `bld_draw_bitmap` | 49 |  |
 | 0x0040d070 | `bld_draw_item_icon` | 19 |  |
@@ -401,6 +405,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0041a0b0 | `game_set_ui_c` | 11 |  |
 | 0x0041a0c0 | `game_get_ui_c` | 8 |  |
 | 0x0041a0d0 | `game_cube_set` | 8 |  |
+| 0x0041a0e0 | `add_new_square` | 144 |  |
 | 0x0041a170 | `add_multiplier` | 169 |  |
 | 0x0041a220 | `add_global` | 169 |  |
 | 0x0041a2d0 | `add_timer` | 169 |  |

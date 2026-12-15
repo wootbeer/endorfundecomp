@@ -233,8 +233,9 @@ void board_setup_view(void)
     board_eye.x = 0;
     board_eye.y = -0.01f;
     board_eye.z = v->distance;
-    view_look_at(&board_eye, &board_target, 1, 0, (float)(v->fov * 3.14159265359 * (1.0 / 180.0)),
-               screen_w, screen_h);
+    /* the parentheses keep CL from folding the two constants into one */
+    view_look_at(&board_eye, &board_target, 1, 0,
+                 (float)((v->fov * 3.14159265359) * (1.0 / 180.0)), screen_w, screen_h);
     view_rotate(v->rot_x, v->rot_y, v->rot_z);
 }
 

@@ -1145,8 +1145,8 @@ void add_new_square(void)
         pos = add_simple_block(-1, -1);
     if (pos != -1)
         board_square_changed(pos);
-    game.new_square_timer +=
-        scale_time(rand_range(current_level->new_min, current_level->new_max), game.ramp_fastest);
+    pos = rand_range(current_level->new_min, current_level->new_max);
+    game.new_square_timer += scale_time(pos, game.ramp_fastest);
 }
 
 /* 0x0041a170 */
