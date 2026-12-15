@@ -1213,6 +1213,22 @@ static void post_mouse(UINT msg, int x, int y, WPARAM keys)
     w32_PostMessage(h, msg, keys, MAKELONG(p.x, p.y));
 }
 
+/* the port's scripted input (--click, --type): a click at (x, y) in screen-buffer pixels, and
+ * typed characters */
+void w32_post_click(int x, int y, int right)
+{
+    mouse_x = x;
+    mouse_y = y;
+    post_mouse(WM_MOUSEMOVE, x, y, 0);
+    post_mouse(right ? WM_RBUTTONDOWN : WM_LBUTTONDOWN, x, y, right ? MK_RBUTTON : MK_LBUTTON);
+    post_mouse(right ? WM_RBUTTONUP : WM_LBUTTONUP, x, y, 0);
+}
+
+void w32_post_char(int c)
+{
+    w32_PostMessage(key_target(), WM_CHAR, (WPARAM)c, 1);
+}
+
 /* --- gamepads: keys ------------------------------------------------------------------------
  * The d-pad and the left stick are the arrows (the cube, menus, dialogs); A is Enter (play,
  * OK), B Escape (pause, Cancel), Start Enter, Back the menu bar (F10), X Select New Game (F2),
@@ -1410,6 +1426,8 @@ void w32_pump_events(void)
                 w32_SendMessage(w32_main_window, WM_KILLFOCUS, 0, 0);
             } else if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
                 w32_SendMessage(w32_main_window, WM_SETFOCUS, 0, 0);
+            } else if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                port_window_resized(e.window.data1, e.window.data2);
             } else if (e.window.event == SDL_WINDOWEVENT_EXPOSED && w32_main_window)
                 w32_main_window->u.win.needs_paint = 1;
             break;
@@ -1692,8 +1710,6 @@ int w32_GetSystemMetrics(int what)
 BOOL w32_MessageBeep(UINT type) { (void)type; return TRUE; }
 
 /* The file dialogs: not yet (cancelled) */
-BOOL w32_GetOpenFileName(OPENFILENAME *o) { (void)o; return FALSE; }
-BOOL w32_GetSaveFileName(OPENFILENAME *o) { (void)o; return FALSE; }
 
 BOOL w32_WinHelp(HWND h, LPCSTR file, UINT cmd, DWORD data)
 {

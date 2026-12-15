@@ -1707,6 +1707,14 @@ INT_PTR w32_DialogBoxParam(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC pro
 {
     uint32_t size;
     const void *tpl = exe_resource(RT_DIALOG, name, &size);
+
+    return tpl ? w32_DialogBoxIndirectParam(inst, (LPCDLGTEMPLATE)tpl, parent, proc, lp) : -1;
+}
+
+/* a modal dialog from a template in memory (the port's own dialogs build theirs) */
+INT_PTR w32_DialogBoxIndirectParam(HINSTANCE inst, LPCDLGTEMPLATE tpl, HWND parent, DLGPROC proc,
+                                   LPARAM lp)
+{
     HWND dlg, owner = parent, was_focus = w32_GetFocus();
     int owner_was_disabled = 0;
     INT_PTR result;

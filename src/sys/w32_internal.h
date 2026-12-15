@@ -140,6 +140,10 @@ extern HWND w32_main_window;
 extern int w32_desktop_w, w32_desktop_h;
 void w32_pump_events(void);
 void w32_post_key(WPARAM vk, int down);  /* a key, as from the keyboard (--press, gamepads) */
+void w32_post_click(int x, int y, int right); /* a click (--click) */
+void port_resize(int w, int h);           /* the main window's new size (port_main.c) */
+void port_window_resized(int w, int h);  /* the SDL window was resized to w x h pixels */
+void w32_post_char(int c);               /* a typed character (--type) */
 /* which window each screen pixel shows (slot + 1; 0: none), for clipping DCs */
 const BYTE *w32_owner_map(void);
 int w32_slot(HWND hwnd);

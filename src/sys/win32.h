@@ -1439,6 +1439,7 @@ typedef const DLGTEMPLATE *LPCDLGTEMPLATE;
 BOOL w32_AdjustWindowRectEx(RECT *, DWORD, BOOL, DWORD);
 #define CreateDialogIndirectParam w32_CreateDialogIndirectParam
 HWND w32_CreateDialogIndirectParam(HINSTANCE, LPCDLGTEMPLATE, HWND, DLGPROC, LPARAM);
+INT_PTR w32_DialogBoxIndirectParam(HINSTANCE, LPCDLGTEMPLATE, HWND, DLGPROC, LPARAM);
 #define CreateDialogParam w32_CreateDialogParam
 HWND w32_CreateDialogParam(HINSTANCE, LPCSTR, HWND, DLGPROC, LPARAM);
 #define CreateFont w32_CreateFont

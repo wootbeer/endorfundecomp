@@ -449,11 +449,15 @@ BOOL w32_WritePrivateProfileString(LPCSTR sect, LPCSTR key, LPCSTR value, LPCSTR
     return f != NULL;
 }
 
-/* --- memory: a handle is the block's address; its size is kept before it ------------------ */
+/* --- memory: a handle is the block's address; its size is kept before it ------------------ *
+ * The game works out some sizes for 32-bit pointers (the WindowsMAKER runtime's list of modeless
+ * dialogs: 8 bytes an entry), so where pointers are wider every block gets room for that much
+ * more: twice the bytes asked for. GlobalSize still answers the size asked for. */
+#define ROOM(n) ((size_t)(n) * (sizeof(void *) > 4 ? 2 : 1) + 16)
 
 HGLOBAL w32_GlobalAlloc(UINT flags, DWORD n)
 {
-    size_t *p = (size_t *)calloc(1, n + 16);
+    size_t *p = (size_t *)calloc(1, ROOM(n));
     (void)flags;
     if (!p)
         return NULL;
@@ -475,7 +479,7 @@ HGLOBAL w32_GlobalReAlloc(HGLOBAL h, DWORD n, UINT flags)
     (void)flags;
     if (!h)
         return w32_GlobalAlloc(flags, n);
-    p = (size_t *)realloc((char *)h - 16, n + 16);
+    p = (size_t *)realloc((char *)h - 16, ROOM(n));
     if (!p)
         return NULL;
     p[0] = n;

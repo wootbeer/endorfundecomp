@@ -3,13 +3,17 @@
  * hardware palette (w32_gdi.c); this file shows it.
  *
  *   endorfun [--game DIR] [--headless] [--screenshot FILE.bmp] [--after MS] [--scale N]
- *            [--press KEY@MS]...
+ *            [--press KEY@MS]... [--shot FILE.bmp@MS]... [--click X,Y@MS]... [--rclick X,Y@MS]...
+ *            [--type TEXT@MS]... [--menu ID@MS]... [--size WxH@MS]... [--quit MS]
  *
  * DIR holds the game's files (the CD's contents); ENDORFUN_DIR is used when --game is not
  * given, else the current folder. --screenshot saves the screen after MS milliseconds (default
  * 3000) and quits: with --headless no window is opened, for testing without a display.
- * --press presses a key (F1-F12, LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, or a letter or
- * digit) MS milliseconds after the start, for tests.
+ * The rest script a test, MS milliseconds after the start: --press presses a key (F1-F12,
+ * LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, or a letter or digit),
+ * --shot saves the screen and goes on, --click and --rclick click at a point of the screen,
+ * --type types characters, --menu sends a menu command (its IDM_ number) to the main window,
+ * --size resizes the main window, and --quit ends the program.
  */
 #include <ctype.h>
 
@@ -30,36 +34,87 @@ static Uint32 shot_at = 3000, start;
 static int scale = 1;
 static char title[128] = "Endorfun";
 
-#define MAX_PRESSES 32
-static struct { WPARAM vk; Uint32 at; int done; } presses[MAX_PRESSES];
-static int npresses;
+enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_TYPE, EV_MENU, EV_SIZE, EV_QUIT };
+#define MAX_EVENTS 256
+static struct {
+    int kind;
+    Uint32 at;
+    int done;
+    WPARAM vk;            /* EV_KEY; EV_MENU: the command */
+    int x, y;             /* EV_CLICK, EV_RCLICK; EV_SIZE: width, height */
+    char text[256];       /* EV_TYPE: the characters; EV_SHOT: the file */
+} events[MAX_EVENTS];
+static int nevents;
 
-static int add_press(const char *arg)
+static int add_event(int kind, const char *arg)
 {
     static const struct { const char *name; WPARAM vk; } names[] = {
         {"LEFT", VK_LEFT}, {"RIGHT", VK_RIGHT}, {"UP", VK_UP}, {"DOWN", VK_DOWN},
-        {"RETURN", VK_RETURN}, {"ESCAPE", VK_ESCAPE}, {"SPACE", VK_SPACE}};
-    const char *at = strchr(arg, '@');
+        {"RETURN", VK_RETURN}, {"ESCAPE", VK_ESCAPE}, {"SPACE", VK_SPACE}, {"TAB", VK_TAB},
+        {"BACK", VK_BACK}, {"DELETE", VK_DELETE}};
+    const char *at = kind == EV_QUIT ? arg - 1 : strrchr(arg, '@');
     size_t len, i;
     WPARAM vk = 0;
 
-    if (!at || npresses == MAX_PRESSES)
+    if (!at || nevents == MAX_EVENTS)
         return 0;
     len = (size_t)(at - arg);
-    if ((arg[0] == 'F' || arg[0] == 'f') && len >= 2 && len <= 3 && atoi(arg + 1) >= 1 &&
-        atoi(arg + 1) <= 12)
-        vk = VK_F1 + atoi(arg + 1) - 1;
-    else if (len == 1 && isalnum((unsigned char)arg[0]))
-        vk = (WPARAM)toupper((unsigned char)arg[0]);
-    for (i = 0; !vk && i < sizeof names / sizeof names[0]; i++)
-        if (strlen(names[i].name) == len && !strncasecmp(arg, names[i].name, len))
-            vk = names[i].vk;
-    if (!vk)
-        return 0;
-    presses[npresses].vk = vk;
-    presses[npresses].at = (Uint32)atoi(at + 1);
-    npresses++;
+    memset(&events[nevents], 0, sizeof events[0]);
+    events[nevents].kind = kind;
+    events[nevents].at = (Uint32)atoi(at + 1);
+    switch (kind) {
+    case EV_KEY:
+        if ((arg[0] == 'F' || arg[0] == 'f') && len >= 2 && len <= 3 && atoi(arg + 1) >= 1 &&
+            atoi(arg + 1) <= 12)
+            vk = VK_F1 + atoi(arg + 1) - 1;
+        else if (len == 1 && isalnum((unsigned char)arg[0]))
+            vk = (WPARAM)toupper((unsigned char)arg[0]);
+        for (i = 0; !vk && i < sizeof names / sizeof names[0]; i++)
+            if (strlen(names[i].name) == len && !strncasecmp(arg, names[i].name, len))
+                vk = names[i].vk;
+        if (!vk)
+            return 0;
+        events[nevents].vk = vk;
+        break;
+    case EV_CLICK:
+    case EV_RCLICK:
+    case EV_SIZE:
+        if (sscanf(arg, kind == EV_SIZE ? "%dx%d" : "%d,%d", &events[nevents].x,
+                   &events[nevents].y) != 2)
+            return 0;
+        break;
+    case EV_MENU:
+        events[nevents].vk = (WPARAM)atoi(arg);
+        break;
+    case EV_SHOT:
+    case EV_TYPE:
+        if (len >= sizeof events[0].text)
+            return 0;
+        memcpy(events[nevents].text, arg, len);
+        break;
+    }
+    nevents++;
     return 1;
+}
+
+/* the main window takes the size of the program's window (resized by the player, or --size) */
+void port_resize(int w, int h)
+{
+    if (!w32_main_window || w < 64 || h < 48)
+        return;
+    w32_main_window->u.win.maximized = 0;
+    MoveWindow(w32_main_window, 0, 0, w, h, TRUE);
+}
+
+static int window_px_w, window_px_h; /* the SDL window's size, as last set or reported */
+
+void port_window_resized(int w, int h)
+{
+    if (w == window_px_w && h == window_px_h)
+        return;
+    window_px_w = w;
+    window_px_h = h;
+    port_resize(w / scale, h / scale);
 }
 
 void port_set_title(const char *t)
@@ -121,7 +176,11 @@ void port_present(void)
                                     SDL_TEXTUREACCESS_STREAMING, w32_screen_w, w32_screen_h);
         tex_w = w32_screen_w;
         tex_h = w32_screen_h;
-        SDL_SetWindowSize(window, tex_w * scale, tex_h * scale);
+        if (window_px_w != tex_w * scale || window_px_h != tex_h * scale) {
+            window_px_w = tex_w * scale;
+            window_px_h = tex_h * scale;
+            SDL_SetWindowSize(window, window_px_w, window_px_h);
+        }
         SDL_RenderSetLogicalSize(renderer, tex_w, tex_h);
     }
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
@@ -139,13 +198,39 @@ void port_check_quit(void)
     static int done;
     int i;
 
-    for (i = 0; i < npresses; i++)
-        if (!presses[i].done && SDL_GetTicks() - start >= presses[i].at) {
-            presses[i].done = 1;
-            fprintf(stderr, "endorfun: pressing key 0x%02x\n", (unsigned)presses[i].vk);
-            w32_post_key(presses[i].vk, 1);
-            w32_post_key(presses[i].vk, 0);
+    for (i = 0; i < nevents; i++) {
+        const char *c;
+        if (events[i].done || SDL_GetTicks() - start < events[i].at)
+            continue;
+        events[i].done = 1;
+        switch (events[i].kind) {
+        case EV_KEY:
+            fprintf(stderr, "endorfun: pressing key 0x%02x\n", (unsigned)events[i].vk);
+            w32_post_key(events[i].vk, 1);
+            w32_post_key(events[i].vk, 0);
+            break;
+        case EV_SHOT:
+            if (save_bmp(events[i].text) == 0)
+                fprintf(stderr, "endorfun: saved %s\n", events[i].text);
+            break;
+        case EV_CLICK:
+        case EV_RCLICK:
+            w32_post_click(events[i].x, events[i].y, events[i].kind == EV_RCLICK);
+            break;
+        case EV_TYPE:
+            for (c = events[i].text; *c; c++)
+                w32_post_char((unsigned char)*c);
+            break;
+        case EV_MENU:
+            w32_PostMessage(w32_main_window, WM_COMMAND, events[i].vk, 0);
+            break;
+        case EV_SIZE:
+            port_resize(events[i].x, events[i].y);
+            break;
+        case EV_QUIT:
+            exit(0);
         }
+    }
 
     if (!shot_file || done || SDL_GetTicks() - start < shot_at)
         return;
@@ -173,13 +258,28 @@ int main(int argc, char **argv)
             shot_file = argv[++i];
         else if (!strcmp(argv[i], "--after") && i + 1 < argc)
             shot_at = (Uint32)atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--press") && i + 1 < argc && add_press(argv[i + 1]))
+        else if (!strcmp(argv[i], "--press") && i + 1 < argc && add_event(EV_KEY, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--shot") && i + 1 < argc && add_event(EV_SHOT, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--click") && i + 1 < argc && add_event(EV_CLICK, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--rclick") && i + 1 < argc &&
+                 add_event(EV_RCLICK, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--type") && i + 1 < argc && add_event(EV_TYPE, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--menu") && i + 1 < argc && add_event(EV_MENU, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--size") && i + 1 < argc && add_event(EV_SIZE, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--quit") && i + 1 < argc && add_event(EV_QUIT, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc)
             scale = atoi(argv[++i]) > 0 ? atoi(argv[i]) : 1;
         else {
             fprintf(stderr, "usage: %s [--game DIR] [--headless] [--screenshot FILE.bmp] "
-                            "[--after MS] [--scale N] [--press KEY@MS]...\n", argv[0]);
+                            "[--after MS] [--scale N] [--press KEY@MS]... (see port_main.c)\n", argv[0]);
             return 2;
         }
     }

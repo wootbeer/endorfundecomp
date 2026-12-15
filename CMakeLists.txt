@@ -97,6 +97,7 @@ set(PORT_SOURCES
 		src/sys/w32_gdi.c
 		src/sys/w32_user.c
 		src/sys/w32_dialog.c
+		src/sys/w32_filedlg.c
 		src/sys/w32_draw.c
 		src/sys/w32_menu.c
 		src/sys/font8x8.c
