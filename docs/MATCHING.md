@@ -4,7 +4,7 @@ Matching decomp
 The optional last step: C that the original compiler turns into the same bytes as
 `ENDORF95.EXE`. The port does not need it. It proves the decomp is exact.
 
-**Status: the flags are found: `cl /c /O2`. 401 of the 580 functions compared match byte for
+**Status: the flags are found: `cl /c /Ox`. 408 of the 580 functions compared match byte for
 byte, as verified by `decomp/tools/match.py` and listed in
 [decomp/match/STATUS.md](../decomp/match/STATUS.md) (written by the tool; only what it lists is
 claimed).**
@@ -41,7 +41,19 @@ What is known
 - Functions are aligned to 16 bytes with `lea`/`mov` filler, as `cl` 9 does with `/O2`.
 - The game state (0x79b bytes, ints at offsets of 2 mod 4) shows that structures were packed
   to 1 byte, by `/Zp1` or a `#pragma pack`; the C packs the file records and the game state.
-- **The flags: `cl /c /O2`** (CL 9.00 of Visual C++ 2.0). Found by compiling every file of
+- **The flags: `cl /c /Ox`** (CL 9.00 of Visual C++ 2.0). In CL 9.00 `/O2` is `/Ox` with
+  `/Gf` (string pooling) and `/Gy` (each function in its own COMDAT section). The EXE has
+  neither:
+  - without `/Gf` the compiler copies short string literals itself (`mov ax, word ptr
+    [literal]` for `"\\"`), as the EXE does in `files_ini_path`, `scores_path` and others: on
+    every file, `/Ox` matches 408 functions where `/O2` and `/Ox /Gf` match 401 (`/Ox /Gy`
+    408 too; `level_set_wall` and `status_create` match only with `/Gf` so far, their C was
+    fitted to `/O2`);
+  - with `/Gy` the incremental linker pads every function with `0xCC`; the EXE pads every
+    object file (20 runs of `CC`, one after each file), as a whole-EXE link of `/Ox` objects
+    does (`decomp/tools/link_exe.py`).
+
+  The first sweep, with `/O2` thought to be the answer, found it by compiling every file of
   `src/game` with each candidate and counting the functions that match (game.c, board.c,
   dib.c, polygon.c, sound.c, math3d.c, wm_runtime.c; 223 functions match with `/O2`):
 
@@ -62,8 +74,8 @@ What is known
   | `/Og` | 62 |
   | `/Od`, `/Ot`, `/Os` | 0 |
 
-  `/G5` (Pentium scheduling) is clearly not it; `/O2` and `/Ox` differ in one function, where
-  `/O2` matches. The functions that differ with `/O2` differ in the C: the order of operands
+  `/G5` (Pentium scheduling) is clearly not it; `/O2` and `/Ox` differed in one function
+  then (before the files with string literals were compared). The functions that differ with `/O2` differ in the C: the order of operands
   of `+`, which variable lands in which register, a loop written another way. That is work on
   the C, function by function.
 - The game C is compiled as is, against the compiler's own SDK: `decomp/match/include/win32.h`
@@ -132,7 +144,7 @@ Matching functions
     MSVC_DIR=/path/to/msvc20 python3 decomp/tools/match.py --status
 
 `match.py` compiles a C file with the real compiler under Wine (into `build/match/`, with
-`/O2` unless other flags are given), finds each function in the object file and compares it
+`/Ox` unless other flags are given), finds each function in the object file and compares it
 with the original at its address from `decomp/symbols.txt`:
 - every byte outside the relocated fields must be the same (the filler `cl` puts after a
   function is not compared);
@@ -148,6 +160,49 @@ file. `--status` does every file in `src/game`
 and writes `decomp/match/STATUS.md`, the list of verified matches; run it after changing the
 C (it takes a minute or two). Only functions in that list are claimed to match.
 
+The whole EXE
+-------------
+    MSVC_DIR=/path/to/msvc20 python3 decomp/tools/link_exe.py
+    python3 decomp/tools/pe_compare.py gamefiles/ENDORF95.EXE build/match/endorf95.exe
+
+`link_exe.py` compiles every file of `src/game` with `/Ox`, in the order of the original's
+objects, and links them incrementally with LINK 2.50, `LIBC.LIB` and the system libraries into
+`build/match/endorf95.exe`. It writes, in `build/match` only: the `.def` of the nine exported
+window and dialog procedures (their WindowsMAKER names from your EXE's export table, the C
+functions from `decomp/symbols.txt`) and the globals no C file defines yet.
+
+`pe_compare.py` compares the linker's headers (version, entry point), the sections (address,
+sizes, contents, the bytes under base relocations left out unless `--exact`), the imports and
+the exports; `--section .text --from 4026c0 --to 41e9c0` narrows it down. First link:
+
+| | Built | Original |
+|---|---|---|
+| linker | 2.50 | 2.50 |
+| imports | the same 203 functions of the 5 DLLs, in another order | |
+| exports | the same 9 | |
+| `.text` | 0x23a06 bytes | 0x25be6 |
+| `.data` | 0x2e18 | 0x39c0 (the `EXE_DATA` tables are not in the C: they land in `.bss`) |
+| `.rsrc` | none yet | 0x73f9 |
+| padding | one run of `CC` after each object, 20 | 20 |
+
+The game's code is 0x1a13c bytes built against 0x1c300: the functions that still differ, and
+seven static helpers the C has where the original has the code written out (`project_quad`,
+`draw_square_kind`, `write_int`, `use_game`, `about_has_font`, `keymap_add`, `keymap_show`),
+which also add ILT entries (590 against 581).
+
+Still to do for a whole match: the `EXE_DATA` tables (an object made at build time from your
+EXE, never committed), the resources (likewise), the order of the imports, and every function.
+
+The C run-time
+--------------
+    MSVC_DIR=/path/to/msvc20 python3 decomp/tools/crt.py [--write]
+
+finds `LIBC.LIB`'s functions in the EXE by their code (relocated fields left out): 149 of them
+are found once each, from `memcpy` at 0x0041e9c0 to `_freebuf`, covering 19147 of the 33344
+bytes from 0x0041e9c0 to the end of `.text` (the rest: functions shorter than 8 bytes, static
+ones, and those found in more than one place). The imports of a whole-EXE link with this
+`LIBC.LIB` are the same 203 functions as the EXE's, so the run-time is this version's.
+
 Unmovable differences
 ---------------------
 Functions whose difference from the EXE stayed the same through every C rewrite and flag tried,
@@ -157,14 +212,14 @@ registers, the order of the operands of a commutative operation, or the directio
 differ. What was tried for each: every order of the operands of `+` and `*` written in the C,
 every order of the locals' declarations (and of their assignments), K&R parameter lists, other
 integer types for the parameters and globals, `while`/`for`/`do` forms of the loops, and the
-flags `/Ox`, `/Op`, `/Oa`, `/Ow`, `/G3`, `/G4`, `/G5`, `/Gs`, `/Gf`, `/Ob0`, `/Zi` with `/O2`
+flags `/Op`, `/Oa`, `/Ow`, `/G3`, `/G4`, `/G5`, `/Gs`, `/Gf`, `/Ob0`, `/Zi` with `/O2` or `/Ox`
 (and `/O1`, `/Os`, `/Ot`, `/Og` alone). The lines below are those that differ other than in
 relocated fields (zeros in the object file); `match.py FILE FUNCTION` lists them in full.
 
 ### CopyDib (dib.c)
 8 of 76 bytes, first at +0x16, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 0306 add eax, dword ptr [esi]                    | 034614 add eax, dword ptr [esi + 0x14]
 034614 add eax, dword ptr [esi + 0x14]           | 0306 add eax, dword ptr [esi]
 0316 add edx, dword ptr [esi]                    | 035614 add edx, dword ptr [esi + 0x14]
@@ -173,7 +228,7 @@ CL 9.00                                          | ENDORF95.EXE
 ### DibMap8 (dib.c)
 5 of 34 bytes, first at +0x1, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 8b4c2408 mov ecx, dword ptr [esp + 8]            | 8b542408 mov edx, dword ptr [esp + 8]
 85c9 test ecx, ecx                               | 85d2 test edx, edx
 8b542414 mov edx, dword ptr [esp + 0x14]         | 8b4c2414 mov ecx, dword ptr [esp + 0x14]
@@ -183,13 +238,13 @@ CL 9.00                                          | ENDORF95.EXE
 ### sound_set_mode (sound.c)
 1 of 120 bytes, first at +0xb, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 3b3500000000 cmp esi, dword ptr [0]              | 3935cc4b4300 cmp dword ptr [0x434bcc], esi
 ```
 ### sound_free_effects (sound.c)
 50 of 91 bytes, first at +0xc, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 bd08000000 mov ebp, 8                            | bea84c4300 mov esi, 0x434ca8
 8b3500000000 mov esi, dword ptr [0]              | 8b3d28854300 mov edi, dword ptr [0x438528]
 8b3d00000000 mov edi, dword ptr [0]              | 8b1d30854300 mov ebx, dword ptr [0x438530]
@@ -205,9 +260,9 @@ c7450000000000 mov dword ptr [ebp], 0            | c70600000000 mov dword ptr [e
 81fdd4000000 cmp ebp, 0xd4                       | 81fe744d4300 cmp esi, 0x434d74
 ```
 ### m3_transform (matrix.c)
-8 of 94 bytes, first at +0x8, same instructions
+8 of 96 bytes, first at +0x8, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 d94008 fld dword ptr [eax + 8]                   | d94004 fld dword ptr [eax + 4]
 d94004 fld dword ptr [eax + 4]                   | d94008 fld dword ptr [eax + 8]
 d94004 fld dword ptr [eax + 4]                   | d94008 fld dword ptr [eax + 8]
@@ -220,21 +275,21 @@ d94024 fld dword ptr [eax + 0x24]                | d94028 fld dword ptr [eax + 0
 ### v3_add (math3d.c)
 2 of 37 bytes, first at +0x1c, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 d94108 fld dword ptr [ecx + 8]                   | d94008 fld dword ptr [eax + 8]
 d84008 fadd dword ptr [eax + 8]                  | d84108 fadd dword ptr [ecx + 8]
 ```
 ### v3_dot (math3d.c)
 2 of 29 bytes, first at +0xf, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 d94004 fld dword ptr [eax + 4]                   | d94104 fld dword ptr [ecx + 4]
 d84904 fmul dword ptr [ecx + 4]                  | d84804 fmul dword ptr [eax + 4]
 ```
 ### v3_length (math3d.c)
 4 of 64 bytes, first at +0xd, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 d94008 fld dword ptr [eax + 8]                   | d94004 fld dword ptr [eax + 4]
 d84808 fmul dword ptr [eax + 8]                  | d84804 fmul dword ptr [eax + 4]
 d94004 fld dword ptr [eax + 4]                   | d94008 fld dword ptr [eax + 8]
@@ -243,7 +298,7 @@ d84804 fmul dword ptr [eax + 4]                  | d84808 fmul dword ptr [eax + 
 ### pal_is_16_colours (palutil.c)
 6 of 83 bytes, first at +0x15, same instructions
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 8b3500000000 mov esi, dword ptr [0]              | 8b3dc4834300 mov edi, dword ptr [0x4383c4]
 ffd6 call esi                                    | ffd7 call edi
 8bf8 mov edi, eax                                | 8bf0 mov esi, eax
@@ -254,7 +309,7 @@ ffd6 call esi                                    | ffd7 call edi
 ### poly_fill (polygon.c)
 6 of 153 bytes, first at +0x20
 ```
-CL 9.00                                          | ENDORF95.EXE
+CL 9.00 /Ox                                      | ENDORF95.EXE
 391500000000 cmp dword ptr [0], edx              | 3b15b4774200 cmp edx, dword ptr [0x4277b4]
 7c6a jl 0x402df2                                 | 7f6a jg 0x402df2
 8d1c9500000000 lea ebx, [edx*4]                  | 8d1c9518704200 lea ebx, [edx*4 + 0x427018]

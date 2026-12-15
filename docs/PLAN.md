@@ -62,17 +62,22 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
   folder or zip, copied into the app's storage, the EXE's SHA-1 checked); touch controls
 - [ ] Android tried on a device
 
-4. Matching (in progress: 401 of 580 functions match)
+4. Matching (in progress: 408 of 580 functions match)
 ------------------------------------------------------
 - [x] `docs/MATCHING.md`, `decomp/tools/match.py` (needs `MSVC_DIR` with Visual C++ 2.x and Wine)
 - [x] CL 9.00 of Visual C++ 2.0 (as the EXE's linker 2.50) runs under Wine; the game C compiles
   against its SDK through `decomp/match/include/win32.h`
-- [x] the flags: `cl /c /O2` (a sweep of the candidates in `docs/MATCHING.md`)
+- [x] the flags: `cl /c /Ox` (`/O2` without string pooling and COMDATs; `docs/MATCHING.md`)
 - [x] relocated fields checked by target (globals, functions through the thunks, imports)
-- [x] `decomp/match/STATUS.md` written by `match.py --status`: 401 of 580 match (stubs.c,
-  memory.c, textsize.c all; game.c 91 of 110, wm_runtime.c 63 of 90, board.c 54 of 74)
+- [x] `decomp/match/STATUS.md` written by `match.py --status`: 408 of 580 match (stubs.c,
+  memory.c, textsize.c all; game.c 90 of 110, wm_runtime.c 65 of 90, board.c 54 of 74)
 - [ ] the rest: the C of each differing function brought to the original's code
-- [ ] the C run-time (0x0041e9c0 on) from LIBC.LIB; linking a whole EXE
+- [x] the C run-time (0x0041e9c0 on) is Visual C++ 2.0's LIBC.LIB: `decomp/tools/crt.py` finds
+  149 of its functions by their code
+- [x] a whole EXE linked by LINK 2.50 from the C (`decomp/tools/link_exe.py`), compared section
+  by section (`decomp/tools/pe_compare.py`): the same imports and exports, padding per object
+- [ ] whole-EXE match: `EXE_DATA` and resources from the player's EXE at build time, the
+  imports' order, the static helpers written out as in the original, every function
 
 5. Project
 ----------

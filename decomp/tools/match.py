@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
-DEFAULT_FLAGS = ['/O2']
+DEFAULT_FLAGS = ['/Ox']    # /O2 less /Gf /Gy: see docs/MATCHING.md
 
 
 def find_symbol(name):
