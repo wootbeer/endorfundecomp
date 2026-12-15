@@ -220,10 +220,11 @@ void poly_scan(int n, POINT3_I *pts)
     poly_ymax = 0;
     poly_ymin = 480;
     for (i = 0; i < n; i++) {
-        if (pts[i].y > poly_ymax)
-            poly_ymax = pts[i].y;
-        if (pts[i].y < poly_ymin)
-            poly_ymin = pts[i].y;
+        y = pts[i].y;
+        if (y > poly_ymax)
+            poly_ymax = y;
+        if (y < poly_ymin)
+            poly_ymin = y;
     }
     if (poly_ymin < 0)
         poly_ymin = 0;

@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**502 of 590 functions match.**
+**503 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -23,7 +23,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | memory.c | 3 | 3 |
 | palutil.c | 3 | 3 |
 | polygon.c | 3 | 9 |
-| sound.c | 14 | 17 |
+| sound.c | 15 | 17 |
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
@@ -242,6 +242,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040e940 | `sound_get_mode` | 6 |  |
 | 0x0040e9d0 | `sound_play_loop` | 297 |  |
 | 0x0040eb00 | `sound_stop` | 11 |  |
+| 0x0040eb10 | `sound_effect` | 332 | 1 |
 | 0x0040ec60 | `wav_load` | 128 |  |
 | 0x0040ef40 | `files_init` | 136 | 3 |
 | 0x0040efd0 | `path_join` | 267 | 1 |

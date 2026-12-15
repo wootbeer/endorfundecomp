@@ -391,6 +391,11 @@ main.c, wm_runtime.c):
   top of `ilbm.c` (under `MATCHING`) makes it a call, which matched `ilbm_load_palette` and took
   `ilbm_load` from 387 differing bytes to 2. `ilbm_load_body` returns a local that is 0 (set to
   0 again in a last `else`), which the EXE also passes as `OF_READ`.
+- `sound_effect` indexes `sound_effects[first]` for each field (`[ecx + 0x434ca4]`, no
+  pointer), like `poly_edges[y]` in `polygon.c`. `poly_scan` reads each point's `y` into a
+  local once (268 bytes to 253); its compares with `poly_ymax`/`poly_ymin` still come the other
+  way round, and the EXE's clearing loop compares `y` with `poly_ymax` each time where CL makes
+  it a counted loop.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in
