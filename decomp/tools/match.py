@@ -240,6 +240,19 @@ def disasm(code, addr):
             for i in md.disasm(code, addr)]
 
 
+def shape(mine, theirs, addr):
+    """', same instructions' when the two differ only in operands (registers, offsets): the
+    same mnemonics in the same order."""
+    try:
+        import capstone
+    except ImportError:
+        return ''
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    a = [i.mnemonic for i in md.disasm(mine, addr)]
+    b = [i.mnemonic for i in md.disasm(theirs, addr)]
+    return ', same instructions' if a == b else ''
+
+
 def match_file(exe, src, flags, func='--all', quiet=False):
     """Compile src and compare its functions: [(address, name, size, unchecked relocations)]
     of those that match, and the number compared."""
@@ -266,8 +279,8 @@ def match_file(exe, src, flags, func='--all', quiet=False):
             continue
         if quiet:
             continue
-        print('DIFFER 0x%08x %s: %d of %d bytes, first at +0x%x' % (syms[name], name, len(diffs),
-                                                                   len(mine), diffs[0]))
+        print('DIFFER 0x%08x %s: %d of %d bytes, first at +0x%x%s' % (
+            syms[name], name, len(diffs), len(mine), diffs[0], shape(mine, theirs, syms[name])))
         if func != '--all':
             a, b = disasm(mine, syms[name]), disasm(theirs, syms[name])
             for k in range(max(len(a), len(b))):

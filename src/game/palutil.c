@@ -25,9 +25,9 @@ BOOL pal_is_palette_device(void)
 /* 0x004034c0: the display has 16 colours (4 bit planes or 4 bits a pixel) */
 BOOL pal_is_16_colours(void)
 {
-    HDC dc;
     int bits, planes;
     BOOL ok;
+    HDC dc;
 
     dc = GetDC(gdrv_hwnd);
     bits = GetDeviceCaps(dc, BITSPIXEL);

@@ -60,7 +60,7 @@ void m3_rotation_x(Matrix *m, float a)
 {
     m3_zero(m);
     m->m[0][0] = 1.0f;
-    m->m[2][2] = m->m[1][1] = (float)cos(a);
+    m->m[1][1] = m->m[2][2] = (float)cos(a);
     m->m[2][1] = (float)sin(a);
     m->m[1][2] = -m->m[2][1];
     m->m[3][3] = 1.0f;
@@ -70,22 +70,22 @@ void m3_rotation_x(Matrix *m, float a)
 void m3_rotation_y(Matrix *m, float a)
 {
     m3_zero(m);
-    m->m[2][2] = m->m[0][0] = (float)cos(a);
-    m->m[3][3] = 1.0f;
-    m->m[1][1] = 1.0f;
+    m->m[0][0] = m->m[2][2] = (float)cos(a);
     m->m[0][2] = (float)sin(a);
     m->m[2][0] = -m->m[0][2];
+    m->m[3][3] = 1.0f;
+    m->m[1][1] = 1.0f;
 }
 
 /* 0x00408970 */
 void m3_rotation_z(Matrix *m, float a)
 {
     m3_zero(m);
-    m->m[1][1] = m->m[0][0] = (float)cos(a);
-    m->m[3][3] = 1.0f;
-    m->m[2][2] = 1.0f;
+    m->m[0][0] = m->m[1][1] = (float)cos(a);
     m->m[1][0] = (float)sin(a);
     m->m[0][1] = -m->m[1][0];
+    m->m[3][3] = 1.0f;
+    m->m[2][2] = 1.0f;
 }
 
 /* 0x004089b0 */

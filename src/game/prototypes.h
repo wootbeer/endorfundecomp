@@ -594,7 +594,7 @@ void *wav_load(const char *path);
 
 /* strings.c */
 extern char string_buffers[2][256];
-char *load_string(UINT id, WORD slot);
+char *load_string(WORD id, WORD slot);
 
 /* stubs.c */
 void editor_exit_b(void);

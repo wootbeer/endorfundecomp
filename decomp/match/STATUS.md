@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**393 of 580 functions match.**
+**397 of 580 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -18,13 +18,13 @@ the C library), which are counted. See docs/MATCHING.md.
 | gdrv.c | 13 | 22 |
 | ilbm.c | 7 | 16 |
 | main.c | 18 | 22 |
-| math3d.c | 15 | 24 |
+| math3d.c | 18 | 24 |
 | matrix.c | 0 | 2 |
 | memory.c | 3 | 3 |
 | palutil.c | 2 | 3 |
 | polygon.c | 3 | 9 |
 | sound.c | 10 | 17 |
-| strings.c | 0 | 1 |
+| strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
 | ui.c | 45 | 69 |
@@ -101,6 +101,9 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x004087c0 | `m3_nothing` | 1 |  |
 | 0x004088a0 | `m3_copy` | 39 |  |
 | 0x004088d0 | `m3_zero` | 29 |  |
+| 0x004088f0 | `m3_rotation_x` | 55 |  |
+| 0x00408930 | `m3_rotation_y` | 52 |  |
+| 0x00408970 | `m3_rotation_z` | 52 |  |
 | 0x004089b0 | `m3_translation` | 56 |  |
 | 0x004089f0 | `m3_scaling` | 43 |  |
 | 0x00408a20 | `m3_set_rotation_x` | 31 |  |
@@ -182,6 +185,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x0040d5e0 | `bld_add_modeless` | 19 |  |
 | 0x0040d600 | `bld_remove_modeless` | 14 |  |
 | 0x0040d610 | `bld_modeless_message` | 14 |  |
+| 0x0040e300 | `load_string` | 74 |  |
 | 0x0040e370 | `sound_init` | 232 | 5 |
 | 0x0040e460 | `sound_shutdown` | 93 |  |
 | 0x0040e4c0 | `sound_load_effects` | 63 |  |

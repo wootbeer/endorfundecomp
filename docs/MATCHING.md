@@ -4,7 +4,7 @@ Matching decomp
 The optional last step: C that the original compiler turns into the same bytes as
 `ENDORF95.EXE`. The port does not need it. It proves the decomp is exact.
 
-**Status: the flags are found: `cl /c /O2`. 393 of the 580 functions compared match byte for
+**Status: the flags are found: `cl /c /O2`. 397 of the 580 functions compared match byte for
 byte, as verified by `decomp/tools/match.py` and listed in
 [decomp/match/STATUS.md](../decomp/match/STATUS.md) (written by the tool; only what it lists is
 claimed).**
@@ -75,11 +75,8 @@ What is known
   `APIENTRY` alone, which calls a `jmp` stub. The shim includes `mmsystem.h` with `APIENTRY`
   made `dllimport` (8 more functions match). comdlg32 is called through `jmp` stubs in the EXE,
   so `commdlg.h` stays as it is.
-- Some differences have not moved with any C tried or any flag added to `/O2`: in `CopyDib`
-  the EXE adds `[esi+14h]` before `[esi]` whatever the order of the three terms written, and
-  in `sound_set_mode` it compares `cmp [mem], esi` (`39`) where CL 9.00 writes `cmp esi, [mem]`
-  (`3B`). They may come from a different build of the compiler (Visual C++ 2.1 or 2.2, CL 9.10)
-  rather than from the C.
+- Some differences have not moved with any C tried or any flag: see "Unmovable differences"
+  below.
 
 Matching functions
 ------------------
@@ -98,6 +95,113 @@ with the original at its address from `decomp/symbols.txt`:
   the tool cannot know (static data, string literals, the C library) are counted and shown.
 
 With a function name it prints `MATCH` or both listings side by side, differing lines marked
-`*`. `--all` prints a line per function of the file. `--status` does every file in `src/game`
+`*`; a `DIFFER` line ends in `same instructions` when the two have the same mnemonics in
+the same order (only registers or operands differ). `--all` prints a line per function of the
+file. `--status` does every file in `src/game`
 and writes `decomp/match/STATUS.md`, the list of verified matches; run it after changing the
 C (it takes a minute or two). Only functions in that list are claimed to match.
+
+Unmovable differences
+---------------------
+Functions whose difference from the EXE stayed the same through every C rewrite and flag tried,
+kept here byte for byte so they can be tried again with another build of the compiler (Visual
+C++ 2.1 or 2.2, CL 9.10). All have the same instructions as the EXE in the same order; only
+registers, the order of the operands of a commutative operation, or the direction of a `cmp`
+differ. What was tried for each: every order of the operands of `+` and `*` written in the C,
+every order of the locals' declarations (and of their assignments), K&R parameter lists, other
+integer types for the parameters and globals, `while`/`for`/`do` forms of the loops, and the
+flags `/Ox`, `/Op`, `/Oa`, `/Ow`, `/G3`, `/G4`, `/G5`, `/Gs`, `/Gf`, `/Ob0`, `/Zi` with `/O2`
+(and `/O1`, `/Os`, `/Ot`, `/Og` alone). The lines below are those that differ other than in
+relocated fields (zeros in the object file); `match.py FILE FUNCTION` lists them in full.
+
+### CopyDib (dib.c)
+8 of 76 bytes, first at +0x16, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+0306 add eax, dword ptr [esi]                    | 034614 add eax, dword ptr [esi + 0x14]
+034614 add eax, dword ptr [esi + 0x14]           | 0306 add eax, dword ptr [esi]
+0316 add edx, dword ptr [esi]                    | 035614 add edx, dword ptr [esi + 0x14]
+035614 add edx, dword ptr [esi + 0x14]           | 0316 add edx, dword ptr [esi]
+```
+### DibMap8 (dib.c)
+5 of 34 bytes, first at +0x1, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+8b4c2408 mov ecx, dword ptr [esp + 8]            | 8b542408 mov edx, dword ptr [esp + 8]
+85c9 test ecx, ecx                               | 85d2 test edx, edx
+8b542414 mov edx, dword ptr [esp + 0x14]         | 8b4c2414 mov ecx, dword ptr [esp + 0x14]
+8a1c16 mov bl, byte ptr [esi + edx]              | 8a1c0e mov bl, byte ptr [esi + ecx]
+49 dec ecx                                       | 4a dec edx
+```
+### sound_set_mode (sound.c)
+1 of 120 bytes, first at +0xb, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+3b3500000000 cmp esi, dword ptr [0]              | 3935cc4b4300 cmp dword ptr [0x434bcc], esi
+```
+### sound_free_effects (sound.c)
+50 of 91 bytes, first at +0xc, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+bd08000000 mov ebp, 8                            | bea84c4300 mov esi, 0x434ca8
+8b3500000000 mov esi, dword ptr [0]              | 8b3d28854300 mov edi, dword ptr [0x438528]
+8b3d00000000 mov edi, dword ptr [0]              | 8b1d30854300 mov ebx, dword ptr [0x438530]
+8b1d00000000 mov ebx, dword ptr [0]              | 8b2d3c854300 mov ebp, dword ptr [0x43853c]
+8b4500 mov eax, dword ptr [ebp]                  | 8b06 mov eax, dword ptr [esi]
+ffd6 call esi                                    | ffd7 call edi
+ffd7 call edi                                    | ffd3 call ebx
+8b4500 mov eax, dword ptr [ebp]                  | 8b06 mov eax, dword ptr [esi]
+ffd6 call esi                                    | ffd7 call edi
+ffd3 call ebx                                    | ffd5 call ebp
+c7450000000000 mov dword ptr [ebp], 0            | c70600000000 mov dword ptr [esi], 0
+83c50c add ebp, 0xc                              | 83c60c add esi, 0xc
+81fdd4000000 cmp ebp, 0xd4                       | 81fe744d4300 cmp esi, 0x434d74
+```
+### m3_transform (matrix.c)
+8 of 94 bytes, first at +0x8, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+d94008 fld dword ptr [eax + 8]                   | d94004 fld dword ptr [eax + 4]
+d94004 fld dword ptr [eax + 4]                   | d94008 fld dword ptr [eax + 8]
+d94004 fld dword ptr [eax + 4]                   | d94008 fld dword ptr [eax + 8]
+d94008 fld dword ptr [eax + 8]                   | d94004 fld dword ptr [eax + 4]
+d8ca fmul st(2)                                  | d8c9 fmul st(1)
+d8ca fmul st(2)                                  | d8cb fmul st(3)
+d84828 fmul dword ptr [eax + 0x28]               | d84824 fmul dword ptr [eax + 0x24]
+d94024 fld dword ptr [eax + 0x24]                | d94028 fld dword ptr [eax + 0x28]
+```
+### v3_add (math3d.c)
+2 of 37 bytes, first at +0x1c, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+d94108 fld dword ptr [ecx + 8]                   | d94008 fld dword ptr [eax + 8]
+d84008 fadd dword ptr [eax + 8]                  | d84108 fadd dword ptr [ecx + 8]
+```
+### v3_dot (math3d.c)
+2 of 29 bytes, first at +0xf, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+d94004 fld dword ptr [eax + 4]                   | d94104 fld dword ptr [ecx + 4]
+d84904 fmul dword ptr [ecx + 4]                  | d84804 fmul dword ptr [eax + 4]
+```
+### v3_length (math3d.c)
+4 of 64 bytes, first at +0xd, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+d94008 fld dword ptr [eax + 8]                   | d94004 fld dword ptr [eax + 4]
+d84808 fmul dword ptr [eax + 8]                  | d84804 fmul dword ptr [eax + 4]
+d94004 fld dword ptr [eax + 4]                   | d94008 fld dword ptr [eax + 8]
+d84804 fmul dword ptr [eax + 4]                  | d84808 fmul dword ptr [eax + 8]
+```
+### pal_is_16_colours (palutil.c)
+6 of 83 bytes, first at +0x15, same instructions
+```
+CL 9.00                                          | ENDORF95.EXE
+8b3500000000 mov esi, dword ptr [0]              | 8b3dc4834300 mov edi, dword ptr [0x4383c4]
+ffd6 call esi                                    | ffd7 call edi
+8bf8 mov edi, eax                                | 8bf0 mov esi, eax
+ffd6 call esi                                    | ffd7 call edi
+83ff01 cmp edi, 1                                | 83fe01 cmp esi, 1
+83ff04 cmp edi, 4                                | 83fe04 cmp esi, 4
+```
+
