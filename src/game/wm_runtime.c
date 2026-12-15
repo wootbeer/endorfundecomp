@@ -1023,29 +1023,34 @@ int wm_set_brush(HWND hwnd, COLORREF colour)
     if (!hwnd)
         return 0;
     brush = CreateSolidBrush(colour);
-    if (!brush)
-        return 0;
-    SetProp(hwnd, "BLDPROPHBRUSH", brush);
-    return 1;
+    if (brush) {
+        SetProp(hwnd, "BLDPROPHBRUSH", brush);
+        return 1;
+    }
+    return 0;
+
 }
 
 /* 0x0040c560 */
 int wm_set_pattern_brush(HWND hwnd, LPCSTR bitmap)
 {
-    HBITMAP bmp;
     HBRUSH brush;
+    HBITMAP bmp;
+
 
     if (!hwnd)
         return 0;
     bmp = bld_load_bitmap(main_hinstance, bitmap);
-    if (!bmp)
-        return 0;
-    brush = CreatePatternBrush(bmp);
-    DeleteObject(bmp);
-    if (!brush)
-        return 0;
-    SetProp(hwnd, "BLDPROPHBRUSH", brush);
-    return 1;
+    if (bmp) {
+        brush = CreatePatternBrush(bmp);
+        DeleteObject(bmp);
+        if (brush) {
+            SetProp(hwnd, "BLDPROPHBRUSH", brush);
+            return 1;
+        }
+    }
+    return 0;
+
 }
 
 /* 0x0040c5c0 */
@@ -1056,11 +1061,13 @@ int wm_free_brush(HWND hwnd)
     if (!hwnd)
         return 0;
     brush = (HBRUSH)GetProp(hwnd, "BLDPROPHBRUSH");
-    if (!brush)
-        return 0;
-    DeleteObject(brush);
-    RemoveProp(hwnd, "BLDPROPHBRUSH");
-    return 1;
+    if (brush) {
+        DeleteObject(brush);
+        RemoveProp(hwnd, "BLDPROPHBRUSH");
+        return 1;
+    }
+    return 0;
+
 }
 
 /* 0x0040c600 */

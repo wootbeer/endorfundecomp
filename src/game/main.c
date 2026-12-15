@@ -86,15 +86,15 @@ int bld_translate(MSG *msg)
 }
 
 /* 0x0041d0f0 */
-ATOM bld_register_main_class(HINSTANCE hinst)
+BOOL bld_register_main_class(HINSTANCE hinst)
 {
     WNDCLASS wc;
 
     wc.style = CS_VREDRAW | CS_HREDRAW | CS_DBLCLKS;
-    wc.hInstance = hinst;
     wc.lpfnWndProc = main_wnd_proc;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
+    wc.hInstance = hinst;
     wc.hIcon = LoadIcon(hinst, "ENDORFUN");
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)GetStockObject(NULL_BRUSH);
@@ -519,7 +519,7 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
 }
 
 /* 0x0041e0c0 */
-ATOM bld_register_main_class_thunk(HINSTANCE hinst)
+BOOL bld_register_main_class_thunk(HINSTANCE hinst)
 {
     return bld_register_main_class(hinst);
 }
