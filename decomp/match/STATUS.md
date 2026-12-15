@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**455 of 590 functions match.**
+**456 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -27,7 +27,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | strings.c | 1 | 1 |
 | stubs.c | 20 | 20 |
 | textsize.c | 1 | 1 |
-| ui.c | 56 | 77 |
+| ui.c | 57 | 77 |
 | view3d.c | 4 | 4 |
 | window.c | 14 | 20 |
 | wm_runtime.c | 70 | 90 |
@@ -302,6 +302,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x00415730 | `play_mode_get` | 6 |  |
 | 0x00415740 | `play_mode_set` | 10 |  |
 | 0x004157e0 | `ui_new_game` | 21 |  |
+| 0x00415800 | `select_game_proc` | 1379 | 1 |
 | 0x00415d70 | `score_hide` | 37 |  |
 | 0x00415da0 | `status_show_time` | 322 | 5 |
 | 0x00415f70 | `ui_mouse_sensitivity` | 16 |  |
