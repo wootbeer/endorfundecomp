@@ -4,7 +4,7 @@ Matching decomp
 The optional last step: C that the original compiler turns into the same bytes as
 `ENDORF95.EXE`. The port does not need it. It proves the decomp is exact.
 
-**Status: the flags are found: `cl /c /Ox`. 437 of the 590 functions compared match byte for
+**Status: the flags are found: `cl /c /Ox`. 452 of the 590 functions compared match byte for
 byte, as verified by `decomp/tools/match.py` and listed in
 [decomp/match/STATUS.md](../decomp/match/STATUS.md) (written by the tool; only what it lists is
 claimed).**

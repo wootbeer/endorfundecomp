@@ -62,14 +62,14 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
   folder or zip, copied into the app's storage, the EXE's SHA-1 checked); touch controls
 - [ ] Android tried on a device
 
-4. Matching (in progress: 437 of 590 functions match)
+4. Matching (in progress: 452 of 590 functions match)
 ------------------------------------------------------
 - [x] `docs/MATCHING.md`, `decomp/tools/match.py` (needs `MSVC_DIR` with Visual C++ 2.x and Wine)
 - [x] CL 9.00 of Visual C++ 2.0 (as the EXE's linker 2.50) runs under Wine; the game C compiles
   against its SDK through `decomp/match/include/win32.h`
 - [x] the flags: `cl /c /Ox` (`/O2` without string pooling and COMDATs; `docs/MATCHING.md`)
 - [x] relocated fields checked by target (globals, functions through the thunks, imports)
-- [x] `decomp/match/STATUS.md` written by `match.py --status`: 437 of 590 match (stubs.c,
+- [x] `decomp/match/STATUS.md` written by `match.py --status`: 452 of 590 match (stubs.c,
   memory.c, textsize.c all; game.c 90 of 110, wm_runtime.c 65 of 90, board.c 54 of 74)
 - [ ] the rest: the C of each differing function brought to the original's code
 - [x] the C run-time (0x0041e9c0 on) is Visual C++ 2.0's LIBC.LIB: `decomp/tools/crt.py` finds
