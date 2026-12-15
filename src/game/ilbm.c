@@ -11,14 +11,18 @@
  */
 #include "endorfun.h"
 
+#ifdef MATCHING
+#pragma function(memcmp)
+#endif
+
 #define ILBM_BUFFER 11000
 #define ILBM_LOW 4000
 
-/* 0x0042ce70 */ int ilbm_height;
 /* 0x0042ce74 */ int ilbm_width;
 /* 0x0042ce78 */ HFILE ilbm_file;
 /* 0x0042cef4 */ int ilbm_compression;
 /* 0x0042cef8 */ BYTE *ilbm_bits;           /* where the BODY goes */
+/* 0x0042ce70 */ int ilbm_height;           /* declared out of address order: see docs/MATCHING.md */
 /* 0x0042cefc */ int ilbm_unused;           /* set to 3, never read */
 /* 0x0042cf00 */ int ilbm_planes;
 /* 0x0042cf04 */ int ilbm_pos;              /* read position in ilbm_buffer */
@@ -361,7 +365,7 @@ int ilbm_load(GBitmap *bmp, const char *name, int max_w, int max_h)
 int ilbm_load_body(GBitmap *bmp, const char *name)
 {
     OFSTRUCT of;
-    int r = 2, stride;
+    int ret = 0, r = 2, stride;
 
     ilbm_fill = ILBM_BUFFER;
     ilbm_file = OpenFile(name, &of, OF_READ);
@@ -396,9 +400,10 @@ int ilbm_load_body(GBitmap *bmp, const char *name)
             else
                 r = ilbm_skip_chunk();
         } while (r == 2);
-    }
+    } else
+        ret = 0;
     _lclose(ilbm_file);
-    return 0;
+    return ret;
 }
 
 /* 0x00409dd0: load a picture's palette and colour cycles (up to its BODY) and give the

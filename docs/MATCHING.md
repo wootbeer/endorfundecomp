@@ -94,7 +94,9 @@ that `symbols.py protos` reads (the port is unaffected: only the order of declar
 What matters is a symbol's position, not its neighbours (in `ilbm.c`, `ilbm_pos` after
 `ilbm_fill`, or `ilbm_height` after `ilbm_pos`, both take `ilbm_skip_chunk` from 37 differing
 bytes to 4), and one order can't suit every function: no order of `ilbm.c`'s globals, in
-`prototypes.h` or in `ilbm.c`, matches more of its functions than the current one. Any line
+`prototypes.h` or in `ilbm.c`, matched more of its functions than the order then used (that
+was before `ilbm.c` called `memcmp` as a function, below: since then `ilbm_height` declared
+after `ilbm_bits` matches `ilbm_load` and `ilbm_load_body`, and loses nothing). Any line
 added to or removed from `prototypes.h` shifts every file: one more declaration there loses
 5 matches and gains 3. So rerun `pad.py` on a file when its matches change after an unrelated
 change to `prototypes.h`.
@@ -384,6 +386,11 @@ main.c, wm_runtime.c):
   both failure paths share their tail. Only one jump is left (244 bytes, all a 1-byte shift):
   the EXE tests `biSizeImage` the second time with `mov eax; test eax,eax`, so the first
   test's `jne` lands on it; CL turns every form tried into `cmp [mem],0` and jumps past.
+- The EXE's `ilbm.c` calls `memcmp` (at 0x0041ee30) where CL 9.00 /Ox expands it inline
+  (`repe cmpsb`), as it still does in `files.c` and `game.c`. `#pragma function(memcmp)` at the
+  top of `ilbm.c` (under `MATCHING`) makes it a call, which matched `ilbm_load_palette` and took
+  `ilbm_load` from 387 differing bytes to 2. `ilbm_load_body` returns a local that is 0 (set to
+  0 again in a last `else`), which the EXE also passes as `OF_READ`.
 - The same holds for a compare of two globals: `board_tick` loads `cube_row` before
   `cube_row_to` and compares `cube_col_to` with `cube_col` in memory, whichever way round
   the C writes them, so `cube_row` and `cube_col` are defined (and so declared in

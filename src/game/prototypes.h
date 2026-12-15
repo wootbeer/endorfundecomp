@@ -419,11 +419,11 @@ void gdrv_copy_bitmap_transparent(GBitmap *dst, int width, int height, int x_dst
 void gdrv_flip_bitmap(GBitmap *bmp);
 
 /* ilbm.c */
-extern int ilbm_height;
 extern int ilbm_width;
 extern HFILE ilbm_file;
 extern int ilbm_compression;
 extern BYTE *ilbm_bits;
+extern int ilbm_height;
 extern int ilbm_unused;
 extern int ilbm_planes;
 extern int ilbm_pos;

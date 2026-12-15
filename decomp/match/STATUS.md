@@ -7,7 +7,7 @@ ENDORF95.EXE: every byte the same, and every relocated field pointing at the sam
 global or import, except fields whose target the tool cannot know (statics, string literals,
 the C library), which are counted. See docs/MATCHING.md.
 
-**499 of 590 functions match.**
+**502 of 590 functions match.**
 
 | File | Matching | Functions |
 |---|---|---|
@@ -16,7 +16,7 @@ the C library), which are counted. See docs/MATCHING.md.
 | files.c | 53 | 55 |
 | game.c | 97 | 110 |
 | gdrv.c | 17 | 22 |
-| ilbm.c | 8 | 16 |
+| ilbm.c | 11 | 16 |
 | main.c | 22 | 24 |
 | math3d.c | 22 | 24 |
 | matrix.c | 0 | 2 |
@@ -151,6 +151,9 @@ the C library), which are counted. See docs/MATCHING.md.
 | 0x004093d0 | `ilbm_refill` | 118 | 1 |
 | 0x00409450 | `ilbm_skip_id` | 8 |  |
 | 0x004098b0 | `ilbm_read_crng` | 181 |  |
+| 0x00409970 | `ilbm_load` | 692 | 12 |
+| 0x00409c30 | `ilbm_load_body` | 409 | 10 |
+| 0x00409dd0 | `ilbm_load_palette` | 409 | 12 |
 | 0x0040a2b0 | `wm_message_box` | 197 | 4 |
 | 0x0040a380 | `wm_draw_bitmap` | 297 |  |
 | 0x0040a4b0 | `wm_draw_item_icon` | 89 |  |
