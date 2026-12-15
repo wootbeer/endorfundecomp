@@ -31,7 +31,7 @@
 void view_rotate(float rx, float ry, float rz)
 {
     Vec3 v;
-    Matrix t, b, rx_m, a, ry_m, rz_m;
+    Matrix eye_move, rzy_view, rx_m, rz_view, ry_m, rz_m;
 
     m3_rotation_x(&rx_m, rx);
     m3_rotation_y(&ry_m, ry);
@@ -40,14 +40,14 @@ void view_rotate(float rx, float ry, float rz)
     v.x = -view_neg_eye.x;
     v.y = -view_neg_eye.y;
     v.z = -view_neg_eye.z;
-    m3_translation(&t, &v);
-    m3_multiply(&view_matrix, &rz_m, &a);
-    m3_multiply(&a, &ry_m, &b);
-    m3_multiply(&b, &rx_m, &view_matrix);
+    m3_translation(&eye_move, &v);
+    m3_multiply(&view_matrix, &rz_m, &rz_view);
+    m3_multiply(&rz_view, &ry_m, &rzy_view);
+    m3_multiply(&rzy_view, &rx_m, &view_matrix);
     v.x = view_neg_eye.x;
     v.y = view_neg_eye.y;
     v.z = view_neg_eye.z;
-    m3_translation(&t, &v);
+    m3_translation(&eye_move, &v);
 }
 
 /* 0x00408100: set up the camera. target is a point when target_is_point, else a direction;
@@ -56,7 +56,7 @@ void view_rotate(float rx, float ry, float rz)
 void view_look_at(const Vec3 *eye, const Vec3 *target, int target_is_point, const Vec3 *up,
                   float fov, int width, int height)
 {
-    Vec3 d, b, c;
+    Vec3 work, ref, origin;
     Matrix m;
     double f = fov;
 
@@ -89,47 +89,47 @@ void view_look_at(const Vec3 *eye, const Vec3 *target, int target_is_point, cons
     v3_normalise(&view_dir);
 
     /* turn about x until the direction is in the xz plane */
-    d = view_dir;
-    d.x = 0;
-    b.x = 0;
-    b.y = 0;
-    b.z = 1.0f;
-    v3_normalise(&d);
-    view_angle_x = (float)acos(v3_dot(&d, &b));
-    if (d.y < 0.0f)
+    work = view_dir;
+    work.x = 0;
+    ref.x = 0;
+    ref.y = 0;
+    ref.z = 1.0f;
+    v3_normalise(&work);
+    view_angle_x = (float)acos(v3_dot(&work, &ref));
+    if (work.y < 0.0f)
         view_angle_x = -view_angle_x;
     m3_rotation_x(&view_rot_x, view_angle_x);
-    m3_transform_h(&view_rot_x, &view_dir, &d);
+    m3_transform_h(&view_rot_x, &view_dir, &work);
 
     /* then about y until it is the z axis */
-    d.y = 0;
-    v3_normalise(&d);
-    view_angle_y = (float)acos(v3_dot(&d, &b));
-    if (d.x > 0.0f)
+    work.y = 0;
+    v3_normalise(&work);
+    view_angle_y = (float)acos(v3_dot(&work, &ref));
+    if (work.x > 0.0f)
         view_angle_y = -view_angle_y;
     m3_rotation_y(&view_rot_y, view_angle_y);
 
     /* then about z until up projects straight up */
-    m3_transform_h(&view_translate, up, &d);
-    m3_transform_h(&view_rot_x, &d, &b);
-    m3_transform_h(&view_rot_y, &b, &d);
-    v3_project(&d, &b, view_focal);
-    b.z = 0;
-    c.x = 0;
-    c.y = 0;
-    c.z = 0;
-    m3_transform_h(&view_translate, &c, &d);
-    m3_transform_h(&view_rot_x, &d, &c);
-    m3_transform_h(&view_rot_y, &c, &d);
-    v3_project(&d, &c, view_focal);
-    c.z = 0;
-    v3_sub(&c, &b, &d);
-    v3_normalise(&d);
-    b.x = 0;
-    b.y = 1.0f;
-    b.z = 0;
-    view_angle_z = (float)acos(v3_dot(&b, &d));
-    if (d.x < 0.0f)
+    m3_transform_h(&view_translate, up, &work);
+    m3_transform_h(&view_rot_x, &work, &ref);
+    m3_transform_h(&view_rot_y, &ref, &work);
+    v3_project(&work, &ref, view_focal);
+    ref.z = 0;
+    origin.x = 0;
+    origin.y = 0;
+    origin.z = 0;
+    m3_transform_h(&view_translate, &origin, &work);
+    m3_transform_h(&view_rot_x, &work, &origin);
+    m3_transform_h(&view_rot_y, &origin, &work);
+    v3_project(&work, &origin, view_focal);
+    origin.z = 0;
+    v3_sub(&origin, &ref, &work);
+    v3_normalise(&work);
+    ref.x = 0;
+    ref.y = 1.0f;
+    ref.z = 0;
+    view_angle_z = (float)acos(v3_dot(&ref, &work));
+    if (work.x < 0.0f)
         view_angle_z = -view_angle_z;
 
     view_scale.x = view_scale.y = view_scale.z = 1.0f;
