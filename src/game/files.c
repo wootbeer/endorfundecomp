@@ -728,6 +728,7 @@ void games_free(void)
 
 }
 
+MATCH_PAD(games_fill_listbox, 18)
 /* 0x004107a0: fill a list box with the games of a music mode (kind) and Game Experience
  * (EXP_ALL for any), ordered by difficulty and then by title. The select dialog passes a
  * fourth argument (select_unused) that is never read */
@@ -735,8 +736,9 @@ void games_fill_listbox(HWND lb, int kind, int want, int unused)
 {
     char text[32];
     GameEntry *e;
-    int i, n, idx;
+    int i, idx;
     LRESULT data;
+    int n;
 
     SendMessage(lb, LB_RESETCONTENT, 0, 0);
     for (e = games; e; e = e->next) {
@@ -911,6 +913,7 @@ int scores_load(void)
     return err;
 }
 
+MATCH_PAD(files_load_window_rect, 1)
 /* 0x00410e10: the window's place from Endorfun.ini in the program's directory; right is -1
  * for maximized */
 void files_load_window_rect(RECT *r)
