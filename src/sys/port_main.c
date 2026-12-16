@@ -121,13 +121,44 @@ void port_resize(int w, int h)
 
 static int window_px_w, window_px_h; /* the SDL window's size, as last set or reported */
 
+#ifdef __ANDROID__
+/* A phone's screen in its own pixels (2400 x 1080, say) would show the game's 640 x 480
+ * pictures and its menus tiny: the game gets a screen 480 high, as wide as the phone's is in
+ * proportion, which SDL scales up to fill it. */
+#define ANDROID_H 480
+static void virtual_size(int pw, int ph, int *w, int *h)
+{
+    if (pw < ph) {          /* turning: landscape is coming */
+        int t = pw;
+        pw = ph;
+        ph = t;
+    }
+    if (ph <= ANDROID_H) {
+        *w = pw;
+        *h = ph;
+        return;
+    }
+    *h = ANDROID_H;
+    *w = (int)((long long)pw * ANDROID_H / ph);
+    if (*w < 640)
+        *w = 640;
+}
+#endif
+
 void port_window_resized(int w, int h)
 {
     if (w == window_px_w && h == window_px_h)
         return;
     window_px_w = w;
     window_px_h = h;
+#ifdef __ANDROID__
+    virtual_size(w, h, &w, &h);
+    w32_desktop_w = w;
+    w32_desktop_h = h;
+    port_resize(w, h);
+#else
     port_resize(w / scale, h / scale);
+#endif
 }
 
 void port_set_title(const char *t)
@@ -189,11 +220,13 @@ void port_present(void)
                                     SDL_TEXTUREACCESS_STREAMING, w32_screen_w, w32_screen_h);
         tex_w = w32_screen_w;
         tex_h = w32_screen_h;
+#ifndef __ANDROID__    /* (there the window is the screen; the game's is scaled to it) */
         if (window_px_w != tex_w * scale || window_px_h != tex_h * scale) {
             window_px_w = tex_w * scale;
             window_px_h = tex_h * scale;
             SDL_SetWindowSize(window, window_px_w, window_px_h);
         }
+#endif
         SDL_RenderSetLogicalSize(renderer, tex_w, tex_h);
     }
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
@@ -356,12 +389,16 @@ int main(int argc, char **argv)
     if (!headless) {
         SDL_DisplayMode dm;
         if (SDL_GetDesktopDisplayMode(0, &dm) == 0) {
+#ifdef __ANDROID__
+            virtual_size(dm.w, dm.h, &w32_desktop_w, &w32_desktop_h);
+#else
             w32_desktop_w = dm.w / scale;
             w32_desktop_h = dm.h / scale;
             if (w32_desktop_w > 1024 || w32_desktop_h > 768) {
                 w32_desktop_w = 800;
                 w32_desktop_h = 600;
             }
+#endif
         }
 #ifdef __ANDROID__
         window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,

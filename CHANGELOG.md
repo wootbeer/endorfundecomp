@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Fixed
+- Android: the game had the phone's whole resolution (2400 x 1080, say), so the play field
+  and the menus were tiny. It now gets a screen 480 high, as wide as the phone's in
+  proportion, scaled up to fill it, and the menu bar and items are finger-sized
 - Android: the game closed as soon as it started. Painting the menu bar told `snprintf` the
   accelerator buffer was 128 bytes (it is 64); Android's fortified C library stops the
   program on that

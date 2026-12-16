@@ -8,8 +8,17 @@
 #include "w32_internal.h"
 #include "exe.h"
 
+#ifdef __ANDROID__
+/* finger-sized on a touch screen (the game's screen is scaled up to the phone's, see
+ * port_main.c, so these are about 7 mm) */
+#define BAR_H 30
+#define ITEM_H 32
+#define BAR_PAD 36
+#else
 #define BAR_H 20
 #define ITEM_H 20
+#define BAR_PAD 16
+#endif
 #define SEP_H 8
 #define FACE RGB(192, 192, 192)
 #define SHADOW RGB(128, 128, 128)
@@ -229,7 +238,7 @@ static int bar_item_x(HDC dc, HMENU m, int i, int *w)
         char label[128], accel[64];
         int iw;
         split(m->u.menu.items[k].text, label, sizeof label, accel, sizeof accel);
-        iw = label_width(dc, label) + 16;
+        iw = label_width(dc, label) + BAR_PAD;
         if (k == i) {
             *w = iw;
             return x;
@@ -353,7 +362,7 @@ static void paint_popup(HWND h, HDC dc)
         w32_SetTextColor(dc, fg);
         split(it->text, label, sizeof label, accel, sizeof accel);
         if (it->flags & MF_CHECKED) {
-            int cx = ir.left + 6, cy = ir.top + 6, j;
+            int cx = ir.left + 6, cy = (ir.top + ir.bottom) / 2 - 4, j;
             for (j = 0; j < 7; j++) {
                 int yy = j < 3 ? cy + 3 + j : cy + 5 - (j - 3) + 0;
                 fill(dc, cx + j, yy, cx + j + 1, yy + 3, fg);

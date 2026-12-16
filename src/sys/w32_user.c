@@ -1746,7 +1746,11 @@ int w32_GetSystemMetrics(int what)
         return 3;
     case SM_CYCAPTION:
     case SM_CYMENU:
+#ifdef __ANDROID__
+        return 28;  /* w32_menu.c's BAR_H, less its line */
+#else
         return 18;
+#endif
     case SM_CXVSCROLL:
     case SM_CYHSCROLL:
         return 16;
