@@ -1751,6 +1751,7 @@ INT_PTR w32_DialogBoxIndirectParam(HINSTANCE inst, LPCDLGTEMPLATE tpl, HWND pare
     }
     if (nmodal < 8)
         modal_stack[nmodal++] = dlg;
+    w32_modal_enter();
     if (!dlg->u.win.ended && !dlg->u.win.visible)
         w32_ShowWindow(dlg, SW_SHOW);
     if (!w32_GetFocus() || !(w32_GetFocus() == dlg || w32_is_descendant(w32_GetFocus(), dlg))) {
@@ -1774,6 +1775,7 @@ INT_PTR w32_DialogBoxIndirectParam(HINSTANCE inst, LPCDLGTEMPLATE tpl, HWND pare
     result = w32_IsWindow(dlg) ? dlg->u.win.result : IDCANCEL;
     if (nmodal)
         nmodal--;
+    w32_modal_leave();
     if (owner && !owner_was_disabled)
         w32_EnableWindow(owner, TRUE);
     if (w32_IsWindow(dlg))
@@ -2182,6 +2184,7 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
         w32_EnableWindow(owner, FALSE);
     w32_ShowWindow(dlg, SW_SHOW);
     w32_SetFocus(first_tabstop(dlg));
+    w32_modal_enter();
     while (w32_IsWindow(dlg) && !dlg->u.win.ended) {
         if (!w32_PeekMessage(&m, NULL, 0, 0, PM_REMOVE)) {
             SDL_Delay(5);
@@ -2194,6 +2197,7 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
         if (!w32_IsDialogMessage(dlg, &m))
             w32_DispatchMessage(&m);
     }
+    w32_modal_leave();
     if (w32_IsWindow(dlg)) {
         result = dlg->u.win.result;
         w32_DestroyWindow(dlg);

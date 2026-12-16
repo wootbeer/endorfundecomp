@@ -1672,14 +1672,39 @@ HCURSOR w32_SetCursor(HCURSOR c) { (void)c; return NULL; }
 /* While the game hides the cursor it steers with the mouse, re-centring it after each move:
  * the port then takes the mouse's relative motion (no warping, which some systems refuse) */
 
-int w32_ShowCursor(BOOL show)
+static int modal_depth;
+
+/* The cursor shows, and the mouse is free, while the game shows it or a dialog, message
+ * box or menu is open: one opened while the game steers (asking to save on Alt+F4, say)
+ * would otherwise leave the mouse locked and the pointer hidden. */
+static void apply_cursor(void)
 {
-    cursor_count += show ? 1 : -1;
-    SDL_ShowCursor(cursor_count >= 0 ? SDL_ENABLE : SDL_DISABLE);
-    steering = cursor_count < 0;
+    int hide = cursor_count < 0 && modal_depth == 0;
+
+    SDL_ShowCursor(hide ? SDL_DISABLE : SDL_ENABLE);
+    steering = hide;
     relative_mouse = steering && SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
     if (!relative_mouse)
         SDL_SetRelativeMouseMode(SDL_FALSE);
+}
+
+void w32_modal_enter(void)
+{
+    modal_depth++;
+    apply_cursor();
+}
+
+void w32_modal_leave(void)
+{
+    if (modal_depth > 0)
+        modal_depth--;
+    apply_cursor();
+}
+
+int w32_ShowCursor(BOOL show)
+{
+    cursor_count += show ? 1 : -1;
+    apply_cursor();
     return cursor_count;
 }
 

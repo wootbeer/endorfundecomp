@@ -702,6 +702,7 @@ void w32_menu_track(HWND owner, int item, int keyboard, int ch)
     select_bar(item < 0 ? 0 : item);
     if (keyboard && T.depth)
         set_sel(0, next_item(T.m[0], -1, 1));
+    w32_modal_enter();
     while (T.active) {
         if (!w32_PeekMessage(&m, NULL, 0, 0, PM_REMOVE)) {
             SDL_Delay(5);
@@ -720,6 +721,7 @@ void w32_menu_track(HWND owner, int item, int keyboard, int ch)
         }
         w32_DispatchMessage(&m);
     }
+    w32_modal_leave();
     T.active = 0;
     close_from(0);
     w32_ReleaseCapture();

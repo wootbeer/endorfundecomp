@@ -168,6 +168,9 @@ LRESULT w32_menu_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
 int w32_menu_bar_hit(HWND h, int sx, int sy);  /* screen coordinates: the bar item, or -1 */
 void w32_menu_track(HWND owner, int item, int keyboard, int ch);
 int w32_menu_tracking(void);
+/* a dialog, message box or menu is open: the mouse is given back while it is */
+void w32_modal_enter(void);
+void w32_modal_leave(void);
 
 /* files (w32_kernel.c) */
 const char *w32_path(const char *winpath, int for_write);

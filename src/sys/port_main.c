@@ -11,7 +11,8 @@
  * given, else the current folder. --screenshot saves the screen after MS milliseconds (default
  * 3000) and quits: with --headless no window is opened, for testing without a display.
  * --focus out@MS or in@MS: the window loses or regains the focus. --hold KEY@MS and
- * --release KEY@MS press and let go of a key separately (ALT is a key name too).
+ * --release KEY@MS press and let go of a key separately (ALT is a key name too). --close MS:
+ * the window's close button.
  * The rest script a test, MS milliseconds after the start: --press presses a key (F1-F12,
  * LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, or a letter or digit),
  * --shot saves the screen and goes on, --click and --rclick click at a point of the screen,
@@ -37,7 +38,7 @@ static Uint32 shot_at = 3000, start;
 static int scale = 1;
 static char title[128] = "Endorfun";
 
-enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_QUIT };
+enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_QUIT };
 #define MAX_EVENTS 256
 static struct {
     int kind;
@@ -55,7 +56,7 @@ static int add_event(int kind, const char *arg)
         {"LEFT", VK_LEFT}, {"RIGHT", VK_RIGHT}, {"UP", VK_UP}, {"DOWN", VK_DOWN},
         {"RETURN", VK_RETURN}, {"ESCAPE", VK_ESCAPE}, {"SPACE", VK_SPACE}, {"TAB", VK_TAB},
         {"BACK", VK_BACK}, {"DELETE", VK_DELETE}, {"ALT", VK_MENU}};
-    const char *at = kind == EV_QUIT ? arg - 1 : strrchr(arg, '@');
+    const char *at = kind == EV_QUIT || kind == EV_CLOSE ? arg - 1 : strrchr(arg, '@');
     size_t len, i;
     WPARAM vk = 0;
 
@@ -254,6 +255,13 @@ void port_check_quit(void)
             SDL_PushEvent(&e);
             break;
         }
+        case EV_CLOSE: {      /* the window's close button */
+            SDL_Event e;
+            memset(&e, 0, sizeof e);
+            e.type = SDL_QUIT;
+            SDL_PushEvent(&e);
+            break;
+        }
         case EV_QUIT:
             exit(0);
         }
@@ -308,6 +316,8 @@ int main(int argc, char **argv)
                  add_event(EV_RELEASE, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--focus") && i + 1 < argc && add_event(EV_FOCUS, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--close") && i + 1 < argc && add_event(EV_CLOSE, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--quit") && i + 1 < argc && add_event(EV_QUIT, argv[i + 1]))
             i++;
