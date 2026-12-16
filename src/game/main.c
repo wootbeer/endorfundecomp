@@ -539,7 +539,6 @@ HWND bld_create_window_thunk(void)
     return bld_create_window();
 }
 
-/* 0x0041e0f0 */
 #ifndef MATCHING
 /* port: losing the focus stops the music (game_pause); a loop with no game going on (the
  * title's, an end screen's) starts again when the window comes back */
@@ -548,6 +547,7 @@ void sound_replay_loop(void);
 static int port_loop_stopped;
 #endif
 
+/* 0x0041e0f0 */
 LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     WINDOWPLACEMENT wp;

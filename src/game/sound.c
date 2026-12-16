@@ -300,6 +300,7 @@ void sound_stop(void)
 #endif
 }
 
+/* protos-skip: sound_replay_loop */
 #ifndef MATCHING
 /* port: start the last loop again (the title's or an end screen's, which losing the focus
  * stopped; see main_wnd_proc's WM_ACTIVATEAPP) */
