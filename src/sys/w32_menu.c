@@ -174,7 +174,7 @@ static void fill(HDC dc, int l, int t, int r, int b, COLORREF c)
 }
 
 /* the text before and after the tab (the accelerator) */
-static void split(const char *text, char *label, char *accel, int n)
+static void split(const char *text, char *label, int n, char *accel, int an)
 {
     const char *tab = strchr(text, '\t');
     int k = tab ? (int)(tab - text) : (int)strlen(text);
@@ -183,7 +183,7 @@ static void split(const char *text, char *label, char *accel, int n)
         k = n - 1;
     memcpy(label, text, (size_t)k);
     label[k] = 0;
-    snprintf(accel, (size_t)n, "%s", tab ? tab + 1 : "");
+    snprintf(accel, (size_t)an, "%s", tab ? tab + 1 : "");
 }
 
 static int label_width(HDC dc, const char *label)
@@ -228,7 +228,7 @@ static int bar_item_x(HDC dc, HMENU m, int i, int *w)
     for (k = 0; k <= i && k < m->u.menu.n; k++) {
         char label[128], accel[64];
         int iw;
-        split(m->u.menu.items[k].text, label, accel, sizeof label);
+        split(m->u.menu.items[k].text, label, sizeof label, accel, sizeof accel);
         iw = label_width(dc, label) + 16;
         if (k == i) {
             *w = iw;
@@ -254,7 +254,7 @@ void w32_menu_paint_bar(HWND h, HDC dc, int x, int y, int w)
         RECT r;
         int iw, ix = bar_item_x(dc, m, i, &iw);
         int sel = T.active && T.owner == h && T.bar_sel == i;
-        split(it->text, label, accel, sizeof label);
+        split(it->text, label, sizeof label, accel, sizeof accel);
         r.left = x + ix;
         r.top = y + 1;
         r.right = r.left + iw;
@@ -301,7 +301,7 @@ static void popup_size(HMENU m, int *w, int *h)
     for (i = 0; i < m->u.menu.n; i++) {
         char label[128], accel[64];
         int a, b;
-        split(m->u.menu.items[i].text, label, accel, sizeof label);
+        split(m->u.menu.items[i].text, label, sizeof label, accel, sizeof accel);
         a = label_width(dc, label);
         b = *accel ? label_width(dc, accel) : 0;
         if (a > lw)
@@ -351,7 +351,7 @@ static void paint_popup(HWND h, HDC dc)
             w32_fill(dc, &ir, SELECTED);
         fg = (it->flags & MF_GRAYED) ? SHADOW : sel ? HILITE : DARK;
         w32_SetTextColor(dc, fg);
-        split(it->text, label, accel, sizeof label);
+        split(it->text, label, sizeof label, accel, sizeof accel);
         if (it->flags & MF_CHECKED) {
             int cx = ir.left + 6, cy = ir.top + 6, j;
             for (j = 0; j < 7; j++) {

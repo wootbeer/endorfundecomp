@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Fixed
+- Android: the game closed as soon as it started. Painting the menu bar told `snprintf` the
+  accelerator buffer was 128 bytes (it is 64); Android's fortified C library stops the
+  program on that
 - Switching to another program and back: the window is told it lost and regained the
   focus as on Windows (the game pauses, and the palette is restored on return), and the
   title's or an end screen's music starts again
