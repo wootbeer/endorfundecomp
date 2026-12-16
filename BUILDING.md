@@ -13,6 +13,21 @@ build/endorfun --game /path/to/endorfun-cd
 ```
 or set `ENDORFUN_DIR`. Settings and saves go to SDL's per-user folder.
 
+### The original's behaviour
+The port changes a few things about how the game plays (each is under
+`#if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)` in `src/game`, and listed under
+Changed in `CHANGELOG.md`): the title's music keeps playing past a click, a tap or a dialog,
+and starts again when you come back from another program. To play as the original did:
+```
+cmake -S . -B build-original -DCMAKE_BUILD_TYPE=Release -DENDORFUN_ORIGINAL=ON
+cmake --build build-original --config Release
+```
+On Android, `./gradlew assembleRelease -PendorfunOriginal`. Fixes that keep the game from
+crashing or reading past a buffer (values the EXE leaves unset, an oversized save record)
+stay in either way; the matching build (`docs/MATCHING.md`) is the EXE's code exactly.
+The tag `decomp-512` marks the decomp as it stood before any of these changes, at 512 of 590
+functions matching.
+
 ### Scripted tests
 
 `--headless` runs without a window. These options script a run; MS is milliseconds after the

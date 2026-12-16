@@ -18,6 +18,7 @@ set(CMAKE_C_EXTENSIONS ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 option(ENDORFUN_FETCH_SDL2 "Download and build SDL2 if it isn't found (always on Android)" OFF)
+option(ENDORFUN_ORIGINAL "Play as the original did: leave out the port's changes to the game's behaviour" OFF)
 
 # Android 15 devices can use 16 KB pages, and Google Play requires support for them
 if(ANDROID)
@@ -50,6 +51,9 @@ set(GAME_SOURCES
 
 add_library(endorfun_game STATIC ${GAME_SOURCES})
 target_include_directories(endorfun_game PUBLIC src/game src/sys)
+if(ENDORFUN_ORIGINAL)
+	target_compile_definitions(endorfun_game PRIVATE ENDORFUN_ORIGINAL)
+endif()
 if(MSVC)
 	target_compile_options(endorfun_game PRIVATE /W3 /wd4244 /wd4305 /wd4013)
 	target_compile_definitions(endorfun_game PRIVATE _CRT_SECURE_NO_WARNINGS)

@@ -754,7 +754,7 @@ void game_new(void)
         return;
     }
     window_start_playing();
-#ifndef MATCHING
+#if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)
     if (game.music_mode != 1)
         sound_stop();       /* the title's music (game_pause keeps it going) */
 #endif
@@ -775,7 +775,7 @@ void game_new(void)
  * A finished game's score goes in the high scores here. */
 void game_pause(int inactive)
 {
-#ifndef MATCHING
+#if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)
     /* port: with no game going on (the title, an end screen) its music goes on when the
      * player clicks or taps past it or opens a dialog (the EXE stops it for good); switching
      * to another program still stops it (main_wnd_proc clears app_active first) */
@@ -790,7 +790,7 @@ void game_pause(int inactive)
             game.cd_pos = cd_stop();
         timing_stop();
     }
-#ifndef MATCHING
+#if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)
     if (!keep_loop)
 #endif
     sound_stop();

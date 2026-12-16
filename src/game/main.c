@@ -539,7 +539,7 @@ HWND bld_create_window_thunk(void)
     return bld_create_window();
 }
 
-#ifndef MATCHING
+#if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)
 /* port: losing the focus stops the music (game_pause); a loop with no game going on (the
  * title's, an end screen's) starts again when the window comes back */
 extern int sound_loop_on;
@@ -599,7 +599,7 @@ LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
                 InvalidateRect(main_hwnd, NULL, TRUE);
                 UpdateWindow(main_hwnd);
                 title_timer_start(0);
-#ifndef MATCHING
+#if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)
                 if (port_loop_stopped)  /* the title's or an end screen's music */
                     sound_replay_loop();
                 port_loop_stopped = 0;
@@ -607,7 +607,7 @@ LRESULT CALLBACK main_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
             }
             return 0;
         }
-#ifndef MATCHING
+#if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)
         port_loop_stopped = sound_loop_on && !game_playing() && !game_paused();
 #endif
         app_active = 0;
