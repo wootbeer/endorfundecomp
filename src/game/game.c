@@ -754,6 +754,10 @@ void game_new(void)
         return;
     }
     window_start_playing();
+#ifndef MATCHING
+    if (game.music_mode != 1)
+        sound_stop();       /* the title's music (game_pause keeps it going) */
+#endif
     game_set_started();
     if (level_set_get_experience() != EXP_LONGEVITY)
         for (i = 0; i < level_count; i++)
@@ -771,6 +775,14 @@ void game_new(void)
  * A finished game's score goes in the high scores here. */
 void game_pause(int inactive)
 {
+#ifndef MATCHING
+    /* port: with no game going on (the title, an end screen) its music goes on when the
+     * player clicks or taps past it or opens a dialog (the EXE stops it for good); switching
+     * to another program still stops it (main_wnd_proc clears app_active first) */
+    extern int app_active;
+    int keep_loop = app_active && game.state != GS_PLAYING && game.state != GS_PAUSED &&
+                    game.state != GS_INACTIVE && game.state != GS_STARTING;
+#endif
     if (game.state == GS_PLAYING) {
         game.state = inactive ? GS_INACTIVE : GS_PAUSED;
         game.paused_at = timeGetTime() - game_last_tick;
@@ -778,6 +790,9 @@ void game_pause(int inactive)
             game.cd_pos = cd_stop();
         timing_stop();
     }
+#ifndef MATCHING
+    if (!keep_loop)
+#endif
     sound_stop();
     cd_stop_now();
     title_countdown = 0;

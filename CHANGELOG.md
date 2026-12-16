@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+- The title's music (and an end screen's) keeps playing when you click or tap past it or
+  open a dialog such as Select New Game; the original stopped it until the next game.
+  Starting a game, or switching to another program, still stops it
+
 ### Fixed
 - Android: the game had the phone's whole resolution (2400 x 1080, say), so the play field
   and the menus were tiny. It now gets a screen 480 high, as wide as the phone's in
