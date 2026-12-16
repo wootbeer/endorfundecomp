@@ -1092,11 +1092,18 @@ static HWND key_target(void)
 /* a key from the port (a gamepad, --press): as if typed */
 /* Alt and F10 open the menu bar, Alt and a letter one of its menus */
 static int alt_alone;
+/* the window has the focus: Alt+Tab to another program must not open the menu bar (SDL
+ * sends Alt's release after the focus has gone, which looked like Alt pressed alone) */
+static int have_focus = 1;
 
 static int menu_key(WPARAM vk, int down)
 {
     HWND t = top_level(key_target());
 
+    if (!have_focus) {
+        alt_alone = 0;
+        return vk == VK_MENU;
+    }
     if (!valid(t) || !t->u.win.menu || t->u.win.disabled || w32_menu_tracking())
         return 0;
     if (vk == VK_MENU) {
@@ -1432,9 +1439,13 @@ void w32_pump_events(void)
             /* as Windows does when another program is switched to and back: the
              * application is told first, then the window with the focus */
             if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+                have_focus = 0;
+                alt_alone = 0;
                 w32_SendMessage(w32_main_window, WM_ACTIVATEAPP, 0, 0);
                 w32_SendMessage(w32_main_window, WM_KILLFOCUS, 0, 0);
             } else if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
+                have_focus = 1;
+                alt_alone = 0;
                 w32_SendMessage(w32_main_window, WM_ACTIVATEAPP, 1, 0);
                 w32_SendMessage(w32_main_window, WM_SETFOCUS, 0, 0);
             } else if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {

@@ -22,7 +22,8 @@ start, and screen coordinates are the game's (800 x 600 by default):
 |---|---|
 | `--screenshot FILE.bmp --after MS` | save the screen at MS and quit (default 3000) |
 | `--shot FILE.bmp@MS` | save the screen and go on (any number) |
-| `--press KEY@MS` | a key: F1-F12, LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, a letter or digit |
+| `--press KEY@MS` | a key: F1-F12, LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, ALT, a letter or digit |
+| `--hold KEY@MS`, `--release KEY@MS` | press a key down, let it go |
 | `--click X,Y@MS`, `--rclick X,Y@MS` | a left or right click |
 | `--move X,Y@MS` | move the pointer (steers the cube while playing) |
 | `--type TEXT@MS` | type characters (names in dialogs) |

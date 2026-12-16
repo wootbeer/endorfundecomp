@@ -10,7 +10,8 @@
  * DIR holds the game's files (the CD's contents); ENDORFUN_DIR is used when --game is not
  * given, else the current folder. --screenshot saves the screen after MS milliseconds (default
  * 3000) and quits: with --headless no window is opened, for testing without a display.
- * --focus out@MS or in@MS: the window loses or regains the focus.
+ * --focus out@MS or in@MS: the window loses or regains the focus. --hold KEY@MS and
+ * --release KEY@MS press and let go of a key separately (ALT is a key name too).
  * The rest script a test, MS milliseconds after the start: --press presses a key (F1-F12,
  * LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, or a letter or digit),
  * --shot saves the screen and goes on, --click and --rclick click at a point of the screen,
@@ -36,7 +37,7 @@ static Uint32 shot_at = 3000, start;
 static int scale = 1;
 static char title[128] = "Endorfun";
 
-enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_QUIT };
+enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_QUIT };
 #define MAX_EVENTS 256
 static struct {
     int kind;
@@ -53,7 +54,7 @@ static int add_event(int kind, const char *arg)
     static const struct { const char *name; WPARAM vk; } names[] = {
         {"LEFT", VK_LEFT}, {"RIGHT", VK_RIGHT}, {"UP", VK_UP}, {"DOWN", VK_DOWN},
         {"RETURN", VK_RETURN}, {"ESCAPE", VK_ESCAPE}, {"SPACE", VK_SPACE}, {"TAB", VK_TAB},
-        {"BACK", VK_BACK}, {"DELETE", VK_DELETE}};
+        {"BACK", VK_BACK}, {"DELETE", VK_DELETE}, {"ALT", VK_MENU}};
     const char *at = kind == EV_QUIT ? arg - 1 : strrchr(arg, '@');
     size_t len, i;
     WPARAM vk = 0;
@@ -66,6 +67,8 @@ static int add_event(int kind, const char *arg)
     events[nevents].at = (Uint32)atoi(at + 1);
     switch (kind) {
     case EV_KEY:
+    case EV_HOLD:
+    case EV_RELEASE:
         if ((arg[0] == 'F' || arg[0] == 'f') && len >= 2 && len <= 3 && atoi(arg + 1) >= 1 &&
             atoi(arg + 1) <= 12)
             vk = VK_F1 + atoi(arg + 1) - 1;
@@ -218,6 +221,10 @@ void port_check_quit(void)
             w32_post_key(events[i].vk, 1);
             w32_post_key(events[i].vk, 0);
             break;
+        case EV_HOLD:
+        case EV_RELEASE:
+            w32_post_key(events[i].vk, events[i].kind == EV_HOLD);
+            break;
         case EV_SHOT:
             if (save_bmp(events[i].text) == 0)
                 fprintf(stderr, "endorfun: saved %s\n", events[i].text);
@@ -294,6 +301,11 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--menu") && i + 1 < argc && add_event(EV_MENU, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--size") && i + 1 < argc && add_event(EV_SIZE, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--hold") && i + 1 < argc && add_event(EV_HOLD, argv[i + 1]))
+            i++;
+        else if (!strcmp(argv[i], "--release") && i + 1 < argc &&
+                 add_event(EV_RELEASE, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--focus") && i + 1 < argc && add_event(EV_FOCUS, argv[i + 1]))
             i++;

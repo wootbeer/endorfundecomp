@@ -6,9 +6,12 @@
 - Switching to another program and back: the window is told it lost and regained the
   focus as on Windows (the game pauses, and the palette is restored on return), and the
   title's or an end screen's music starts again
+- Alt+Tab to another program no longer opens the menu bar unseen (SDL sends Alt's release
+  after the focus has gone), where the arrow keys and Enter then changed options such as
+  Color Animation
 
 ### Added
-- `--focus out@MS` / `--focus in@MS` test options
+- `--focus out@MS` / `--focus in@MS`, `--hold KEY@MS` / `--release KEY@MS` test options
 - Tools to map `ENDORF95.EXE`: PE reader, function finder, listings, cross references,
   resource dump, symbols from the C
 - The decompiled C of the graphics (polygon fill, DIBs, IFF pictures, 8-bit bitmaps), the 3D
