@@ -1,0 +1,54 @@
+# Build output
+build/
+build-*/
+out/
+release/
+.vs/
+.vscode/
+.idea/
+*.apk
+*.aab
+*.obj
+*.OBJ
+*.pdb
+*.PDB
+*.ilk
+*.err
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Signing keys and local settings, never commit these
+keystore.properties
+*.jks
+*.keystore
+local.properties
+.env
+
+# Game files are not part of the repo, use your own
+gamefiles/
+Endorfun/
+*.EXE
+*.exe
+*.DLL
+*.dll
+*.BBM
+*.LBM
+*.ELV
+*.WAV
+*.wav
+*.BVW
+*.HLP
+*.CNT
+*.FTS
+*.ESG
+*.ogg
+ENDORFUN.INI
+ENDOISMS.TXT
+
+# Compilers are not part of the repo, use your own
+MSVC20/
+msvc20/
+MSVC22/
+msvc22/
