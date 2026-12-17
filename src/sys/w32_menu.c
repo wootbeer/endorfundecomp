@@ -26,6 +26,7 @@
 #define DARK RGB(0, 0, 0)
 #define SELECTED RGB(0, 0, 128)
 #define MAX_DEPTH 4
+#define ID_ABOUT_PORT 0x7F05     /* the port's own item, not a game command */
 
 /* --- menus as data ------------------------------------------------------------------------- */
 
@@ -95,6 +96,14 @@ HMENU w32_LoadMenu(HINSTANCE inst, LPCSTR name)
         return NULL;
     m = new_menu();
     parse_items(m, p + 4 + (p[2] | p[3] << 8), p + size);
+    /* the port's About box goes at the end of the Help menu */
+    if (m->u.menu.n > 0) {
+        MenuItem *help = &m->u.menu.items[m->u.menu.n - 1];
+        if (help->sub && strstr(help->text, "Help")) {
+            add_item(help->sub, 0, 0, "", NULL);
+            add_item(help->sub, 0, ID_ABOUT_PORT, "About Endorfun &Port...", NULL);
+        }
+    }
     return m;
 }
 
@@ -739,6 +748,8 @@ void w32_menu_track(HWND owner, int item, int keyboard, int ch)
     w32_InvalidateRect(owner, NULL, FALSE);
     if (T.old_focus && w32_IsWindow(T.old_focus))
         w32_SetFocus(T.old_focus);
-    if (chosen)
+    if (chosen == ID_ABOUT_PORT)
+        w32_about_port(owner);
+    else if (chosen)
         w32_PostMessage(owner, WM_COMMAND, chosen, 0);
 }

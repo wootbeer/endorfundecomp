@@ -8,6 +8,8 @@
   Starting a game, or switching to another program, still stops it
 
 ### Added
+- Help > About Endorfun Port...: the port's version and credits, with a button that opens
+  https://github.com/wootbeer
 - `ENDORFUN_ORIGINAL` CMake option (`-PendorfunOriginal` on Android): leaves out the port's
   changes to the game's behaviour, so it plays as the original did
 - Tag `decomp-512`: the decomp before the port changed any of the game's behaviour

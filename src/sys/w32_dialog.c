@@ -2111,6 +2111,55 @@ UINT w32_GetDlgItemInt(HWND dlg, int id, BOOL *ok, BOOL is_signed)
 
 /* --- message boxes: a dialog made here ----------------------------------------------------- */
 
+/* shows a dialog made here and runs it until it ends; the owner is disabled meanwhile */
+static INT_PTR run_modal(HWND dlg, HWND owner)
+{
+    INT_PTR result = IDCANCEL;
+    MSG m;
+
+    if (owner)
+        w32_EnableWindow(owner, FALSE);
+    w32_ShowWindow(dlg, SW_SHOW);
+    w32_SetFocus(first_tabstop(dlg));
+    w32_modal_enter();
+    while (w32_IsWindow(dlg) && !dlg->u.win.ended) {
+        if (!w32_PeekMessage(&m, NULL, 0, 0, PM_REMOVE)) {
+            SDL_Delay(5);
+            continue;
+        }
+        if (m.message == WM_QUIT) {
+            w32_PostQuitMessage((int)m.wParam);
+            break;
+        }
+        if (!w32_IsDialogMessage(dlg, &m))
+            w32_DispatchMessage(&m);
+    }
+    w32_modal_leave();
+    if (w32_IsWindow(dlg)) {
+        result = dlg->u.win.result;
+        w32_DestroyWindow(dlg);
+    }
+    if (owner) {
+        w32_EnableWindow(owner, TRUE);
+        w32_SetFocus(owner);
+    }
+    return result;
+}
+
+/* places a dialog made here: a client area w x h, centred on the screen */
+static void place_dialog(HWND dlg, int w, int h)
+{
+    RECT wr;
+
+    wr.left = wr.top = 0;
+    wr.right = w;
+    wr.bottom = h;
+    w32_AdjustWindowRectEx(&wr, dlg->u.win.style, FALSE, dlg->u.win.exstyle);
+    w32_MoveWindow(dlg, (w32_desktop_w - (wr.right - wr.left)) / 2,
+                   (w32_desktop_h - (wr.bottom - wr.top)) / 2, wr.right - wr.left,
+                   wr.bottom - wr.top, TRUE);
+}
+
 static INT_PTR CALLBACK msgbox_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     (void)lp;
@@ -2135,8 +2184,7 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
     HDC dc;
     RECT tr;
     int set = (int)(type & MB_TYPEMASK), nb = 0, i, w, hgt, bw = 75, bh = 23;
-    INT_PTR result = IDCANCEL;
-    MSG m;
+    INT_PTR result;
 
     fprintf(stderr, "message: %s: %s\n", caption ? caption : "", text ? text : "");
     if (set > 5)
@@ -2170,41 +2218,85 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
                                (i ? 0 : WS_GROUP),
                            (w - nb * (bw + 8) + 8) / 2 + i * (bw + 8), hgt - bh - 12, bw, bh,
                            sets[set][i].id);
-    {
-        RECT wr;
-        wr.left = wr.top = 0;
-        wr.right = w;
-        wr.bottom = hgt;
-        w32_AdjustWindowRectEx(&wr, dlg->u.win.style, FALSE, dlg->u.win.exstyle);
-        w32_MoveWindow(dlg, (w32_desktop_w - (wr.right - wr.left)) / 2,
-                       (w32_desktop_h - (wr.bottom - wr.top)) / 2, wr.right - wr.left,
-                       wr.bottom - wr.top, TRUE);
-    }
-    if (owner)
-        w32_EnableWindow(owner, FALSE);
-    w32_ShowWindow(dlg, SW_SHOW);
-    w32_SetFocus(first_tabstop(dlg));
-    w32_modal_enter();
-    while (w32_IsWindow(dlg) && !dlg->u.win.ended) {
-        if (!w32_PeekMessage(&m, NULL, 0, 0, PM_REMOVE)) {
-            SDL_Delay(5);
-            continue;
-        }
-        if (m.message == WM_QUIT) {
-            w32_PostQuitMessage((int)m.wParam);
-            break;
-        }
-        if (!w32_IsDialogMessage(dlg, &m))
-            w32_DispatchMessage(&m);
-    }
-    w32_modal_leave();
-    if (w32_IsWindow(dlg)) {
-        result = dlg->u.win.result;
-        w32_DestroyWindow(dlg);
-    }
-    if (owner) {
-        w32_EnableWindow(owner, TRUE);
-        w32_SetFocus(owner);
-    }
+    place_dialog(dlg, w, hgt);
+    result = run_modal(dlg, owner);
     return (int)result;
+}
+
+/* --- the port's About box (Help > About Endorfun Port...) ----------------------------------- */
+
+#define ABOUT_URL "https://github.com/wootbeer"
+#define IDC_ABOUT_LINK 100
+#ifndef ENDORFUN_VERSION
+#define ENDORFUN_VERSION "?"
+#endif
+
+static INT_PTR CALLBACK about_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
+{
+    (void)lp;
+    if (msg == WM_INITDIALOG)
+        return TRUE;
+    if (msg == WM_COMMAND && LOWORD(wp) == IDC_ABOUT_LINK) {
+        SDL_OpenURL(ABOUT_URL);
+        return TRUE;
+    }
+    if (msg == WM_COMMAND && (LOWORD(wp) == IDOK || LOWORD(wp) == IDCANCEL)) {
+        w32_EndDialog(h, LOWORD(wp));
+        return TRUE;
+    }
+    return FALSE;
+}
+
+void w32_about_port(HWND owner)
+{
+    static const char text[] =
+        "Endorfun port, version " ENDORFUN_VERSION "\n"
+        "\n"
+        "Decompiled and ported by wootbeer\n"
+        "\n"
+        "Endorfun (1995) by Onesong Partners,\n"
+        "published by Time Warner Interactive\n"
+        "\n"
+        "Also: SDL2, font8x8, stb_vorbis\n"
+        "(see the licenses folder)";
+    BYTE tpl[64];
+    HWND dlg;
+    HDC dc;
+    RECT tr;
+    int w, hgt, lw, bw = 75, bh = 23;   /* OK first: it has the focus */
+
+    if (!owner)
+        owner = w32_main_window;
+    memset(tpl, 0, sizeof tpl);
+    tpl[0] = 0x80;          /* DS_MODALFRAME */
+    tpl[2] = 0xc0;          /* WS_CAPTION */
+    tpl[3] = 0x80;          /* WS_POPUP */
+    dlg = make_dialog(tpl, owner, about_proc, 0);
+    if (!dlg)
+        return;
+    w32_SetWindowText(dlg, "About Endorfun Port");
+    dc = w32_GetDC(dlg);
+    tr.left = tr.top = 0;
+    tr.right = 360;
+    tr.bottom = 0;
+    w32_DrawText(dc, text, -1, &tr, DT_CALCRECT | DT_WORDBREAK);
+    lw = 0;
+    {
+        RECT lr = {0, 0, 0, 0};
+        w32_DrawText(dc, ABOUT_URL, -1, &lr, DT_CALCRECT | DT_SINGLELINE);
+        lw = lr.right + 24;
+    }
+    w32_ReleaseDC(dlg, dc);
+    w = tr.right + 40;
+    if (w < lw + 40)
+        w = lw + 40;
+    hgt = 16 + tr.bottom + 12 + bh + 12 + bh + 12;
+    w32_create_control(dlg, "static", text, WS_VISIBLE | SS_LEFT, 20, 16, tr.right + 4, tr.bottom,
+                       -1);
+    w32_create_control(dlg, "button", "OK", WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_DEFPUSHBUTTON,
+                       (w - bw) / 2, hgt - bh - 12, bw, bh, IDOK);
+    w32_create_control(dlg, "button", ABOUT_URL, WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_PUSHBUTTON,
+                       (w - lw) / 2, 16 + tr.bottom + 12, lw, bh, IDC_ABOUT_LINK);
+    place_dialog(dlg, w, hgt);
+    run_modal(dlg, owner);
 }

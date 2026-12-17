@@ -152,6 +152,7 @@ void w32_dc_slots(HDC dc, BYTE allowed[256]);
 void w32_client_rect_screen(HWND h, RECT *r);  /* the client area in screen-buffer pixels */
 void w32_window_rect_buffer(HWND h, RECT *r);  /* the window in screen-buffer pixels */
 void w32_nc_insets(HWND h, RECT *in);
+void w32_about_port(HWND owner);   /* Help > About Endorfun Port... */
 HWND w32_create_control(HWND dlg, const char *cls, const char *text, DWORD style, int x, int y,
                         int w, int h, int id);
 LRESULT w32_control_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
