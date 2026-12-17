@@ -2,14 +2,25 @@ plugins {
     id 'com.android.application'
 }
 
-// Version from the repository's VERSION file. versionCode: 1.2.3 is 10203.
+// The version is in the repo's VERSION file. versionCode: 0.1 is 100, 1.2.3 is 10203.
 def portVersion = rootProject.file('../VERSION').text.trim()
-def portVersionCode = portVersion.tokenize('.').collect { it as int }.with { it[0] * 10000 + it[1] * 100 + it[2] }
+def portVersionCode = (portVersion.tokenize('.').collect { it as int } + [0, 0, 0]).with { it[0] * 10000 + it[1] * 100 + it[2] }
 
-// Release signing key from ENDORFUN_KEYSTORE, ENDORFUN_KEYSTORE_PASSWORD, ENDORFUN_KEY_ALIAS and
-// ENDORFUN_KEY_PASSWORD (see BUILDING.md). Without them the debug key is used, which is fine
-// for testing but not for releases: updates must be signed with the same key.
-def releaseKeystore = System.getenv('ENDORFUN_KEYSTORE')
+// Release signing: from keystore.properties next to settings.gradle (see
+// keystore.properties.example), or on GitHub from the ENDORFUN_KEYSTORE,
+// ENDORFUN_KEYSTORE_PASSWORD, ENDORFUN_KEY_ALIAS and ENDORFUN_KEY_PASSWORD environment variables.
+// Without either, the release APK is built unsigned.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+} else if (System.getenv('ENDORFUN_KEYSTORE')) {
+    keystoreProperties['storeFile'] = System.getenv('ENDORFUN_KEYSTORE')
+    keystoreProperties['storePassword'] = System.getenv('ENDORFUN_KEYSTORE_PASSWORD')
+    keystoreProperties['keyAlias'] = System.getenv('ENDORFUN_KEY_ALIAS')
+    keystoreProperties['keyPassword'] = System.getenv('ENDORFUN_KEY_PASSWORD')
+}
+def hasReleaseSigning = keystoreProperties['storeFile'] != null
 
 android {
     namespace 'io.github.wootbeer.endorfun'
@@ -41,12 +52,12 @@ android {
     }
 
     signingConfigs {
-        if (releaseKeystore) {
+        if (hasReleaseSigning) {
             release {
-                storeFile file(releaseKeystore)
-                storePassword System.getenv('ENDORFUN_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('ENDORFUN_KEY_ALIAS')
-                keyPassword System.getenv('ENDORFUN_KEY_PASSWORD')
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
             }
         }
     }
@@ -54,7 +65,15 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
+            if (hasReleaseSigning)
+                signingConfig signingConfigs.release
+        }
+    }
+
+    // endorfun-0.1-android.apk (release), endorfun-0.1-android-debug.apk (debug)
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "endorfun-${variant.versionName}-android${variant.buildType.name == 'release' ? '' : '-' + variant.buildType.name}.apk"
         }
     }
 

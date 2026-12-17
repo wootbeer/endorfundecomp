@@ -1,8 +1,8 @@
-/* w32_kernel.c: files, settings, memory, strings, time for the port's Win32 layer.
+/* w32_kernel.c: files, settings, memory, strings and time for the port's Win32 layer.
  *
- * The game sees two drives: C: is the game's folder (the CD or a copy of it), W: the user's
- * folder, where Endorfun.ini goes. Names are looked up in any letter case. A file the game
- * writes under C: goes to the user's folder instead, and is read from there afterwards.
+ * The game sees two drives: C: is the game's folder (the CD or a copy), W: the user's folder,
+ * where Endorfun.ini goes. Names are found in any letter case. Files the game writes under C:
+ * go to the user's folder instead, and are read from there afterwards.
  */
 #include <ctype.h>
 #ifdef _MSC_VER
@@ -354,8 +354,12 @@ static char *read_all(const char *path)
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
-    s = (char *)malloc(n + 1);
-    n = (long)fread(s, 1, n, f);
+    s = n >= 0 ? (char *)malloc((size_t)n + 1) : NULL;
+    if (!s) {
+        fclose(f);
+        return NULL;
+    }
+    n = (long)fread(s, 1, (size_t)n, f);
     s[n] = 0;
     fclose(f);
     return s;
@@ -410,8 +414,8 @@ DWORD w32_GetPrivateProfileString(LPCSTR sect, LPCSTR key, LPCSTR def, LPSTR out
     if (text && ini_find(text, sect, key, &vs, &ve, &se))
         snprintf(out, n, "%.*s", (int)(ve - vs), vs);
     else if (sect && key && !strcasecmp(sect, "Options") && !strcasecmp(key, "Install Directory"))
-        /* written by the CD's setup on Windows; the game keeps the High Scores and Best Times
-         * there, and without it keeps none. The port's is the user's folder. */
+        /* set by the CD's installer; the game keeps High Scores and Best Times there, and
+         * none without it. The port uses the user's folder. */
         snprintf(out, n, "W:");
     else
         snprintf(out, n, "%s", def ? def : "");
@@ -434,9 +438,16 @@ BOOL w32_WritePrivateProfileString(LPCSTR sect, LPCSTR key, LPCSTR value, LPCSTR
     const char *vs, *ve, *se;
     FILE *f;
 
+    if (!sect || !key || !value)
+        return FALSE;
     if (!text)
         text = strdup("");
     out = (char *)malloc(strlen(text) + strlen(sect) + strlen(key) + strlen(value) + 16);
+    if (!text || !out) {
+        free(text);
+        free(out);
+        return FALSE;
+    }
     if (ini_find(text, sect, key, &vs, &ve, &se))
         sprintf(out, "%.*s%s%s", (int)(vs - text), text, value, ve);
     else if (se)
@@ -487,7 +498,6 @@ HGLOBAL w32_GlobalReAlloc(HGLOBAL h, DWORD n, UINT flags)
     return (HGLOBAL)((char *)p + 16);
 }
 
-DWORD w32_GlobalSize(HGLOBAL h) { return h ? (DWORD) * (size_t *)((char *)h - 16) : 0; }
 void *w32_GlobalLock(HGLOBAL h) { return (void *)h; }
 BOOL w32_GlobalUnlock(HGLOBAL h) { (void)h; return TRUE; }
 HGLOBAL w32_GlobalHandle(const void *p) { return (HGLOBAL)p; }

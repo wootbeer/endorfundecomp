@@ -1,7 +1,6 @@
-/* w32_menu.c: menus: the MENU resources of the player's ENDORF95.EXE, the menu bar the port
- * draws at the top of the window, and its drop-down menus, used with the mouse, the keyboard
- * (Alt or F10, the arrows, Enter, Escape, Alt and a letter) or a gamepad (which sends those
- * keys).
+/* w32_menu.c: menus from ENDORF95.EXE's MENU resources: the menu bar at the top of the window
+ * and its drop-down menus, for the mouse, the keyboard (Alt or F10, arrows, Enter, Escape, Alt
+ * and a letter) or a gamepad (which sends those keys).
  */
 #include <SDL.h>
 
@@ -20,11 +19,6 @@
 #define BAR_PAD 16
 #endif
 #define SEP_H 8
-#define FACE RGB(192, 192, 192)
-#define SHADOW RGB(128, 128, 128)
-#define HILITE RGB(255, 255, 255)
-#define DARK RGB(0, 0, 0)
-#define SELECTED RGB(0, 0, 128)
 #define MAX_DEPTH 4
 #define ID_ABOUT_PORT 0x7F05     /* the port's own item, not a game command */
 
@@ -373,7 +367,7 @@ static void paint_popup(HWND h, HDC dc)
         if (it->flags & MF_CHECKED) {
             int cx = ir.left + 6, cy = (ir.top + ir.bottom) / 2 - 4, j;
             for (j = 0; j < 7; j++) {
-                int yy = j < 3 ? cy + 3 + j : cy + 5 - (j - 3) + 0;
+                int yy = j < 3 ? cy + 3 + j : cy + 5 - (j - 3);
                 fill(dc, cx + j, yy, cx + j + 1, yy + 3, fg);
             }
         }
@@ -460,10 +454,8 @@ static void select_bar(int i)
         if (T.keyboard)
             T.sel[0] = -1;
     }
-    if (!T.depth) {
-        /* a command on the bar itself: nothing to drop */
+    if (!T.depth)       /* a command on the bar itself: nothing to drop */
         w32_SetCapture(NULL);
-    }
 }
 
 static int next_item(HMENU m, int from, int dir)

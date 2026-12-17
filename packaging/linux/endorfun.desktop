@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Endorfun
+Comment=Endorfun (1995), ported from the Windows game
+Exec=endorfun
+Icon=endorfun
+Terminal=false
+Categories=Game;PuzzleGame;

@@ -1,10 +1,8 @@
-/* w32_draw.c: the port's drawing: device contexts, clipping, lines, rectangles, blits, icons
- * and text.
+/* w32_draw.c: device contexts, clipping, lines, rectangles, blits, icons and text.
  *
- * A DC draws into the 8-bit screen buffer (window DCs, clipped to the window and to the windows
- * above it through the owner map) or into a bitmap (memory DCs). Text is drawn with the
- * public-domain 8 x 8 font in font8x8.c, doubled in height for the System font's 16-pixel
- * lines and spaced by each glyph's width.
+ * A window DC draws into the 8-bit screen buffer, clipped through the owner map; a memory DC
+ * into its bitmap. Text uses the 8 x 8 font in font8x8.c, doubled in height for the System
+ * font's 16-pixel lines, each glyph as wide as its pixels.
  */
 #include "w32_internal.h"
 #include "exe.h"
@@ -293,12 +291,6 @@ static void invert(HDC dc, const RECT *r)
         }
 }
 
-BOOL w32_InvertRect(HDC dc, const RECT *r)
-{
-    invert(dc, r);
-    return TRUE;
-}
-
 BOOL w32_PatBlt(HDC dc, int x, int y, int w, int h, DWORD rop)
 {
     RECT r;
@@ -314,25 +306,6 @@ BOOL w32_PatBlt(HDC dc, int x, int y, int w, int h, DWORD rop)
     case BLACKNESS: w32_fill(dc, &r, RGB(0, 0, 0)); break;
     case WHITENESS: w32_fill(dc, &r, RGB(255, 255, 255)); break;
     }
-    return TRUE;
-}
-
-BOOL w32_FrameRect(HDC dc, const RECT *r, HBRUSH b)
-{
-    RECT e;
-
-    e = *r;
-    e.bottom = e.top + 1;
-    fill_brush(dc, &e, b, 0);
-    e = *r;
-    e.top = e.bottom - 1;
-    fill_brush(dc, &e, b, 0);
-    e = *r;
-    e.right = e.left + 1;
-    fill_brush(dc, &e, b, 0);
-    e = *r;
-    e.left = e.right - 1;
-    fill_brush(dc, &e, b, 0);
     return TRUE;
 }
 
@@ -411,26 +384,6 @@ BOOL w32_LineTo(HDC dc, int x1, int y1)
     return TRUE;
 }
 
-BOOL w32_Rectangle(HDC dc, int l, int t, int r, int b)
-{
-    RECT in;
-    HPEN pen = dc->u.dc.pen;
-
-    in.left = l + 1;
-    in.top = t + 1;
-    in.right = r - 1;
-    in.bottom = b - 1;
-    fill_brush(dc, &in, dc->u.dc.brush, 0);
-    if (!pen || pen->u.pen.style != PS_NULL) {
-        w32_MoveToEx(dc, l, t, NULL);
-        w32_LineTo(dc, r - 1, t);
-        w32_LineTo(dc, r - 1, b - 1);
-        w32_LineTo(dc, l, b - 1);
-        w32_LineTo(dc, l, t);
-    }
-    return TRUE;
-}
-
 /* --- blits --------------------------------------------------------------------------------- */
 
 int w32_StretchDIBits(HDC dc, int xd, int yd, int wd, int hd, int xs, int ys, int ws, int hs,
@@ -482,16 +435,12 @@ int w32_StretchDIBits(HDC dc, int xd, int yd, int wd, int hd, int xs, int ys, in
     return hd;
 }
 
-int w32_SetDIBitsToDevice(HDC dc, int xd, int yd, DWORD w, DWORD h, int xs, int ys, UINT start,
-                          UINT lines, const void *bits, const BITMAPINFO *bi, UINT usage);
-
 /* from a memory DC's 8-bit bitmap or from a window */
-static int source_pixel(HDC s, Target *st, int x, int y, BYTE *v)
+static int source_pixel(Target *st, int x, int y, BYTE *v)
 {
     BYTE *p;
     Target copy = *st;
 
-    (void)s;
     copy.owner = NULL; /* reading: no clipping by windows above */
     p = at(&copy, x, y);
     if (!p)
@@ -508,15 +457,14 @@ BOOL w32_StretchBlt(HDC d, int x, int y, int w, int h, HDC s, int xs, int ys, in
 
     if (w <= 0 || h <= 0 || ws <= 0 || hs <= 0)
         return FALSE;
-    if (!s) {
+    if (!s)
         return w32_PatBlt(d, x, y, w, h, rop);
-    }
     if (!target(d, &dt) || !target(s, &st))
         return FALSE;
     for (j = 0; j < h; j++)
         for (i = 0; i < w; i++) {
             BYTE v, *p = at(&dt, x + i, y + j);
-            if (!p || !source_pixel(s, &st, xs + i * ws / w, ys + j * hs / h, &v))
+            if (!p || !source_pixel(&st, xs + i * ws / w, ys + j * hs / h, &v))
                 continue;
             switch (rop) {
             case NOTSRCCOPY: *p = (BYTE)~v; break;
@@ -652,14 +600,6 @@ static int tall(HDC dc)
     return hgt == 0 || hgt > 10;
 }
 
-/* The VGA font's strokes are two pixels wide already, as heavy as the System font: bold
- * fonts are drawn the same, so that text fits the controls the dialogs were laid out for */
-static int bold(HDC dc)
-{
-    (void)dc;
-    return 0;
-}
-
 int w32_line_height(HDC dc) { return tall(dc) ? 16 : 10; }
 
 static const unsigned char *glyph(int c)
@@ -694,16 +634,18 @@ static void glyph_span(int c, int *first, int *width)
     *width = hi - lo + 1;
 }
 
-static int char_advance(HDC dc, int c)
+/* Bold is drawn like normal: the VGA font is as heavy as the System font already, and text
+ * must fit the controls the dialogs were laid out for. */
+static int char_advance(int c)
 {
     int first, width;
 
     glyph_span(c, &first, &width);
-    return width + 1 + (bold(dc) && width > 0 ? 1 : 0);
+    return width + 1;
 }
 
 /* the width of text, '&' prefixes taken out unless noprefix */
-static int measure(HDC dc, const char *s, int n, int prefix)
+static int measure(const char *s, int n, int prefix)
 {
     int w = 0, i;
 
@@ -715,17 +657,18 @@ static int measure(HDC dc, const char *s, int n, int prefix)
             else
                 continue;
         }
-        w += char_advance(dc, s[i]);
+        w += char_advance(s[i]);
     }
     return w;
 }
 
 int w32_text_width(HDC dc, const char *text, int n)
 {
-    return measure(dc, text, n < 0 ? (int)strlen(text) : n, 0);
+    (void)dc;
+    return measure(text, n < 0 ? (int)strlen(text) : n, 0);
 }
 
-static void draw_glyph(Target *t, int x, int y, int c, BYTE colour, int is_tall, int is_bold)
+static void draw_glyph(Target *t, int x, int y, int c, BYTE colour, int is_tall)
 {
     const unsigned char *g = glyph(c);
     int first, width, row, col, k;
@@ -740,8 +683,6 @@ static void draw_glyph(Target *t, int x, int y, int c, BYTE colour, int is_tall,
                 BYTE *p = at(t, x + col, py);
                 if (p)
                     *p = colour;
-                if (is_bold && (p = at(t, x + col + 1, py)) != NULL)
-                    *p = colour;
             }
         }
 }
@@ -751,7 +692,7 @@ static void draw_line(HDC dc, int x, int y, const char *s, int n, int prefix)
 {
     Target t;
     BYTE fg, bk;
-    int i, lh = w32_line_height(dc), is_tall = tall(dc), is_bold = bold(dc);
+    int i, lh = w32_line_height(dc), is_tall = tall(dc);
     int underline_next = 0;
 
     if (!target(dc, &t))
@@ -762,7 +703,7 @@ static void draw_line(HDC dc, int x, int y, const char *s, int n, int prefix)
         RECT r;
         r.left = x;
         r.top = y;
-        r.right = x + measure(dc, s, n, prefix);
+        r.right = x + measure(s, n, prefix);
         r.bottom = y + lh;
         fill_index(dc, &r, bk);
     }
@@ -777,8 +718,8 @@ static void draw_line(HDC dc, int x, int y, const char *s, int n, int prefix)
                 continue;
             }
         }
-        adv = char_advance(dc, c);
-        draw_glyph(&t, x, y + (is_tall ? 0 : 0), c, fg, is_tall, is_bold);
+        adv = char_advance(c);
+        draw_glyph(&t, x, y, c, fg, is_tall);
         if (underline_next) {
             int k, uy = y + lh - 1;
             for (k = 0; k < adv - 1; k++) {
@@ -805,17 +746,12 @@ BOOL w32_TextOut(HDC dc, int x, int y, LPCSTR text, int n)
     return TRUE;
 }
 
-void w32_draw_chars(HDC dc, int x, int y, const char *text, int n)
-{
-    draw_line(dc, x, y, text, n < 0 ? (int)strlen(text) : n, 0);
-}
-
 /* break text into lines that fit width (word wrap), or at line feeds only */
 typedef struct Line {
     int start, len;
 } Line;
 
-static int break_lines(HDC dc, const char *s, int n, int width, int wrap, int prefix, Line *out,
+static int break_lines(const char *s, int n, int width, int wrap, int prefix, Line *out,
                        int max)
 {
     int nl = 0, i = 0;
@@ -823,7 +759,7 @@ static int break_lines(HDC dc, const char *s, int n, int width, int wrap, int pr
     while (i <= n && nl < max) {
         int start = i, end = i, last_space = -1, w = 0;
         while (end < n && s[end] != '\n' && s[end] != '\r') {
-            int cw = measure(dc, s + end, 1, prefix);
+            int cw = measure(s + end, 1, prefix);
             if (wrap && w + cw > width && end > start) {
                 if (last_space > start)
                     end = last_space;
@@ -866,9 +802,9 @@ int w32_DrawText(HDC dc, LPCSTR text, int n, RECT *r, UINT fmt)
         lines[0].start = 0;
         lines[0].len = len;
     } else
-        nl = break_lines(dc, text, len, width, (fmt & DT_WORDBREAK) != 0, prefix, lines, 256);
+        nl = break_lines(text, len, width, (fmt & DT_WORDBREAK) != 0, prefix, lines, 256);
     for (i = 0; i < nl; i++) {
-        int w = measure(dc, text + lines[i].start, lines[i].len, prefix);
+        int w = measure(text + lines[i].start, lines[i].len, prefix);
         if (w > maxw)
             maxw = w;
     }
@@ -886,7 +822,7 @@ int w32_DrawText(HDC dc, LPCSTR text, int n, RECT *r, UINT fmt)
             y = r->bottom - lh;
     }
     for (i = 0; i < nl; i++, y += lh) {
-        int w = measure(dc, text + lines[i].start, lines[i].len, prefix), x = r->left;
+        int w = measure(text + lines[i].start, lines[i].len, prefix), x = r->left;
         if (fmt & DT_CENTER)
             x = (r->left + r->right - w) / 2;
         else if (fmt & DT_RIGHT)

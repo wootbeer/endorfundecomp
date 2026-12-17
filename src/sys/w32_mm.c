@@ -1,13 +1,11 @@
-/* w32_mm.c: sound and the multimedia file and CD functions for the port's Win32 layer.
+/* w32_mm.c: sound, mmio files and the CD audio for the port's Win32 layer.
  *
  * sndPlaySound plays one wave at a time, as Windows does: a new sound stops the old one
- * (unless SND_NOSTOP), SND_LOOP repeats it. The waves are converted to the device's format
- * with SDL.
+ * (unless SND_NOSTOP), SND_LOOP repeats it.
  *
- * The CD's music comes from the player's rips of its audio tracks: MUSIC\TRACKnn.OGG or
- * MUSIC\TRACKnn.WAV (nn the track number, 02 on: track 1 is the data track), in the user's
- * folder or the game's, any letter case. MCI's "cdaudio" device plays them as a CD would,
- * mixed with the sounds; without them the open fails, as with no CD in the drive.
+ * The CD music comes from the player's rips of the audio tracks: MUSIC\TRACKnn.OGG or .WAV
+ * (from 02 on, track 1 is the data track), in the user's folder or the game's. Without them
+ * opening "cdaudio" fails, as with no CD in the drive.
  */
 #include <SDL.h>
 
@@ -101,6 +99,25 @@ static void stop(void)
     SDL_UnlockAudioDevice(device);
 }
 
+/* samples in spec's format to a new buffer in the device's; NULL on failure */
+static Uint8 *to_device(const SDL_AudioSpec *spec, const Uint8 *buf, Uint32 len, Uint32 *out_len)
+{
+    SDL_AudioCVT cvt;
+
+    if (SDL_BuildAudioCVT(&cvt, spec->format, spec->channels, spec->freq, have.format,
+                          have.channels, have.freq) < 0)
+        return NULL;
+    cvt.len = (int)len;
+    cvt.buf = (Uint8 *)malloc((size_t)len * (cvt.len_mult > 0 ? cvt.len_mult : 1));
+    if (!cvt.buf)
+        return NULL;
+    memcpy(cvt.buf, buf, len);
+    if (cvt.needed)
+        SDL_ConvertAudio(&cvt);
+    *out_len = (Uint32)cvt.len_cvt;
+    return cvt.buf;
+}
+
 /* a RIFF WAVE in memory to the device's format */
 static int convert(const Uint8 *wav, Uint32 size, Uint8 **out, Uint32 *out_len)
 {
@@ -108,24 +125,12 @@ static int convert(const Uint8 *wav, Uint32 size, Uint8 **out, Uint32 *out_len)
     SDL_AudioSpec spec;
     Uint8 *buf;
     Uint32 len;
-    SDL_AudioCVT cvt;
 
     if (!SDL_LoadWAV_RW(rw, 1, &spec, &buf, &len))
         return 0;
-    if (SDL_BuildAudioCVT(&cvt, spec.format, spec.channels, spec.freq, have.format,
-                          have.channels, have.freq) < 0) {
-        SDL_FreeWAV(buf);
-        return 0;
-    }
-    cvt.len = (int)len;
-    cvt.buf = (Uint8 *)malloc((size_t)len * (cvt.len_mult > 0 ? cvt.len_mult : 1));
-    memcpy(cvt.buf, buf, len);
+    *out = to_device(&spec, buf, len, out_len);
     SDL_FreeWAV(buf);
-    if (cvt.needed)
-        SDL_ConvertAudio(&cvt);
-    *out = cvt.buf;
-    *out_len = (Uint32)cvt.len_cvt;
-    return 1;
+    return *out != NULL;
 }
 
 static Uint8 *read_file(const char *path, Uint32 *size)
@@ -139,8 +144,8 @@ static Uint8 *read_file(const char *path, Uint32 *size)
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
-    data = (Uint8 *)malloc((size_t)n);
-    if (fread(data, 1, (size_t)n, f) != (size_t)n) {
+    data = n > 0 ? (Uint8 *)malloc((size_t)n) : NULL;
+    if (data && fread(data, 1, (size_t)n, f) != (size_t)n) {
         free(data);
         data = NULL;
     }
@@ -324,10 +329,9 @@ static void music_stop(void)
 /* decode a track to the device's format */
 static int music_load(int t, Sint16 **pcm, Uint32 *samples)
 {
-    SDL_AudioCVT cvt;
     SDL_AudioSpec spec;
-    Uint8 *buf = NULL;
-    Uint32 len = 0;
+    Uint8 *buf = NULL, *out;
+    Uint32 len = 0, out_len = 0;
     int is_ogg = strlen(cd.path[t]) > 4 && !strcasecmp(cd.path[t] + strlen(cd.path[t]) - 4, ".ogg");
 
     if (is_ogg) {
@@ -343,23 +347,15 @@ static int music_load(int t, Sint16 **pcm, Uint32 *samples)
         len = (Uint32)n * (Uint32)ch * 2;
     } else if (!SDL_LoadWAV(cd.path[t], &spec, &buf, &len))
         return 0;
-    if (SDL_BuildAudioCVT(&cvt, spec.format, spec.channels, spec.freq, have.format, have.channels,
-                          have.freq) < 0) {
-        if (is_ogg) free(buf); else SDL_FreeWAV(buf);
+    out = to_device(&spec, buf, len, &out_len);
+    if (is_ogg)
+        free(buf);
+    else
+        SDL_FreeWAV(buf);
+    if (!out)
         return 0;
-    }
-    cvt.len = (int)len;
-    cvt.buf = (Uint8 *)malloc((size_t)len * (cvt.len_mult > 0 ? cvt.len_mult : 1));
-    if (!cvt.buf) {
-        if (is_ogg) free(buf); else SDL_FreeWAV(buf);
-        return 0;
-    }
-    memcpy(cvt.buf, buf, len);
-    if (is_ogg) free(buf); else SDL_FreeWAV(buf);
-    if (cvt.needed)
-        SDL_ConvertAudio(&cvt);
-    *pcm = (Sint16 *)cvt.buf;
-    *samples = (Uint32)cvt.len_cvt / 2;
+    *pcm = (Sint16 *)out;
+    *samples = out_len / 2;
     return 1;
 }
 

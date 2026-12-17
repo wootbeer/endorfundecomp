@@ -636,7 +636,6 @@ typedef struct {
 #define GlobalHandle w32_GlobalHandle
 #define GlobalLock w32_GlobalLock
 #define GlobalReAlloc w32_GlobalReAlloc
-#define GlobalSize w32_GlobalSize
 #define GlobalUnlock w32_GlobalUnlock
 #define InvalidateRect w32_InvalidateRect
 #define LoadCursor w32_LoadCursor
@@ -653,7 +652,6 @@ typedef struct {
 #define SetBkMode w32_SetBkMode
 #define SetCursor w32_SetCursor
 #define SetCursorPos w32_SetCursorPos
-#define SetDIBits w32_SetDIBits
 #define SetFocus w32_SetFocus
 #define SetPaletteEntries w32_SetPaletteEntries
 #define SetSystemPaletteUse w32_SetSystemPaletteUse
@@ -685,8 +683,6 @@ typedef struct {
 #define BitBlt w32_BitBlt
 #define StretchBlt w32_StretchBlt
 #define SetStretchBltMode w32_SetStretchBltMode
-#define SetDIBitsToDevice w32_SetDIBitsToDevice
-#define CreateDIBPalette w32_CreateDIBPalette
 #define _hread w32__hread
 #define _hwrite w32__hwrite
 #define FindResource w32_FindResource
@@ -774,7 +770,6 @@ HGLOBAL w32_GlobalFree(HGLOBAL);
 HGLOBAL w32_GlobalHandle(const void *);
 void *w32_GlobalLock(HGLOBAL);
 HGLOBAL w32_GlobalReAlloc(HGLOBAL, DWORD, UINT);
-DWORD w32_GlobalSize(HGLOBAL);
 BOOL w32_GlobalUnlock(HGLOBAL);
 BOOL w32_InvalidateRect(HWND, const RECT *, BOOL);
 HCURSOR w32_LoadCursor(HINSTANCE, LPCSTR);
@@ -791,7 +786,6 @@ LRESULT w32_SendMessage(HWND, UINT, WPARAM, LPARAM);
 int w32_SetBkMode(HDC, int);
 HCURSOR w32_SetCursor(HCURSOR);
 BOOL w32_SetCursorPos(int, int);
-int w32_SetDIBits(HDC, HBITMAP, UINT, UINT, const void *, const BITMAPINFO *, UINT);
 HWND w32_SetFocus(HWND);
 UINT w32_SetPaletteEntries(HPALETTE, UINT, UINT, const PALETTEENTRY *);
 UINT w32_SetSystemPaletteUse(HDC, UINT);
@@ -829,7 +823,6 @@ HBITMAP w32_CreateBitmap(int, int, UINT, UINT, const void *);
 BOOL w32_BitBlt(HDC, int, int, int, int, HDC, int, int, DWORD);
 BOOL w32_StretchBlt(HDC, int, int, int, int, HDC, int, int, int, int, DWORD);
 int w32_SetStretchBltMode(HDC, int);
-int w32_SetDIBitsToDevice(HDC, int, int, DWORD, DWORD, int, int, UINT, UINT, const void *, const BITMAPINFO *, UINT);
 LONG w32__hread(HFILE, void *, LONG);
 LONG w32__hwrite(HFILE, const void *, LONG);
 HRSRC w32_FindResource(HMODULE, LPCSTR, LPCSTR);
@@ -1440,8 +1433,6 @@ BOOL w32_AdjustWindowRectEx(RECT *, DWORD, BOOL, DWORD);
 #define CreateDialogIndirectParam w32_CreateDialogIndirectParam
 HWND w32_CreateDialogIndirectParam(HINSTANCE, LPCDLGTEMPLATE, HWND, DLGPROC, LPARAM);
 INT_PTR w32_DialogBoxIndirectParam(HINSTANCE, LPCDLGTEMPLATE, HWND, DLGPROC, LPARAM);
-#define CreateDialogParam w32_CreateDialogParam
-HWND w32_CreateDialogParam(HINSTANCE, LPCSTR, HWND, DLGPROC, LPARAM);
 #define CreateFont w32_CreateFont
 HFONT w32_CreateFont(int, int, int, int, int, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, LPCSTR);
 #define CreatePatternBrush w32_CreatePatternBrush
@@ -1458,8 +1449,6 @@ LRESULT w32_DefMDIChildProc(HWND, UINT, WPARAM, LPARAM);
 BOOL w32_DrawIcon(HDC, int, int, HICON);
 #define EnableWindow w32_EnableWindow
 BOOL w32_EnableWindow(HWND, BOOL);
-#define BringWindowToTop w32_BringWindowToTop
-BOOL w32_BringWindowToTop(HWND);
 #define GetBrushOrgEx w32_GetBrushOrgEx
 BOOL w32_GetBrushOrgEx(HDC, POINT *);
 #define GetClassLong w32_GetClassLong
@@ -1470,8 +1459,6 @@ int w32_GetClassName(HWND, LPSTR, int);
 LONG w32_GetDialogBaseUnits(void);
 #define GetDlgItemText w32_GetDlgItemText
 UINT w32_GetDlgItemText(HWND, int, LPSTR, int);
-#define GetDlgItemInt w32_GetDlgItemInt
-UINT w32_GetDlgItemInt(HWND, int, BOOL *, BOOL);
 #define GetNextDlgTabItem w32_GetNextDlgTabItem
 HWND w32_GetNextDlgTabItem(HWND, HWND, BOOL);
 #define GetProp w32_GetProp
@@ -1486,10 +1473,6 @@ HDC w32_GetWindowDC(HWND);
 int w32_GetWindowText(HWND, LPSTR, int);
 #define GetWindowTextLength w32_GetWindowTextLength
 int w32_GetWindowTextLength(HWND);
-#define GetMessage w32_GetMessage
-BOOL w32_GetMessage(MSG *, HWND, UINT, UINT);
-#define IsDlgButtonChecked w32_IsDlgButtonChecked
-UINT w32_IsDlgButtonChecked(HWND, int);
 #define IsWindow w32_IsWindow
 BOOL w32_IsWindow(HWND);
 #define IsWindowEnabled w32_IsWindowEnabled
@@ -1508,8 +1491,6 @@ BOOL w32_MoveToEx(HDC, int, int, POINT *);
 int w32_MulDiv(int, int, int);
 #define PatBlt w32_PatBlt
 BOOL w32_PatBlt(HDC, int, int, int, int, DWORD);
-#define Rectangle w32_Rectangle
-BOOL w32_Rectangle(HDC, int, int, int, int);
 #define RemoveProp w32_RemoveProp
 HANDLE w32_RemoveProp(HWND, LPCSTR);
 #define ScrollWindow w32_ScrollWindow
@@ -1526,8 +1507,6 @@ BOOL w32_ReleaseCapture(void);
 HWND w32_GetCapture(void);
 #define SetDlgItemText w32_SetDlgItemText
 BOOL w32_SetDlgItemText(HWND, int, LPCSTR);
-#define SetDlgItemInt w32_SetDlgItemInt
-BOOL w32_SetDlgItemInt(HWND, int, UINT, BOOL);
 #define SetMapMode w32_SetMapMode
 int w32_SetMapMode(HDC, int);
 #define SetPixel w32_SetPixel
@@ -1538,20 +1517,10 @@ BOOL w32_SetProp(HWND, LPCSTR, HANDLE);
 LONG w32_SetWindowLong(HWND, int, LONG);
 #define SizeofResource w32_SizeofResource
 DWORD w32_SizeofResource(HMODULE, HRSRC);
-#define ValidateRect w32_ValidateRect
-BOOL w32_ValidateRect(HWND, const RECT *);
-#define WaitMessage w32_WaitMessage
-BOOL w32_WaitMessage(void);
 #define WinHelp w32_WinHelp
 BOOL w32_WinHelp(HWND, LPCSTR, UINT, DWORD);
 #define lstrcat w32_lstrcat
 LPSTR w32_lstrcat(LPSTR, LPCSTR);
-#define CheckRadioButton w32_CheckRadioButton
-BOOL w32_CheckRadioButton(HWND, int, int, int);
-#define FrameRect w32_FrameRect
-BOOL w32_FrameRect(HDC, const RECT *, HBRUSH);
-#define InvertRect w32_InvertRect
-BOOL w32_InvertRect(HDC, const RECT *);
 
 #ifdef __cplusplus
 }

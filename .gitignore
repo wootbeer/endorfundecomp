@@ -1,7 +1,38 @@
-# Game files and anything extracted from them: never commit (the repository is public)
+# Build output
+build/
+build-*/
+out/
+release/
+.vs/
+.vscode/
+.idea/
+*.apk
+*.aab
+*.obj
+*.OBJ
+*.pdb
+*.PDB
+*.ilk
+*.err
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Signing keys and local settings, never commit these
+keystore.properties
+*.jks
+*.keystore
+local.properties
+.env
+
+# Game files are not part of the repo, use your own
 gamefiles/
+Endorfun/
 *.EXE
 *.exe
+*.DLL
+*.dll
 *.BBM
 *.LBM
 *.ELV
@@ -9,26 +40,15 @@ gamefiles/
 *.wav
 *.BVW
 *.HLP
+*.CNT
+*.FTS
 *.ESG
-/ENDORFUN.INI
+*.ogg
+ENDORFUN.INI
+ENDOISMS.TXT
 
-# Build output
-build/
-build-*/
-/out/
-android/.gradle/
-android/app/build/
-android/app/.cxx/
-android/build/
-android/local.properties
-*.apk
-__pycache__/
-*.pyc
-.vs/
-.vscode/
-
-# The owner's Visual C++ 2.0 (kept outside the repository) and its output
+# Compilers are not part of the repo, use your own
 MSVC20/
 msvc20/
-*.obj
-*.OBJ
+MSVC22/
+msvc22/

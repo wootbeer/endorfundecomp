@@ -1,23 +1,21 @@
 /* port_main.c: the port's main. Finds the game's files, checks ENDORF95.EXE, opens the SDL
- * window and runs the game's own WinMain. The game draws into one 8-bit screen with a
- * hardware palette (w32_gdi.c); this file shows it.
+ * window and runs the game's own WinMain. The game draws into one 8-bit screen with a hardware
+ * palette (w32_gdi.c); this file shows it.
  *
- *   endorfun [--game DIR] [--headless] [--screenshot FILE.bmp] [--after MS] [--scale N]
- *            [--press KEY@MS]... [--shot FILE.bmp@MS]... [--click X,Y@MS]... [--rclick X,Y@MS]...
- *            [--move X,Y@MS]... [--type TEXT@MS]... [--menu ID@MS]... [--size WxH@MS]...
- *            [--quit MS]
+ *   endorfun [--game DIR] [--fullscreen] [--headless] [--scale N] [--screenshot FILE.bmp] [--after MS]
+ *            [--press KEY@MS] [--hold KEY@MS] [--release KEY@MS] [--shot FILE.bmp@MS]
+ *            [--click X,Y@MS] [--rclick X,Y@MS] [--move X,Y@MS] [--type TEXT@MS]
+ *            [--menu ID@MS] [--size WxH@MS] [--focus in|out@MS] [--close MS] [--quit MS]
  *
- * DIR holds the game's files (the CD's contents); ENDORFUN_DIR is used when --game is not
- * given, else the current folder. --screenshot saves the screen after MS milliseconds (default
- * 3000) and quits: with --headless no window is opened, for testing without a display.
- * --focus out@MS or in@MS: the window loses or regains the focus. --hold KEY@MS and
- * --release KEY@MS press and let go of a key separately (ALT is a key name too). --close MS:
- * the window's close button.
- * The rest script a test, MS milliseconds after the start: --press presses a key (F1-F12,
- * LEFT, RIGHT, UP, DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, or a letter or digit),
- * --shot saves the screen and goes on, --click and --rclick click at a point of the screen,
- * --move moves the pointer there, --type types characters, --menu sends a menu command (its
- * IDM_ number) to the main window, --size resizes the main window, and --quit ends the program.
+ * DIR holds the game's files (the CD's contents); without --game, ENDORFUN_DIR, then the
+ * current folder and the program's folder, or a gamefiles or Endorfun folder in them.
+ * --fullscreen starts in full screen (always on the Steam Deck); F11 or Alt+Enter switches.
+ * --headless opens no window, for tests. --screenshot saves the screen after MS
+ * milliseconds (default 3000) and quits.
+ * The rest script a test, MS milliseconds after the start: keys are F1-F12, LEFT, RIGHT, UP,
+ * DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, ALT, or a letter or digit. --shot saves the
+ * screen and goes on, --menu sends a menu command (its IDM_ number), --focus makes the window
+ * lose or regain the focus, --close presses the window's close button.
  */
 #include <ctype.h>
 
@@ -36,6 +34,8 @@ static int headless;
 static const char *shot_file;
 static Uint32 shot_at = 3000, start;
 static int scale = 1;
+static int fullscreen;          /* the game's screen is scaled to the display (always on Android) */
+static int window_desktop_w, window_desktop_h;  /* w32_desktop's size when in a window */
 static char title[128] = "Endorfun";
 
 enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_QUIT };
@@ -56,16 +56,17 @@ static int add_event(int kind, const char *arg)
         {"LEFT", VK_LEFT}, {"RIGHT", VK_RIGHT}, {"UP", VK_UP}, {"DOWN", VK_DOWN},
         {"RETURN", VK_RETURN}, {"ESCAPE", VK_ESCAPE}, {"SPACE", VK_SPACE}, {"TAB", VK_TAB},
         {"BACK", VK_BACK}, {"DELETE", VK_DELETE}, {"ALT", VK_MENU}};
-    const char *at = kind == EV_QUIT || kind == EV_CLOSE ? arg - 1 : strrchr(arg, '@');
+    int bare = kind == EV_QUIT || kind == EV_CLOSE;   /* the time alone, no '@' */
+    const char *at = strrchr(arg, '@');
     size_t len, i;
     WPARAM vk = 0;
 
-    if (!at || nevents == MAX_EVENTS)
+    if ((!bare && !at) || nevents == MAX_EVENTS)
         return 0;
-    len = (size_t)(at - arg);
+    len = bare ? 0 : (size_t)(at - arg);
     memset(&events[nevents], 0, sizeof events[0]);
     events[nevents].kind = kind;
-    events[nevents].at = (Uint32)atoi(at + 1);
+    events[nevents].at = (Uint32)atoi(bare ? arg : at + 1);
     switch (kind) {
     case EV_KEY:
     case EV_HOLD:
@@ -121,11 +122,9 @@ void port_resize(int w, int h)
 
 static int window_px_w, window_px_h; /* the SDL window's size, as last set or reported */
 
-#ifdef __ANDROID__
-/* A phone's screen in its own pixels (2400 x 1080, say) would show the game's 640 x 480
- * pictures and its menus tiny: the game gets a screen 480 high, as wide as the phone's is in
- * proportion, which SDL scales up to fill it. */
-#define ANDROID_H 480
+/* In full screen the game's 640 x 480 pictures and menus would be tiny: the game gets a screen
+ * 480 high, as wide as the display's in proportion, and SDL scales it up. */
+#define SCALED_H 480
 static void virtual_size(int pw, int ph, int *w, int *h)
 {
     if (pw < ph) {          /* turning: landscape is coming */
@@ -133,17 +132,16 @@ static void virtual_size(int pw, int ph, int *w, int *h)
         pw = ph;
         ph = t;
     }
-    if (ph <= ANDROID_H) {
+    if (ph <= SCALED_H) {
         *w = pw;
         *h = ph;
         return;
     }
-    *h = ANDROID_H;
-    *w = (int)((long long)pw * ANDROID_H / ph);
+    *h = SCALED_H;
+    *w = (int)((long long)pw * SCALED_H / ph);
     if (*w < 640)
         *w = 640;
 }
-#endif
 
 void port_window_resized(int w, int h)
 {
@@ -151,13 +149,30 @@ void port_window_resized(int w, int h)
         return;
     window_px_w = w;
     window_px_h = h;
-#ifdef __ANDROID__
-    virtual_size(w, h, &w, &h);
-    w32_desktop_w = w;
-    w32_desktop_h = h;
-    port_resize(w, h);
-#else
-    port_resize(w / scale, h / scale);
+    if (fullscreen) {
+        virtual_size(w, h, &w, &h);
+        w32_desktop_w = w;
+        w32_desktop_h = h;
+        port_resize(w, h);
+    } else {
+        w32_desktop_w = window_desktop_w;
+        w32_desktop_h = window_desktop_h;
+        port_resize(w / scale, h / scale);
+    }
+}
+
+void port_toggle_fullscreen(void)
+{
+#ifndef __ANDROID__
+    int w, h;
+
+    if (!window)
+        return;
+    fullscreen = !fullscreen;
+    SDL_SetWindowFullscreen(window, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    SDL_GetWindowSize(window, &w, &h);
+    window_px_w = window_px_h = 0;
+    port_window_resized(w, h);
 #endif
 }
 
@@ -220,13 +235,12 @@ void port_present(void)
                                     SDL_TEXTUREACCESS_STREAMING, w32_screen_w, w32_screen_h);
         tex_w = w32_screen_w;
         tex_h = w32_screen_h;
-#ifndef __ANDROID__    /* (there the window is the screen; the game's is scaled to it) */
-        if (window_px_w != tex_w * scale || window_px_h != tex_h * scale) {
+        if (!fullscreen &&
+            (window_px_w != tex_w * scale || window_px_h != tex_h * scale)) {
             window_px_w = tex_w * scale;
             window_px_h = tex_h * scale;
             SDL_SetWindowSize(window, window_px_w, window_px_h);
         }
-#endif
         SDL_RenderSetLogicalSize(renderer, tex_w, tex_h);
     }
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
@@ -311,53 +325,99 @@ void port_check_quit(void)
     exit(0);
 }
 
+/* the scripted test options: an event kind each */
+static int event_option(const char *opt)
+{
+    static const struct { const char *name; int kind; } opts[] = {
+        {"--press", EV_KEY}, {"--shot", EV_SHOT}, {"--click", EV_CLICK},
+        {"--rclick", EV_RCLICK}, {"--move", EV_MOVE}, {"--type", EV_TYPE},
+        {"--menu", EV_MENU}, {"--size", EV_SIZE}, {"--hold", EV_HOLD},
+        {"--release", EV_RELEASE}, {"--focus", EV_FOCUS}, {"--close", EV_CLOSE},
+        {"--quit", EV_QUIT}};
+    size_t i;
+
+    for (i = 0; i < sizeof opts / sizeof opts[0]; i++)
+        if (!strcmp(opt, opts[i].name))
+            return opts[i].kind;
+    return -1;
+}
+
+static void fail(const char *msg)
+{
+    fprintf(stderr, "endorfun: %s\n", msg);
+    if (!headless)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Endorfun", msg, NULL);
+}
+
+/* dir/ENDORF95.EXE, in upper or lower case */
+static int find_exe(const char *dir, char *path, size_t n)
+{
+    static const char *const names[] = {"ENDORF95.EXE", "endorf95.exe", "Endorf95.exe"};
+    size_t i;
+    FILE *f;
+
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        snprintf(path, n, "%s/%s", dir, names[i]);
+        if ((f = fopen(path, "rb")) != NULL) {
+            fclose(f);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* the game's folder: the current folder or the program's, or a gamefiles or Endorfun folder in
+ * either */
+static int find_game(const char **game, char *path, size_t n)
+{
+    static char found[1024];
+    static const char *const subs[] = {"", "/gamefiles", "/Endorfun"};
+    char *base = SDL_GetBasePath();
+    const char *roots[2];
+    size_t r, i;
+    int ok = 0;
+
+    roots[0] = ".";
+    roots[1] = base;
+    for (r = 0; r < 2 && !ok; r++)
+        for (i = 0; roots[r] && i < sizeof subs / sizeof subs[0] && !ok; i++) {
+            size_t len;
+            snprintf(found, sizeof found, "%s%s", roots[r], subs[i]);
+            len = strlen(found);
+            if (len > 1 && (found[len - 1] == '/' || found[len - 1] == '\\'))
+                found[len - 1] = 0;         /* SDL's base path ends in a slash */
+            ok = find_exe(found, path, n);
+        }
+    SDL_free(base);
+    if (ok)
+        *game = found;
+    return ok;
+}
+
 int main(int argc, char **argv)
 {
     const char *game = getenv("ENDORFUN_DIR");
     char exe_path[1200], err[256], *pref;
-    int i;
+    int i, kind;
 
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--game") && i + 1 < argc)
             game = argv[++i];
+        else if (!strcmp(argv[i], "--fullscreen"))
+            fullscreen = 1;
         else if (!strcmp(argv[i], "--headless"))
             headless = 1;
         else if (!strcmp(argv[i], "--screenshot") && i + 1 < argc)
             shot_file = argv[++i];
         else if (!strcmp(argv[i], "--after") && i + 1 < argc)
             shot_at = (Uint32)atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--press") && i + 1 < argc && add_event(EV_KEY, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--shot") && i + 1 < argc && add_event(EV_SHOT, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--click") && i + 1 < argc && add_event(EV_CLICK, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--rclick") && i + 1 < argc &&
-                 add_event(EV_RCLICK, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--move") && i + 1 < argc && add_event(EV_MOVE, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--type") && i + 1 < argc && add_event(EV_TYPE, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--menu") && i + 1 < argc && add_event(EV_MENU, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--size") && i + 1 < argc && add_event(EV_SIZE, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--hold") && i + 1 < argc && add_event(EV_HOLD, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--release") && i + 1 < argc &&
-                 add_event(EV_RELEASE, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--focus") && i + 1 < argc && add_event(EV_FOCUS, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--close") && i + 1 < argc && add_event(EV_CLOSE, argv[i + 1]))
-            i++;
-        else if (!strcmp(argv[i], "--quit") && i + 1 < argc && add_event(EV_QUIT, argv[i + 1]))
+        else if ((kind = event_option(argv[i])) >= 0 && i + 1 < argc &&
+                 add_event(kind, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--scale") && i + 1 < argc)
             scale = atoi(argv[++i]) > 0 ? atoi(argv[i]) : 1;
         else {
-            fprintf(stderr, "usage: %s [--game DIR] [--headless] [--screenshot FILE.bmp] "
+            fprintf(stderr, "usage: %s [--game DIR] [--fullscreen] [--headless] [--screenshot FILE.bmp] "
                             "[--after MS] [--scale N] [--press KEY@MS]... (see port_main.c)\n", argv[0]);
             return 2;
         }
@@ -371,11 +431,14 @@ int main(int argc, char **argv)
         game = android_game;
     }
 #endif
-    if (!game)
-        game = ".";
-    snprintf(exe_path, sizeof exe_path, "%s/ENDORF95.EXE", game);
+    if (!(game ? find_exe(game, exe_path, sizeof exe_path) : find_game(&game, exe_path, sizeof exe_path))) {
+        fail("The Endorfun game files were not found.\n\n"
+             "Put ENDORF95.EXE and the ART, ELVRL, RLOOPS and SFX folders from the Endorfun CD "
+             "next to the program, in a gamefiles folder next to it, or give the folder with --game.");
+        return 1;
+    }
     if (exe_open(exe_path, err, sizeof err)) {
-        fprintf(stderr, "endorfun: %s\n", err);
+        fail(err);
         return 1;
     }
     exe_data_load();
@@ -384,29 +447,36 @@ int main(int argc, char **argv)
         fprintf(stderr, "endorfun: %s\n", SDL_GetError());
         return 1;
     }
-    pref = SDL_GetPrefPath("Onesong", "Endorfun");
+    pref = SDL_GetPrefPath("EndorfunDecomp", "Endorfun");
     w32_set_dirs(game, pref ? pref : ".");
     if (!headless) {
         SDL_DisplayMode dm;
+#ifdef __ANDROID__
+        fullscreen = 1;
+#else
+        if (getenv("SteamDeck") && atoi(getenv("SteamDeck")))
+            fullscreen = 1;
+#endif
         if (SDL_GetDesktopDisplayMode(0, &dm) == 0) {
-#ifdef __ANDROID__
-            virtual_size(dm.w, dm.h, &w32_desktop_w, &w32_desktop_h);
-#else
-            w32_desktop_w = dm.w / scale;
-            w32_desktop_h = dm.h / scale;
-            if (w32_desktop_w > 1024 || w32_desktop_h > 768) {
-                w32_desktop_w = 800;
-                w32_desktop_h = 600;
+            window_desktop_w = dm.w / scale;
+            window_desktop_h = dm.h / scale;
+            if (window_desktop_w > 1024 || window_desktop_h > 768) {
+                window_desktop_w = 800;
+                window_desktop_h = 600;
             }
-#endif
+            if (fullscreen)
+                virtual_size(dm.w, dm.h, &w32_desktop_w, &w32_desktop_h);
+            else {
+                w32_desktop_w = window_desktop_w;
+                w32_desktop_h = window_desktop_h;
+            }
+        } else {
+            window_desktop_w = w32_desktop_w;
+            window_desktop_h = w32_desktop_h;
         }
-#ifdef __ANDROID__
         window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                  640, 480, SDL_WINDOW_FULLSCREEN_DESKTOP);
-#else
-        window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                  640 * scale, 480 * scale, SDL_WINDOW_RESIZABLE);
-#endif
+                                  640 * scale, 480 * scale,
+                                  SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
         renderer = window ? SDL_CreateRenderer(window, -1, 0) : NULL;
         if (!renderer) {
             fprintf(stderr, "endorfun: %s\n", SDL_GetError());

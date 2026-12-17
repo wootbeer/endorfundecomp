@@ -8,8 +8,8 @@ endif()
 #   cmake -S . -B build
 #   cmake --build build
 #
-# The decompiled game C (src/game) is a library, endorfun_game; the program, endorfun, adds the
-# port's Win32 layer on SDL2 (src/sys). Without SDL2 only the library is built.
+# The decompiled game (src/game) is a library, endorfun_game. The program, endorfun, adds the
+# port's Win32 layer on SDL2 (src/sys).
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -17,7 +17,7 @@ set(CMAKE_C_EXTENSIONS ON)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-option(ENDORFUN_FETCH_SDL2 "Download and build SDL2 if it isn't found (always on Android)" OFF)
+option(ENDORFUN_STATIC_SDL2 "Always build SDL2 from source and link it in (release builds)" OFF)
 option(ENDORFUN_ORIGINAL "Play as the original did: leave out the port's changes to the game's behaviour" OFF)
 
 # Android 15 devices can use 16 KB pages, and Google Play requires support for them
@@ -63,16 +63,17 @@ else()
 		-Wno-missing-braces -Wno-pointer-sign)
 endif()
 
-if(NOT ANDROID)
+# SDL2: the installed one, or downloaded and built in if there is none (always on Android)
+if(NOT ANDROID AND NOT ENDORFUN_STATIC_SDL2)
 	find_package(SDL2 CONFIG QUIET)
-	if(NOT SDL2_FOUND AND NOT ENDORFUN_FETCH_SDL2)
+	if(NOT SDL2_FOUND AND NOT CMAKE_CROSSCOMPILING)
 		find_package(PkgConfig QUIET)
 		if(PKG_CONFIG_FOUND)
 			pkg_check_modules(SDL2 IMPORTED_TARGET sdl2)
 		endif()
 	endif()
 endif()
-if(ANDROID OR (ENDORFUN_FETCH_SDL2 AND NOT TARGET SDL2::SDL2 AND NOT TARGET PkgConfig::SDL2))
+if(NOT TARGET SDL2::SDL2 AND NOT TARGET PkgConfig::SDL2)
 	message(STATUS "Fetching SDL2 release-2.32.10")
 	include(FetchContent)
 	if(ANDROID)
@@ -132,11 +133,9 @@ if(TARGET SDL2::SDL2 OR TARGET PkgConfig::SDL2)
 		target_compile_options(endorfun PRIVATE -Wall -Wno-unused)
 		target_link_libraries(endorfun PRIVATE m)
 		if(MINGW)
-			target_link_options(endorfun PRIVATE -static-libgcc)
+			target_link_options(endorfun PRIVATE -static-libgcc -static)
 		endif()
 	else()
 		target_compile_definitions(endorfun PRIVATE _CRT_SECURE_NO_WARNINGS)
 	endif()
-else()
-	message(STATUS "SDL2 not found: building only the game library")
 endif()

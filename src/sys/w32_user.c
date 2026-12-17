@@ -1,12 +1,10 @@
 /* w32_user.c: windows, messages and input for the port's Win32 layer.
  *
- * The screen buffer (w32_gdi.c) is the main window, its menu bar included; the port shows it in
- * its SDL window. Other top-level windows (the pop-ups and dialogs) lie over it in z-order,
- * child windows over their parents. Which window shows at each pixel is kept in an owner map:
- * drawing through a window's DC only reaches its own pixels (and its children's, unless it has
- * WS_CLIPCHILDREN), and the mouse goes to the window under it. Messages go through one queue;
- * SDL's events become the keyboard messages of the window with the focus and the mouse messages
- * of the window under the pointer. Dialogs and their controls are in w32_dialog.c.
+ * The screen buffer (w32_gdi.c) is the main window, menu bar included. Pop-ups and dialogs lie
+ * over it, children over their parents. An owner map records which window shows at each
+ * pixel: a window's DC only draws on its own pixels (and its children's, unless
+ * WS_CLIPCHILDREN), and the mouse goes to the window under it. SDL events become messages in
+ * one queue: keys to the focus window, the mouse to the window under the pointer.
  */
 #include <SDL.h>
 
@@ -163,15 +161,6 @@ void w32_client_rect_screen(HWND h, RECT *r)
         r->right = r->left;
     if (r->bottom < r->top)
         r->bottom = r->top;
-}
-
-void w32_window_origin(HWND hwnd, int *x, int *y)
-{
-    RECT r;
-
-    w32_client_rect_screen(hwnd, &r);
-    *x = r.left;
-    *y = r.top;
 }
 
 static void layout_changed(void) { owner_dirty = 1; }
@@ -624,15 +613,6 @@ BOOL w32_SetWindowPos(HWND h, HWND after, int x, int y, int w, int ht, UINT flag
     return TRUE;
 }
 
-BOOL w32_BringWindowToTop(HWND h)
-{
-    if (valid(h)) {
-        raise_top(top_level(h));
-        h->u.win.needs_paint = 1;
-    }
-    return TRUE;
-}
-
 BOOL w32_GetClientRect(HWND h, RECT *r)
 {
     RECT in;
@@ -850,7 +830,6 @@ HWND w32_SetFocus(HWND h)
 
 BOOL w32_SetWindowText(HWND h, LPCSTR text)
 {
-    extern void port_set_title(const char *);
     char *copy;
 
     if (!valid(h))
@@ -892,14 +871,6 @@ BOOL w32_InvalidateRect(HWND h, const RECT *r, BOOL erase)
         if (erase)
             h->u.win.needs_erase = 1;
     }
-    return TRUE;
-}
-
-BOOL w32_ValidateRect(HWND h, const RECT *r)
-{
-    (void)r;
-    if (valid(h))
-        h->u.win.needs_paint = 0;
     return TRUE;
 }
 
@@ -1089,11 +1060,10 @@ static HWND key_target(void)
     return valid(focus) ? focus : w32_main_window;
 }
 
-/* a key from the port (a gamepad, --press): as if typed */
 /* Alt and F10 open the menu bar, Alt and a letter one of its menus */
 static int alt_alone;
-/* the window has the focus: Alt+Tab to another program must not open the menu bar (SDL
- * sends Alt's release after the focus has gone, which looked like Alt pressed alone) */
+/* SDL sends Alt's release after Alt+Tab has taken the focus away: that must not open the
+ * menu bar */
 static int have_focus = 1;
 
 static int menu_key(WPARAM vk, int down)
@@ -1140,6 +1110,7 @@ static void key_event(WPARAM vk, int down, int repeat)
                     down ? (repeat ? 0x40000001 : 1) : 0xc0000001);
 }
 
+/* a key from the port (a gamepad, --press): as if typed */
 void w32_post_key(WPARAM vk, int down)
 {
     key_event(vk, down, 0);
@@ -1178,8 +1149,6 @@ BOOL w32_ReleaseCapture(void)
 }
 
 HWND w32_GetCapture(void) { return valid(capture) && !capture->u.win.destroyed ? capture : NULL; }
-
-void w32_close_droplists(HWND clicked);
 
 static void post_mouse(UINT msg, int x, int y, WPARAM keys)
 {
@@ -1393,7 +1362,21 @@ void w32_pump_events(void)
             break;
         case SDL_KEYDOWN:
         case SDL_KEYUP: {
+            static int swallow_up;  /* the key that switched full screen: its release too */
             WPARAM vk = vk_of(e.key.keysym.sym);
+            if (e.type == SDL_KEYDOWN && (e.key.keysym.sym == SDLK_F11 ||
+                                          (e.key.keysym.sym == SDLK_RETURN &&
+                                           (e.key.keysym.mod & KMOD_ALT)))) {
+                if (!e.key.repeat)
+                    port_toggle_fullscreen();
+                alt_alone = 0;
+                swallow_up = e.key.keysym.sym;
+                break;
+            }
+            if (e.type == SDL_KEYUP && (int)e.key.keysym.sym == swallow_up) {
+                swallow_up = 0;
+                break;
+            }
             if (!vk)
                 break;
             key_event(vk, e.type == SDL_KEYDOWN, e.key.repeat);
@@ -1510,19 +1493,6 @@ BOOL w32_PeekMessage(MSG *m, HWND h, UINT lo, UINT hi, UINT flags)
     return FALSE;
 }
 
-BOOL w32_GetMessage(MSG *m, HWND h, UINT lo, UINT hi)
-{
-    while (!w32_PeekMessage(m, h, lo, hi, PM_REMOVE))
-        SDL_Delay(5);
-    return m->message != WM_QUIT;
-}
-
-BOOL w32_WaitMessage(void)
-{
-    SDL_Delay(5);
-    return TRUE;
-}
-
 BOOL w32_TranslateMessage(const MSG *m) { (void)m; return FALSE; }
 
 LRESULT w32_DispatchMessage(const MSG *m)
@@ -1547,7 +1517,7 @@ int w32_TranslateAccelerator(HWND h, HACCEL a, MSG *m)
     /* ACCELTABLEENTRY: flags (FVIRTKEY 1, FSHIFT 4, FCONTROL 8, FALT 0x10, last 0x80), key, id */
     for (i = 0; (DWORD)(i + 1) * 8 <= a->u.rsrc.size; i++) {
         e = (const BYTE *)a->u.rsrc.data + i * 8;
-        if ((e[0] & 1) && (e[2] | e[3] << 8) == m->wParam && (e[0] & 0x1c) == mods) {
+        if ((e[0] & 1) && (WPARAM)(e[2] | e[3] << 8) == m->wParam && (e[0] & 0x1c) == mods) {
             w32_SendMessage(h, WM_COMMAND, (WPARAM)(e[4] | e[5] << 8) | 0x10000, 0);
             return 1;
         }
@@ -1648,7 +1618,6 @@ BOOL w32_DrawMenuBar(HWND h)
     return TRUE;
 }
 
-
 HACCEL w32_LoadAccelerators(HINSTANCE inst, LPCSTR name)
 {
     HACCEL a = w32_new(OBJ_ACCEL);
@@ -1670,13 +1639,10 @@ HCURSOR w32_LoadCursor(HINSTANCE inst, LPCSTR name)
 HCURSOR w32_SetCursor(HCURSOR c) { (void)c; return NULL; }
 
 /* While the game hides the cursor it steers with the mouse, re-centring it after each move:
- * the port then takes the mouse's relative motion (no warping, which some systems refuse) */
-
+ * the port uses relative mouse motion instead (some systems refuse warping). A dialog or menu
+ * opened meanwhile (the save prompt on Alt+F4, say) frees the mouse and shows the cursor. */
 static int modal_depth;
 
-/* The cursor shows, and the mouse is free, while the game shows it or a dialog, message
- * box or menu is open: one opened while the game steers (asking to save on Alt+F4, say)
- * would otherwise leave the mouse locked and the pointer hidden. */
 static void apply_cursor(void)
 {
     int hide = cursor_count < 0 && modal_depth == 0;
@@ -1718,8 +1684,6 @@ BOOL w32_GetCursorPos(POINT *p)
 
 BOOL w32_SetCursorPos(int x, int y)
 {
-    extern void port_warp_mouse(int, int);
-
     if (w32_main_window) {
         x -= w32_main_window->u.win.x;
         y -= w32_main_window->u.win.y;
@@ -1759,8 +1723,6 @@ int w32_GetSystemMetrics(int what)
 }
 
 BOOL w32_MessageBeep(UINT type) { (void)type; return TRUE; }
-
-/* The file dialogs: not yet (cancelled) */
 
 BOOL w32_WinHelp(HWND h, LPCSTR file, UINT cmd, DWORD data)
 {

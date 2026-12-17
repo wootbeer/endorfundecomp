@@ -1,25 +1,17 @@
 /* w32_dialog.c: dialogs and the standard controls, drawn by the port.
  *
- * Dialogs are made from the DIALOG templates in the player's ENDORF95.EXE, as Windows makes
- * them: dialog units are the System font's (8 x 16 pixels for 4 x 8 units), each item becomes
- * a child window of its class, the dialog procedure gets WM_INITDIALOG, and DialogBoxParam
- * runs a modal loop until EndDialog. IsDialogMessage gives the keyboard interface (Tab, the
- * arrows within a group, Enter for the default button, Escape for Cancel), which is also how a
- * gamepad drives them. The controls (buttons, check boxes, radio buttons, group boxes, static
- * text, list boxes with owner drawing, drop-down combo boxes, edit fields, scroll bars) are
- * drawn in the Windows 95 style with the port's font, in the colours the dialog procedure
- * gives through WM_CTLCOLOR*.
+ * Dialogs are built from the DIALOG templates in ENDORF95.EXE. Dialog units are the System
+ * font's (8 x 16 pixels for 4 x 8 units). IsDialogMessage gives the keyboard interface (Tab,
+ * arrows, Enter, Escape), which is also how a gamepad drives them. Controls are drawn in the
+ * Windows 95 style, in the colours the dialog gives through WM_CTLCOLOR*.
  */
+#include <ctype.h>
+
 #include <SDL.h>
 
 #include "w32_internal.h"
 #include "exe.h"
 
-#define FACE RGB(192, 192, 192)
-#define SHADOW RGB(128, 128, 128)
-#define HILITE RGB(255, 255, 255)
-#define DARK RGB(0, 0, 0)
-#define SELECTED RGB(0, 0, 128)
 #define SCROLL_W 16
 
 static HWND modal_stack[8];
@@ -429,9 +421,8 @@ static LRESULT button_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_SETFOCUS:
     case WM_KILLFOCUS:
-        if (msg == WM_KILLFOCUS && h->u.win.pushed) {
+        if (msg == WM_KILLFOCUS)
             h->u.win.pushed = 0;
-        }
         w32_InvalidateRect(h, NULL, TRUE);
         return 0;
     case WM_PAINT: {
@@ -505,8 +496,8 @@ static LRESULT static_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             if (h->u.win.disabled)
                 w32_SetTextColor(dc, SHADOW);
             {
-                /* the port's font is wider than Windows' dialog fonts: text that would not fit
-                 * the control is drawn in the small font instead of being cut off */
+                /* the port's font is wider than Windows': text that doesn't fit is drawn in
+                 * the small font instead of being cut off */
                 static HFONT small;
                 RECT need = r;
                 HFONT old = NULL;
@@ -585,7 +576,6 @@ static void list_free(HWND h)
 static int list_insert(HWND h, int at, LPARAM lp, int sorted)
 {
     const char *s = has_strings(h) ? (const char *)lp : "";
-    int i;
 
     if (sorted && has_strings(h)) {
         for (at = 0; at < h->u.win.nitems; at++)
@@ -602,8 +592,6 @@ static int list_insert(HWND h, int at, LPARAM lp, int sorted)
     h->u.win.nitems++;
     if (h->u.win.cursel >= at)
         h->u.win.cursel++;
-    for (i = 0; i < 0; i++)
-        ;
     w32_InvalidateRect(h, NULL, TRUE);
     return at;
 }
@@ -1525,7 +1513,6 @@ void w32_paint_nc(HWND h)
         c.left += 4;
         w32_SetBkMode(dc, TRANSPARENT);
         w32_SetTextColor(dc, HILITE);
-        dc->u.dc.font = NULL;
         {
             static struct w32_object bold;
             bold.type = OBJ_FONT;
@@ -1660,15 +1647,14 @@ static HWND make_dialog(const BYTE *tpl, HWND parent, DLGPROC proc, LPARAM lp)
         return NULL;
     dlg->u.win.dlgproc = proc;
     for (i = 0; i < n; i++) {
-        DWORD istyle, iex;
+        DWORD istyle;
         int ix, iy, icx, icy, id;
         char icls[64], itext[256];
         const char *c;
         unsigned extra;
 
         p = (const BYTE *)(((uintptr_t)p + 3) & ~(uintptr_t)3);
-        istyle = rd32(p);
-        iex = rd32(p + 4);
+        istyle = rd32(p);   /* then the extended style, unused */
         ix = (short)rd16(p + 8);
         iy = (short)rd16(p + 10);
         icx = (short)rd16(p + 12);
@@ -1685,7 +1671,6 @@ static HWND make_dialog(const BYTE *tpl, HWND parent, DLGPROC proc, LPARAM lp)
         p = skip_sz_or_ord(p, itext, sizeof itext);
         extra = rd16(p);
         p += 2 + extra;
-        (void)iex;
         w32_create_control(dlg, c, itext, istyle, du_x(ix), du_y(iy), du_x(icx), du_y(icy), id);
         if (istyle & WS_DISABLED) {
             HWND ctl = w32_GetDlgItem(dlg, id);
@@ -1709,15 +1694,6 @@ HWND w32_CreateDialogIndirectParam(HINSTANCE inst, LPCDLGTEMPLATE tpl, HWND pare
 {
     (void)inst;
     return make_dialog((const BYTE *)tpl, parent, proc, lp);
-}
-
-HWND w32_CreateDialogParam(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC proc, LPARAM lp)
-{
-    uint32_t size;
-    const void *tpl = exe_resource(RT_DIALOG, name, &size);
-
-    (void)inst;
-    return tpl ? make_dialog((const BYTE *)tpl, parent, proc, lp) : NULL;
 }
 
 INT_PTR w32_DialogBoxParam(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC proc, LPARAM lp)
@@ -1862,7 +1838,7 @@ LRESULT w32_DefDlgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 static int dialog_controls(HWND dlg, HWND *out)
 {
     HWND c;
-    int n = 0, i, j;
+    int n = 0, j;
 
     for (c = w32_next_window(NULL); c; c = w32_next_window(c))
         if ((c->u.win.style & WS_CHILD) && c->u.win.parent == dlg && n < 128) {
@@ -1871,7 +1847,6 @@ static int dialog_controls(HWND dlg, HWND *out)
             out[j] = c;
             n++;
         }
-    (void)i;
     return n;
 }
 
@@ -1936,9 +1911,8 @@ static int mnemonic_of(const char *t)
     return 0;
 }
 
-/* A mnemonic, as Windows takes it: the letter alone when the focus does not want characters,
- * or with Alt. A button with that underlined letter is clicked (a push button sends its
- * command); a static's moves the focus to the control after it. */
+/* A mnemonic (the letter alone, or with Alt): a button with that underlined letter is
+ * clicked; a static's moves the focus to the control after it. */
 static BOOL dialog_mnemonic(HWND dlg, int ch)
 {
     HWND c, to;
@@ -2067,20 +2041,6 @@ BOOL w32_CheckDlgButton(HWND dlg, int id, UINT check)
     return TRUE;
 }
 
-UINT w32_IsDlgButtonChecked(HWND dlg, int id)
-{
-    return (UINT)w32_SendMessage(w32_GetDlgItem(dlg, id), BM_GETCHECK, 0, 0);
-}
-
-BOOL w32_CheckRadioButton(HWND dlg, int first, int last, int id)
-{
-    int i;
-
-    for (i = first; i <= last; i++)
-        w32_CheckDlgButton(dlg, i, i == id);
-    return TRUE;
-}
-
 BOOL w32_SetDlgItemText(HWND dlg, int id, LPCSTR text)
 {
     return w32_SetWindowText(w32_GetDlgItem(dlg, id), text);
@@ -2089,24 +2049,6 @@ BOOL w32_SetDlgItemText(HWND dlg, int id, LPCSTR text)
 UINT w32_GetDlgItemText(HWND dlg, int id, LPSTR buf, int n)
 {
     return (UINT)w32_GetWindowText(w32_GetDlgItem(dlg, id), buf, n);
-}
-
-BOOL w32_SetDlgItemInt(HWND dlg, int id, UINT v, BOOL is_signed)
-{
-    char s[16];
-
-    snprintf(s, sizeof s, is_signed ? "%d" : "%u", v);
-    return w32_SetDlgItemText(dlg, id, s);
-}
-
-UINT w32_GetDlgItemInt(HWND dlg, int id, BOOL *ok, BOOL is_signed)
-{
-    char s[32];
-
-    w32_GetDlgItemText(dlg, id, s, sizeof s);
-    if (ok)
-        *ok = s[0] != 0;
-    return is_signed ? (UINT)atoi(s) : (UINT)strtoul(s, NULL, 10);
 }
 
 /* --- message boxes: a dialog made here ----------------------------------------------------- */
@@ -2160,6 +2102,34 @@ static void place_dialog(HWND dlg, int w, int h)
                    wr.bottom - wr.top, TRUE);
 }
 
+/* an empty modal box made here, with a caption */
+static HWND new_box(HWND owner, DLGPROC proc, const char *caption)
+{
+    BYTE tpl[64];
+    HWND dlg;
+
+    memset(tpl, 0, sizeof tpl);
+    tpl[0] = 0x80;          /* DS_MODALFRAME */
+    tpl[2] = 0xc0;          /* WS_CAPTION */
+    tpl[3] = 0x80;          /* WS_POPUP */
+    dlg = make_dialog(tpl, owner, proc, 0);
+    if (dlg)
+        w32_SetWindowText(dlg, caption);
+    return dlg;
+}
+
+/* the size text takes in the box, wrapped at 360 pixels */
+static void text_size(HWND dlg, const char *text, UINT fmt, RECT *r)
+{
+    HDC dc = w32_GetDC(dlg);
+
+    r->left = r->top = 0;
+    r->right = 360;
+    r->bottom = 0;
+    w32_DrawText(dc, text, -1, r, DT_CALCRECT | fmt);
+    w32_ReleaseDC(dlg, dc);
+}
+
 static INT_PTR CALLBACK msgbox_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     (void)lp;
@@ -2179,12 +2149,9 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
         {{IDABORT, "&Abort"}, {IDRETRY, "&Retry"}, {IDIGNORE, "&Ignore"}},
         {{IDYES, "&Yes"}, {IDNO, "&No"}, {IDCANCEL, "Cancel"}},
         {{IDYES, "&Yes"}, {IDNO, "&No"}}, {{IDRETRY, "&Retry"}, {IDCANCEL, "Cancel"}}};
-    BYTE tpl[64];
     HWND dlg, owner = h ? h : w32_main_window;
-    HDC dc;
     RECT tr;
     int set = (int)(type & MB_TYPEMASK), nb = 0, i, w, hgt, bw = 75, bh = 23;
-    INT_PTR result;
 
     fprintf(stderr, "message: %s: %s\n", caption ? caption : "", text ? text : "");
     if (set > 5)
@@ -2192,20 +2159,10 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
     for (i = 0; i < 3; i++)
         if (sets[set][i].label)
             nb++;
-    memset(tpl, 0, sizeof tpl);
-    tpl[0] = 0x80;          /* DS_MODALFRAME */
-    tpl[2] = 0xc0;          /* WS_CAPTION */
-    tpl[3] = 0x80;          /* WS_POPUP */
-    dlg = make_dialog(tpl, owner, msgbox_proc, 0);
+    dlg = new_box(owner, msgbox_proc, caption ? caption : "");
     if (!dlg)
         return IDOK;
-    w32_SetWindowText(dlg, caption ? caption : "");
-    dc = w32_GetDC(dlg);
-    tr.left = tr.top = 0;
-    tr.right = 360;
-    tr.bottom = 0;
-    w32_DrawText(dc, text ? text : "", -1, &tr, DT_CALCRECT | DT_WORDBREAK);
-    w32_ReleaseDC(dlg, dc);
+    text_size(dlg, text ? text : "", DT_WORDBREAK, &tr);
     w = tr.right + 40;
     if (w < nb * (bw + 8) + 32)
         w = nb * (bw + 8) + 32;
@@ -2219,8 +2176,7 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
                            (w - nb * (bw + 8) + 8) / 2 + i * (bw + 8), hgt - bh - 12, bw, bh,
                            sets[set][i].id);
     place_dialog(dlg, w, hgt);
-    result = run_modal(dlg, owner);
-    return (int)result;
+    return (int)run_modal(dlg, owner);
 }
 
 /* --- the port's About box (Help > About Endorfun Port...) ----------------------------------- */
@@ -2259,40 +2215,25 @@ void w32_about_port(HWND owner)
         "\n"
         "Also: SDL2, font8x8, stb_vorbis\n"
         "(see the licenses folder)";
-    BYTE tpl[64];
     HWND dlg;
-    HDC dc;
-    RECT tr;
-    int w, hgt, lw, bw = 75, bh = 23;   /* OK first: it has the focus */
+    RECT tr, lr;
+    int w, hgt, lw, bw = 75, bh = 23;
 
     if (!owner)
         owner = w32_main_window;
-    memset(tpl, 0, sizeof tpl);
-    tpl[0] = 0x80;          /* DS_MODALFRAME */
-    tpl[2] = 0xc0;          /* WS_CAPTION */
-    tpl[3] = 0x80;          /* WS_POPUP */
-    dlg = make_dialog(tpl, owner, about_proc, 0);
+    dlg = new_box(owner, about_proc, "About Endorfun Port");
     if (!dlg)
         return;
-    w32_SetWindowText(dlg, "About Endorfun Port");
-    dc = w32_GetDC(dlg);
-    tr.left = tr.top = 0;
-    tr.right = 360;
-    tr.bottom = 0;
-    w32_DrawText(dc, text, -1, &tr, DT_CALCRECT | DT_WORDBREAK);
-    lw = 0;
-    {
-        RECT lr = {0, 0, 0, 0};
-        w32_DrawText(dc, ABOUT_URL, -1, &lr, DT_CALCRECT | DT_SINGLELINE);
-        lw = lr.right + 24;
-    }
-    w32_ReleaseDC(dlg, dc);
+    text_size(dlg, text, DT_WORDBREAK, &tr);
+    text_size(dlg, ABOUT_URL, DT_SINGLELINE, &lr);
+    lw = lr.right + 24;
     w = tr.right + 40;
     if (w < lw + 40)
         w = lw + 40;
     hgt = 16 + tr.bottom + 12 + bh + 12 + bh + 12;
     w32_create_control(dlg, "static", text, WS_VISIBLE | SS_LEFT, 20, 16, tr.right + 4, tr.bottom,
                        -1);
+    /* OK first, so it gets the focus */
     w32_create_control(dlg, "button", "OK", WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_DEFPUSHBUTTON,
                        (w - bw) / 2, hgt - bh - 12, bw, bh, IDOK);
     w32_create_control(dlg, "button", ABOUT_URL, WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_PUSHBUTTON,

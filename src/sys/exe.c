@@ -1,5 +1,5 @@
-/* exe.c: the player's ENDORF95.EXE: checked, then its initialised data and resources are used
- * by the port. Nothing from it is in the repository. */
+/* exe.c: reads the player's ENDORF95.EXE: checks it, then gives the port its initialised data
+ * and resources. Nothing from it is in the repository. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +31,10 @@ static void sha1(const uint8_t *data, size_t len, uint8_t out[20])
     uint64_t bits = (uint64_t)len * 8;
     int i, k;
 
+    if (!buf) {
+        memset(out, 0, 20);
+        return;
+    }
     memcpy(buf, data, len);
     buf[len] = 0x80;
     for (k = 0; k < 8; k++)
@@ -88,6 +92,8 @@ int exe_open(const char *path, char *err, size_t errlen)
     image = (uint8_t *)malloc(image_size);
     if (!image || fread(image, 1, image_size, f) != image_size) {
         fclose(f);
+        free(image);
+        image = NULL;
         snprintf(err, errlen, "can't read %s", path);
         return 1;
     }
@@ -96,6 +102,8 @@ int exe_open(const char *path, char *err, size_t errlen)
     for (i = 0; i < 20; i++)
         sprintf(hex + 2 * i, "%02x", digest[i]);
     if (strcmp(hex, EXE_SHA1) != 0) {
+        free(image);
+        image = NULL;
         snprintf(err, errlen, "%s is not the ENDORF95.EXE this port knows (SHA-1 %s)", path, hex);
         return 1;
     }
@@ -149,7 +157,7 @@ void exe_data_load(void)
 
 /* --- resources ----------------------------------------------------------------------------- */
 
-static int name_matches(const uint8_t *dir, uint32_t entry_name, const char *name)
+static int name_matches(uint32_t entry_name, const char *name)
 {
     if ((uintptr_t)name < 0x10000)
         return !(entry_name & 0x80000000) && entry_name == (uint32_t)(uintptr_t)name;
@@ -157,7 +165,6 @@ static int name_matches(const uint8_t *dir, uint32_t entry_name, const char *nam
         const uint8_t *s = exe_ptr(rsrc_va + (entry_name & 0x7fffffff), 2);
         int n, i;
 
-        (void)dir;
         if (!s)
             return 0;
         n = u16(s);
@@ -188,7 +195,9 @@ static uint32_t find_entry(uint32_t off, const char *name, int any)
     n = u16(d + 12) + u16(d + 14);
     for (i = 0; i < n; i++) {
         const uint8_t *e = exe_ptr(rsrc_va + off + 16 + 8 * i, 8);
-        if (any || name_matches(d, u32(e), name))
+        if (!e)
+            return 0;
+        if (any || name_matches(u32(e), name))
             return u32(e + 4);
     }
     return 0;

@@ -60,7 +60,7 @@ The game C calls Windows by name; `src/sys/win32.h` maps every call to a `w32_` 
   with the mouse (it hides the cursor)
 - [x] Android (`android/`): SDL2 2.32.10's project, built in CI; an importer (document picker,
   folder or zip, copied into the app's storage, the EXE's SHA-1 checked); touch controls
-- [ ] Android tried on a device
+- [x] Android tried on a device
 - [x] file dialogs (`w32_filedlg.c`): Save Game As and Play Saved Game list the saved games in
   the user's `SAVES` folder; a new name is filled in, so a gamepad can save without typing
 - [x] scripted play-throughs: `--shot FILE@MS`, `--click`/`--rclick`/`--move X,Y@MS`,
@@ -91,15 +91,14 @@ repository):
 | Steering the cube with the mouse | works |
 | Dialog colours while a level's palette is on (static colours given to the game) | may differ from Windows; not compared |
 
-4. Matching (in progress: 453 of 590 functions match)
+4. Matching (in progress: 512 of 590 functions match)
 ------------------------------------------------------
 - [x] `docs/MATCHING.md`, `decomp/tools/match.py` (needs `MSVC_DIR` with Visual C++ 2.x and Wine)
 - [x] CL 9.00 of Visual C++ 2.0 (as the EXE's linker 2.50) runs under Wine; the game C compiles
   against its SDK through `decomp/match/include/win32.h`
 - [x] the flags: `cl /c /Ox` (`/O2` without string pooling and COMDATs; `docs/MATCHING.md`)
 - [x] relocated fields checked by target (globals, functions through the thunks, imports)
-- [x] `decomp/match/STATUS.md` written by `match.py --status`: 453 of 590 match (stubs.c,
-  memory.c, textsize.c all; game.c 95 of 110, wm_runtime.c 70 of 90, board.c 57 of 74)
+- [x] `decomp/match/STATUS.md` written by `match.py --status`: 512 of 590 match
 - [ ] the rest: the C of each differing function brought to the original's code
 - [x] the C run-time (0x0041e9c0 on) is Visual C++ 2.0's LIBC.LIB: `decomp/tools/crt.py` finds
   149 of its functions by their code
@@ -112,13 +111,13 @@ repository):
 5. Project
 ----------
 - [x] README, BUILDING, CHANGELOG, COPYING (GPL-3), `licenses/`
-- [x] CI (`.github/workflows/build.yml`): the game C built on Linux (sniper), Windows (MSVC),
-  MinGW and Android; `symbols.txt` and `prototypes.h` checked to be up to date
+- [x] CI (`.github/workflows/build.yml`): Linux (Steam Runtime), Windows (MinGW, Visual Studio)
+  and Android; the generated files checked to be up to date
+- [x] Releases from version tags, with a signed APK (`tools/release.sh` for local builds)
+- [x] 0.1, the first release
 
 Next
 ----
-1. Matching: bring the differing functions' C to the original's code, file by file (dib.c,
-   polygon.c, sound.c and matrix.c first: most of their functions differ); rerun
-   `match.py --status`.
-2. Android: try the APK on a device and a gamepad.
-3. Play through the dialogs and menus in the port and fix what differs from Windows.
+1. Matching: the 78 functions left, hardest last (`docs/MATCHING.md` ranks them).
+2. Reach the win screen and a Bonus Level in a scripted game to check them.
+3. Compare the dialog colours with Windows while a level's palette is on.

@@ -1,7 +1,6 @@
-/* w32_gdi.c: GDI for the port's Win32 layer: one 8-bit screen with a hardware palette, as on
- * the 256-colour displays Endorfun was made for. Palettes are realized into the hardware
- * palette (AnimatePalette changes it at once, the colour cycling's way); DIBs are drawn into the
- * screen through the selected palette. */
+/* w32_gdi.c: GDI for the port's Win32 layer: one 8-bit screen with a hardware palette, like
+ * the 256-colour displays Endorfun was made for. AnimatePalette changes the hardware palette at
+ * once, which is how the colour cycling works. */
 #include "w32_internal.h"
 
 int w32_screen_w, w32_screen_h;
@@ -130,9 +129,8 @@ BOOL w32_ResizePalette(HPALETTE p, UINT n)
     return TRUE;
 }
 
-/* As Windows does: only the palette's own entries (up to its size) whose flags have
- * PC_RESERVED change, to the new colours (their flags stay); the others are skipped, so a
- * caller may pass more entries than are animated (board_black_palette passes 491 from 10). */
+/* As in Windows, only entries with PC_RESERVED change (their flags stay), so a caller may pass
+ * more entries than are animated (board_black_palette passes 491 from 10). */
 BOOL w32_AnimatePalette(HPALETTE p, UINT start, UINT n, const PALETTEENTRY *e)
 {
     UINT i;
@@ -247,7 +245,6 @@ int w32_is_stock(HGDIOBJ o)
 
 HGDIOBJ w32_GetStockObject(int what)
 {
-
     if (what < 0 || what >= 20)
         return NULL;
     if (!stock[what]) {
@@ -371,21 +368,6 @@ int w32_GetDIBits(HDC dc, HBITMAP b, UINT start, UINT n, void *bits, BITMAPINFO 
     bi->bmiHeader.biSizeImage = (DWORD)(stride * b->u.bmp.height);
     if (bits)
         memcpy(bits, b->u.bmp.bits + stride * start, stride * n);
-    return (int)n;
-}
-
-int w32_SetDIBits(HDC dc, HBITMAP b, UINT start, UINT n, const void *bits, const BITMAPINFO *bi,
-                  UINT usage)
-{
-    size_t stride;
-
-    (void)dc;
-    (void)bi;
-    (void)usage;
-    if (!b)
-        return 0;
-    stride = (size_t)((b->u.bmp.width * b->u.bmp.bpp / 8 + 3) & ~3);
-    memcpy(b->u.bmp.bits + stride * start, bits, stride * n);
     return (int)n;
 }
 

@@ -1,117 +1,140 @@
-# Endorfun Decomp and Port
+Endorfun Decomp
+===============
 
-A decompile of **Endorfun** (Onesong Partners / Time Warner Interactive, 1995, Windows) into C,
-working toward a byte-matching rebuild of `ENDORF95.EXE` and a native port to Windows, Linux, the
-Steam Deck and Android.
+Endorfun (1995, Windows) decompiled to C and ported to Windows, Linux, Steam Deck and Android.
 
-Unofficial fan project, not affiliated with the rights holders. **No game files are included**,
-and nothing taken from them (art, sounds, levels, code or data bytes) is in this repository. You
-need your own copy of the game.
+You will need the game files from a licensed copy in order to play it.
 
-**Status: work in progress.** All 590 of the game's functions are in C (see
-[docs/PLAN.md](docs/PLAN.md)). The port builds for Linux and Windows and plays: the menus and
-dialogs come from your EXE, and levels run. An Android project builds in CI (not yet tried on a
-device). Byte matching is next.
+Unofficial fan project, not affiliated with the rights holders. **No game data is included.**
 
-## Features
-- **Runs natively** on Windows, Linux, the Steam Deck and Android, no Windows 95 needed
-- The 3D board and rolling cube drawn by the original's own renderer, scaled to any window
-- The original's music loops and sound effects, mixed by the port; the CD's music from your
-  rips of its audio tracks
-- Gamepads and touch besides the keyboard and mouse
-- The original's menus and dialogs, drawn by the port from the game's own resources
+What's new in each release is in [CHANGELOG.md](CHANGELOG.md).
 
-## Download
-Nothing to download yet. Builds will appear under Releases once the port runs.
+Features
+--------
+- Runs on Windows, Linux, Steam Deck and Android, no Windows 95 needed
+- Window or full screen, scaled to fit
+- Game controllers with no setup, including handhelds like the Steam Deck
+- Touch controls on Android, with finger-sized menus
+- The CD's music from your own rips of its audio tracks
+- The game's menus and dialogs, drawn from your copy of the game
+- The whole game decompiled to readable C, 512 of 590 functions matching the original byte for byte
 
-## Steam Deck and Linux
-Planned: a `linux-x64` build made in the Steam Runtime (sniper), started from Steam with "Add a
-Non-Steam Game", the game files in its `gamefiles` folder.
+Game Files
+----------
+You need the Windows 95 version from the Endorfun CD. Copy these from the CD:
+- `ENDORF95.EXE`, `ENDORFUN.BVW`, `ENDOISMS.TXT`
+- the `ART`, `ELVRL`, `RLOOPS` and `SFX` folders
 
-## Game Files
-The target is the Windows 95 version from the Endorfun CD. Copy the CD's contents into the
-`gamefiles` folder next to the program (keep the `ART`, `ELVRL`, `RLOOPS` and `SFX` folders):
-
-| File | SHA-1 |
-|---|---|
-| ENDORF95.EXE | `24262a44ea1ab6dca1808834865c2341eee74fdc` |
-| ENDORFUN.EXE (Windows 3.1 version, for reference) | `dc2f433b8707e96844ffd8e4231deef035ba0f47` |
-| CD_EFUN.EXE (the CD's launcher, not needed) | `964e53a4f80287c64ba592a8dcf0aecb4f1a869c` |
-| ENDORFUN.BVW | `8a00daf7428f5b8e4cb69cd21874a0d70f818dbf` |
-| ENDOISMS.TXT | `f2a4dfe9d8c96d9a94462e3da42475c40a13bab1` |
-
-`python3 decomp/tools/eftool.py check` checks the two programs. The port reads its tables,
-menus, dialogs and strings from your `ENDORF95.EXE` at start-up, so it must be there.
+The port checks `ENDORF95.EXE` (SHA-1 `24262a44ea1ab6dca1808834865c2341eee74fdc`) and reads
+the game's menus, dialogs and tables from it.
 
 ### CD music
-The CD's music is in its audio tracks. To hear it, rip them (any CD ripper) to Ogg Vorbis or
-WAV and put them in a `MUSIC` folder in `gamefiles` (or in the port's user folder), named by
-track number: `TRACK02.OGG`, `TRACK03.OGG`, ... (track 1 is the data track; `.WAV` works too,
-any letter case). Without them the game plays as it does with no CD in the drive.
+The music is in the CD's audio tracks. To hear it, rip them to Ogg Vorbis or WAV and put them in
+a `MUSIC` folder with the game files, named by track number: `TRACK02.OGG`, `TRACK03.OGG` and
+so on (track 1 is the data track). Then choose CD music when you start a game. By default
+the game plays its own music loops, which need no CD.
 
-## Controls
-The original's:
+Windows and Linux
+-----------------
+Unzip the release and put the game files next to `endorfun`, or in a `gamefiles` or `Endorfun`
+folder next to it. You can also give the folder: `endorfun --game path/to/Endorfun`.
 
+F11 or Alt+Enter switches full screen. `--fullscreen` starts in full screen.
+
+Settings, saved games and high scores are kept in your user folder, so the game folder can be
+read only:
+- Windows: `%APPDATA%\EndorfunDecomp\Endorfun`
+- Linux: `~/.local/share/EndorfunDecomp/Endorfun`
+
+The Linux build is made in Valve's Steam Runtime, so it runs on most distros from 2019 on.
+
+Steam Deck
+----------
+1. In Desktop Mode, unzip `endorfun-0.1-linux-x86_64.tar.gz` somewhere, for example `~/Games/Endorfun`.
+2. Put the game files in a `gamefiles` folder next to `endorfun`.
+3. In Steam, **Add a Non-Steam Game**, browse to `endorfun` and add it. `endorfun.png` can be used as its icon.
+4. Go back to Game Mode and play.
+
+It starts in full screen and the Deck's controls work as a controller.
+
+Android
+-------
+Install the APK and open Endorfun. The first time, it asks for the game files: choose the CD's
+folder, a copy of it, or a zip of it. The files are copied into the app.
+To pick other files later, long-press the icon and choose **Change game files**.
+
+Back is Esc. A controller works too.
+
+Controls
+--------
 | | Keyboard | Mouse |
 |---|---|---|
 | Roll the cube | Arrow keys (set in Options > Keyboard Controls) | Move the mouse while playing |
-| Start or go on playing | Enter | |
+| Start or go on playing | Enter | Click |
 | Stop playing | Esc, Space | |
 | Menus | Alt, F10, Alt and a letter | Click the menu bar |
 
-Gamepad (any SDL game controller):
+Controller:
 
 | | Button |
 |---|---|
-| Roll the cube; menus and dialogs | D-pad, left stick |
-| Start or go on playing; OK | A, Start |
-| Stop playing; Cancel | B |
+| Roll the cube, move in menus and dialogs | D-pad, left stick |
+| Start or go on playing, OK | A, Start |
+| Stop playing, Cancel | B |
 | Menu bar | Back |
 | Select New Game (F2) | X |
 | Resume Game (F3) | Y |
-| Dialog fields | LB, RB (Shift+Tab, Tab) |
+| Next or previous field in dialogs | RB, LB |
 
-While the game steers with the mouse it hides the cursor; the port then reads the mouse's
-relative motion.
+Touch (Android): tap and drag work as the mouse in the menus and dialogs. While playing, drag
+from where you touch to roll the cube that way, and tap to start or go on.
 
-Touch (Android): tap and drag work as the mouse in the menus and dialogs; while the game steers
-with the mouse, drag from where you touch to roll the cube that way and tap to start or go on.
-The Back button is Esc.
+Building
+--------
+    cmake -S . -B build
+    cmake --build build --config Release
 
-## Android
-The app asks for the game files on first start: pick the CD's folder or a zip of its contents
-(the document picker). It copies `ENDORF95.EXE`, `ENDORFUN.BVW`, `ENDOISMS.TXT`, the `ART`,
-`ELVRL`, `RLOOPS` and `SFX` folders and, if there, `MUSIC\TRACKnn.OGG`/`.WAV` into its own
-storage, and checks the EXE's SHA-1 (above). The setup screen can be opened again from the
-app's shortcut to import again.
+SDL2 is downloaded and built in if it isn't installed. More in [BUILDING.md](BUILDING.md),
+including Android, the byte-matching build and `-DENDORFUN_ORIGINAL=ON`, which plays exactly
+as the original did.
 
-## Settings
-The original keeps its options in `Endorfun.ini` in the Windows directory (section `Endorfun
-Options`) and the window's place in `Endorfun.ini` next to the program. The port will keep both
-next to the program. See [docs/FORMATS.md](docs/FORMATS.md).
+`tools/release.sh` makes the release packages:
+- Linux: built in the Steam Runtime if Docker or Podman is installed
+- Windows: needs MinGW-w64
+- Android: needs `ANDROID_HOME`
 
-## Building
-See [BUILDING.md](BUILDING.md).
+Releases
+--------
+GitHub builds every push. Pushing a version tag (`v0.1`, the same as the `VERSION` file) also
+publishes a release with the Linux, Windows and signed Android builds, and that version's part
+of the changelog. The APK is signed with these repository secrets (Settings > Secrets and
+variables > Actions):
+- `ENDORFUN_KEYSTORE_BASE64`: the .jks file in base64
+- `ENDORFUN_KEYSTORE_PASSWORD`, `ENDORFUN_KEY_ALIAS`, `ENDORFUN_KEY_PASSWORD`
 
-## Decomp
-The C follows the original EXE function by function, one file per original object file, in the
-same order, each function marked with its address. The original's bugs are kept and marked
-`BUG:`. See [docs/DECOMP.md](docs/DECOMP.md) for the tools, [docs/NOTES.md](docs/NOTES.md) for
-what was learnt, and [docs/MATCHING.md](docs/MATCHING.md) for the byte-matching build.
+Source
+------
+- `src/game`: the decompiled game, one file per original object file, each function marked
+  with its address. The original's bugs are kept and marked `BUG:`. The port's few changes
+  are marked `#ifndef MATCHING`
+- `src/sys`: the port's Windows layer on SDL2: windows, drawing, menus, dialogs, sound
+- `android`: the Android app
+- `decomp`: the tools to study the EXE and to check the byte matching. See
+  [docs/DECOMP.md](docs/DECOMP.md) and [docs/MATCHING.md](docs/MATCHING.md)
 
-## Credits
+The tag `decomp-512` is the decompilation before the port changed anything about how the game
+plays.
+
+Credits
+-------
 - Onesong Partners and Time Warner Interactive, for the original game
-- In the original: the Cinematronics graphics driver and allocator (as in 3D Pinball for
-  Windows), Microsoft's DIB sample code, and window code generated by Blue Sky Software's
-  WindowsMAKER
-- [SDL2](https://libsdl.org/): window, input and sound (port)
-- [font8x8](https://github.com/dhepper/font8x8) by Daniel Hepper (public domain, from the IBM
-  VGA font): the port's text
-- [stb_vorbis](https://github.com/nothings/stb) by Sean Barrett (public domain or MIT): the
-  CD music rips
+- [SDL2](https://libsdl.org/)
+- [font8x8](https://github.com/dhepper/font8x8) by Daniel Hepper (public domain)
+- [stb_vorbis](https://github.com/nothings/stb) by Sean Barrett (public domain or MIT)
 
-Their licenses are in [licenses/](licenses).
+Their licenses are in [licenses](licenses).
 
-## License
-The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property
-of its rights holders.
+License
+-------
+The project's own code is GPL-3.0, see [COPYING](COPYING). The game itself belongs to its
+rights holders.

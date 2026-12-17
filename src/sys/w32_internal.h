@@ -117,18 +117,23 @@ struct w32_object {
 
 HANDLE w32_new(int type);
 
+/* the Windows 95 colours of dialogs and menus */
+#define FACE RGB(192, 192, 192)
+#define SHADOW RGB(128, 128, 128)
+#define HILITE RGB(255, 255, 255)
+#define DARK RGB(0, 0, 0)
+#define SELECTED RGB(0, 0, 128)
+
 /* the screen: 8-bit pixels and the hardware palette (w32_gdi.c) */
 extern int w32_screen_w, w32_screen_h;
 extern BYTE *w32_screen;
 extern PALETTEENTRY w32_syspal[256];
 extern int w32_screen_dirty;
 void w32_screen_resize(int w, int h);
-void w32_window_origin(HWND hwnd, int *x, int *y);
 BYTE w32_nearest(COLORREF c);
 /* text in the port's font (w32_gdi.c) */
 int w32_text_width(HDC dc, const char *text, int n);
 int w32_line_height(HDC dc);
-void w32_draw_chars(HDC dc, int x, int y, const char *text, int n);
 void w32_fill(HDC dc, const RECT *r, COLORREF c);
 void w32_frame3d(HDC dc, const RECT *r, int sunken);
 int w32_is_stock(HGDIOBJ o);
@@ -142,6 +147,7 @@ void w32_pump_events(void);
 void w32_post_key(WPARAM vk, int down);  /* a key, as from the keyboard (--press, gamepads) */
 void w32_post_click(int x, int y, int right); /* a click (--click) */
 void port_resize(int w, int h);           /* the main window's new size (port_main.c) */
+void port_toggle_fullscreen(void);    /* F11, Alt+Enter (port_main.c) */
 void port_window_resized(int w, int h);  /* the SDL window was resized to w x h pixels */
 void w32_post_move(int x, int y);         /* the pointer moved (--move) */
 void w32_post_char(int c);               /* a typed character (--type) */
@@ -153,6 +159,7 @@ void w32_client_rect_screen(HWND h, RECT *r);  /* the client area in screen-buff
 void w32_window_rect_buffer(HWND h, RECT *r);  /* the window in screen-buffer pixels */
 void w32_nc_insets(HWND h, RECT *in);
 void w32_about_port(HWND owner);   /* Help > About Endorfun Port... */
+void w32_close_droplists(HWND clicked);
 HWND w32_create_control(HWND dlg, const char *cls, const char *text, DWORD style, int x, int y,
                         int w, int h, int id);
 LRESULT w32_control_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
@@ -181,5 +188,7 @@ int w32_list_dir(const char *winpattern, char ***names);
 /* the port's frontend (port_main.c) */
 void port_present(void);
 void port_check_quit(void);
+void port_set_title(const char *t);
+void port_warp_mouse(int x, int y);
 
 #endif
