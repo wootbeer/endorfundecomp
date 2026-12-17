@@ -1,16 +1,13 @@
 /* files.c: paths, level sets, options, saved games, high scores (0x0040ef40-0x00411350, one
  * object).
  *
- * Files are found from the directory of the program. On a CD whose file system mangled the
- * names ('!' and '-' are not ISO 9660 characters), path_join turns '!' into 'X' and '-' into
- * '_' in file names. The options are in Endorfun.ini in the Windows directory; the board
- * views in ENDORFUN.BVW. File formats: docs/FORMATS.md.
+ * Files are found from the program's directory. For CDs whose file system mangled the names,
+ * path_join turns '!' into 'X' and '-' into '_'. The options are in Endorfun.ini in the
+ * Windows directory, the board views in ENDORFUN.BVW. See docs/FORMATS.md.
  */
 #include "endorfun.h"
 
-/* remove() takes the game's Windows path (W:\...). The port maps it to a host path first, as
- * its file functions do (src/sys/w32_kernel.c); the matching build calls remove() as the EXE
- * did. */
+/* The port maps the game's Windows path to a host path first (src/sys/w32_kernel.c). */
 #ifdef MATCHING
 #define files_remove(path) remove(path)
 #else

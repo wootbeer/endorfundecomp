@@ -1,9 +1,7 @@
 /* view3d.c: the camera and the perspective projection (0x00407ff0-0x00408630, one object).
  *
- * The view transform lives in view_matrix: a look-at matrix (translate the eye to the origin,
- * turn about x then y so the line of sight is the z axis, then about z so "up" is up), to
- * which the board view's own rotations are added by view_rotate. Points are then projected
- * with a pin-hole camera of focal length view_focal, the screen centre at (view_cx, view_cy).
+ * view_matrix is a look-at matrix plus the board view's own rotations (view_rotate). Points
+ * are projected with focal length view_focal around (view_cx, view_cy).
  */
 #include "endorfun.h"
 

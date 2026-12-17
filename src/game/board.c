@@ -1,14 +1,9 @@
 /* board.c: the 3D board and the cube (0x00404b90-0x004074a0, one object).
  *
- * The board is 11 x 11 squares in the XY plane, each square a top quad and an inner quad (the
- * "solid board squares" option draws the full square), projected through the current board
- * view (rotation, field of view, distance: ENDORFUN.BVW) and filled into the background bitmap
- * (title.lbm, 640 x 480) with polygon.c. The cube is 8 points and 6 faces, rolled by rotating
- * its points a quarter turn in steps, its faces textured from texture.lbm. The palette's
- * colour-cycling ranges (the ILBM CRNG chunks) are animated here too.
- *
- * Functions this file calls that are not named yet are left as sub_XXXXXX (their address);
- * likewise g_XXXXXX for globals of other files.
+ * The board is 11 x 11 squares, each a top quad and a smaller inner quad (the full square when
+ * "solid" is on), drawn through the current board view (ENDORFUN.BVW) into the background
+ * bitmap with polygon.c. The cube is 8 points and 6 textured faces, rolled a quarter turn in
+ * steps. The palette's colour cycling (ILBM CRNG ranges) is here too.
  */
 #include "endorfun.h"
 
@@ -92,9 +87,9 @@
 /* 0x004345c4 */ int palette_cycling_on EXE_DATA(0x004345c4);
 /* 0x004345c8 */ BoardFitPoint board_fit_points[12] EXE_DATA(0x004345c8);
 
-/* 0x00404b90: take an ILBM's palette (6 bits a component), keep it as the base, and make it
- * the display's (the second argument is not used). On a 16-colour display, entries 204 on get the 6 primary colours and, from
- * 210, 6 entries for each of them (the colour, its light and grey shades). */
+/* 0x00404b90: take an ILBM's palette (6 bits a component) as the base palette and make it the
+ * display's (the second argument is not used). On a 16-colour display, entries 204-209 get the
+ * 6 primary colours and 210 on get 6 shades of each. */
 int board_set_palette(const BYTE *rgb, int unused)
 {
     RGBQUAD q[256];
@@ -609,8 +604,8 @@ int board_tick(int ms)
         if (--cube_steps_left) {
             cube_angle += cube_angle_step;
         } else {
-            /* the roll is over: the cube is on its new square. (cube_row and cube_col are
-             * declared before cube_row_to and cube_col_to so that CL loads them first.) */
+            /* the roll is over. (cube_row/cube_col are declared before cube_row_to/cube_col_to
+             * so that CL loads them first.) */
             cube_angle = 0;
             if (cube_roll_y) {
                 if (cube_row != cube_row_to) {
@@ -1293,7 +1288,11 @@ Texture *board_make_texture(GBitmap *bmp, int x, int y, Texture *tex)
     int skip;
 
     if (!tex) {
+#ifdef MATCHING
         tex = (Texture *)malloc(25);
+#else
+        tex = (Texture *)malloc(sizeof(Texture));   /* 25 is the 32-bit size: too small on 64-bit */
+#endif
         if (!tex)
             return NULL;
         tex->x = 64;

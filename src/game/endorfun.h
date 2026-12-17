@@ -1,10 +1,9 @@
 /* endorfun.h: types, data and functions of the game (src/game).
  *
- * Offsets in the comments are those of the original structures. Structures read from or
- * written to files have fixed-size fields; the others hold pointers and so differ in size
- * on 64-bit systems, which does not matter to the game.
+ * Offsets in the comments are the original's. Structures kept in files have fixed-size
+ * fields; the others hold pointers and are bigger on 64-bit systems, which is fine.
  *
- * The prototypes at the end are made by decomp/tools/symbols.py protos from the C files.
+ * prototypes.h is made by decomp/tools/symbols.py protos.
  */
 #ifndef ENDORFUN_H
 #define ENDORFUN_H
@@ -190,12 +189,11 @@ typedef struct SoundEffect {
 
 /* --- data from the program ----------------------------------------------------------------- */
 
-/* Tables of initialised data that are not written out here (the repository holds nothing
- * taken from the game) are filled at start-up from the player's own ENDORF95.EXE by the
- * port's exe_data_load(); EXE_DATA marks them with their address. */
+/* EXE_DATA(addr) marks initialised data that is not in the repository. The port reads it
+ * from the player's own ENDORF95.EXE at start-up (exe_data_load). */
 #define EXE_DATA(addr)
 
-/* main.c (not decompiled yet) */
+/* main.c */
 extern HINSTANCE main_hinstance;     /* 0x00435f98 */
 extern HWND main_hwnd;               /* 0x00435f9c */
 

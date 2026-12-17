@@ -8,6 +8,7 @@
     symbols.py missing  list the game functions of decomp/functions.txt not yet in C
     symbols.py protos   write src/game/prototypes.h: the functions and data each file
                         defines (non-static)
+    symbols.py port     write src/sys/gen_exe_data.c and src/sys/gen_pending.c for the port
 
 eftool.py reads symbols.txt too, so listings show the names.
 """
@@ -55,7 +56,6 @@ def scan():
             for m in ADDR.finditer(line):
                 addr = int(m.group(1), 16)
                 rest = re.sub(r'\s*EXE_DATA\([^)]*\)', '', line[m.end():]).strip()
-                kind = None
                 if rest:
                     v = VAR.match(rest)
                     if v and '(' not in rest.split('=')[0]:
@@ -74,8 +74,7 @@ def scan():
                         continue
                     f = FUNC.match(s)
                     if f:
-                        kind = 'func'
-                        syms[addr] = (f.group(1), kind, os.path.basename(path))
+                        syms[addr] = (f.group(1), 'func', os.path.basename(path))
                     break
     return syms
 
@@ -141,7 +140,6 @@ DEF = re.compile(r'^(?!static\b)([A-Za-z_][\w \t\*]*?\b[A-Za-z_]\w*\s*\([^;{]*\)
 ONELINE = re.compile(r'^(?!static\b)([A-Za-z_][\w \t\*]*?\b[A-Za-z_]\w*\s*\([^;{]*\))\s*\{.*\}\s*(/\*.*\*/)?\s*$')
 GLOBAL = re.compile(r'^/\*\s*0x[0-9a-fA-F]{8}\s*\*/(?!\s*extern\b|\s*static\b)\s*(.*?)\s*(=.*|;.*)$')
 
-
 PROTOS_FIRST = re.compile(r'/\*\s*protos-first:\s*([\w\s]*?)\s*\*/')
 PROTOS_SKIP = re.compile(r'/\*\s*protos-skip:\s*([\w\s]*?)\s*\*/')
 
@@ -154,12 +152,8 @@ def decl_name(decl):
 
 
 def order_decls(decls, text, path):
-    """A C file's declarations in the order its directives ask for.
-
-    cl 9.00 picks registers by the order and number of the symbols declared before a function
-    (docs/MATCHING.md), so the matching build can need a file's declarations in another order
-    than its definitions', or a file-local global left out of prototypes.h (declared by its
-    definition alone, as the original's own C files did). In the C file:
+    """A file's declarations in the order its directives ask for. cl 9.00 picks registers by
+    the order and number of symbols declared before a function (docs/MATCHING.md). In the C file:
         /* protos-first: NAME NAME ... */   these first, in this order
         /* protos-skip: NAME NAME ... */    these not at all (only that file may use them)
     """
@@ -187,11 +181,9 @@ def protos():
             if g and '(' not in g.group(1):
                 decls.append('extern %s;' % g.group(1))
             o = ONELINE.match(line)
-            if o:
-                decls.append('%s;' % o.group(1))
             m = DEF.match(line)
             if o:
-                pass
+                decls.append('%s;' % o.group(1))
             elif m and i + 1 < len(lines) and lines[i + 1].startswith('{'):
                 decls.append('%s;' % m.group(1))
             elif line and not line.startswith((' ', '\t', '/', '#', '}', '{')) and \

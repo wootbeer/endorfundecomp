@@ -24,50 +24,6 @@ sys.path.insert(0, HERE)
 DEFAULT_FLAGS = ['/Ox']    # /O2 less /Gf /Gy: see docs/MATCHING.md
 
 
-def find_symbol(name):
-    for line in open(os.path.join(ROOT, 'decomp', 'symbols.txt')):
-        parts = line.split()
-        if len(parts) >= 3 and parts[2] == name:
-            return int(parts[0], 16)
-    raise SystemExit('%s is not in decomp/symbols.txt' % name)
-
-
-def coff_function(obj, name):
-    """The bytes of a function in a COFF object, and the offsets of its relocations."""
-    d = open(obj, 'rb').read()
-    nsect, = struct.unpack_from('<H', d, 2)
-    symptr, nsym = struct.unpack_from('<II', d, 8)
-    opt, = struct.unpack_from('<H', d, 16)
-    strtab = symptr + nsym * 18
-    sects = []
-    for i in range(nsect):
-        o = 20 + opt + 40 * i
-        size, raw, rel, _, nrel = struct.unpack_from('<IIIIH', d, o + 16)
-        sects.append((d[raw:raw + size], [struct.unpack_from('<I', d, rel + 10 * k)[0]
-                                           for k in range(nrel)]))
-    syms = []
-    i = 0
-    while i < nsym:
-        o = symptr + 18 * i
-        raw = d[o:o + 8]
-        if raw[:4] == b'\0\0\0\0':
-            off, = struct.unpack_from('<I', raw, 4)
-            sname = d[strtab + off:d.index(b'\0', strtab + off)].decode()
-        else:
-            sname = raw.rstrip(b'\0').decode()
-        value, sec = struct.unpack_from('<Ih', d, o + 8)
-        naux = d[o + 17]
-        syms.append((sname, value, sec))
-        i += 1 + naux
-    for sname, value, sec in syms:
-        if sname in (name, '_' + name) and sec > 0:
-            code, rels = sects[sec - 1]
-            ends = sorted(v for s, v, k in syms if k == sec and v > value)
-            end = ends[0] if ends else len(code)
-            return code[value:end], [r - value for r in rels if value <= r < end]
-    raise SystemExit('%s not found in %s' % (name, obj))
-
-
 def symbols(all_kinds=False):
     out = {}
     for line in open(os.path.join(ROOT, 'decomp', 'symbols.txt')):
@@ -137,7 +93,7 @@ def trim_filler(code):
     """The function without the alignment filler cl puts after it (int 3 or lea/mov no-ops)."""
     fillers = [b'\xcc', b'\x90', b'\x8b\xc0', b'\x8d\x49\x00', b'\x8d\x64\x24\x00',
                b'\x8d\xa4\x24\x00\x00\x00\x00', b'\x8d\x9b\x00\x00\x00\x00',
-               b'\x05\x00\x00\x00\x00', b'\x8d\x49\x00']
+               b'\x05\x00\x00\x00\x00']
     changed = True
     while changed:
         changed = False

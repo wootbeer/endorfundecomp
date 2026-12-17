@@ -1,9 +1,7 @@
 /* sound.c: music loops, sound effects and the CD (0x0040e370-0x0040ece0, one object).
  *
- * Sound mode (Options menu): 0 plays the music loops from RLOOPS (one looping WAV picked by
- * the game, played with sndPlaySound from memory), 1 is silence, 2 plays the effects from
- * SFX (all 17 loaded at once). The CD player code (MCI "cdaudio", tracks timed in TMSF) is
- * here too: it is used for the CD tracks of the Win16 release.
+ * Sound mode (Options menu): 0 music loops from RLOOPS, 1 silence, 2 effects from SFX. The
+ * MCI CD player code is for the Win16 release's CD tracks.
  */
 #include "endorfun.h"
 
@@ -302,8 +300,7 @@ void sound_stop(void)
 
 /* protos-skip: sound_replay_loop */
 #ifndef MATCHING
-/* port: start the last loop again (the title's or an end screen's, which losing the focus
- * stopped; see main_wnd_proc's WM_ACTIVATEAPP) */
+/* port: start the last loop again (see main_wnd_proc's WM_ACTIVATEAPP) */
 void sound_replay_loop(void)
 {
     if (sound_mode == 0 && loop_data) {

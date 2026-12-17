@@ -1,7 +1,6 @@
-/* dib.c: device-independent bitmap helpers. This is Microsoft's DIB.C sample from the Windows
- * SDK (the ShowDIB/DIBView samples), compiled in whole; the game only calls DibSetUsage and
- * CreateDib. A packed DIB here is a BITMAPINFOHEADER, its colour table, then the bits, in one
- * global block. */
+/* dib.c: Microsoft's DIB.C sample from the Windows SDK, compiled whole. The game only calls
+ * DibSetUsage and CreateDib. A packed DIB is a BITMAPINFOHEADER, its colour table, then the
+ * bits, in one global block. */
 #include "endorfun.h"
 
 #define DIB_NUM_COLORS(bi) ((bi)->biClrUsed == 0 && (bi)->biBitCount <= 8 ? 1 << (bi)->biBitCount : (int)(bi)->biClrUsed)

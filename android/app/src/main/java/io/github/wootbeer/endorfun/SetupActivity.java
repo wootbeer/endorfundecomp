@@ -83,7 +83,7 @@ public class SetupActivity extends Activity {
             String[] parts = path.replace('\\', '/').toUpperCase(Locale.ROOT).split("/");
             String n = parts[parts.length - 1];
             String parent = parts.length > 1 ? parts[parts.length - 2] : "";
-            if (n.isEmpty() || n.endsWith(".PART"))
+            if (n.isEmpty() || n.equals(".") || n.equals("..") || n.endsWith(".PART"))
                 return null;
             for (String d : FOLDERS)
                 if (d.equals(parent))

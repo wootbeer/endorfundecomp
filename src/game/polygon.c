@@ -1,12 +1,10 @@
 /* polygon.c: Cinematronics' scan-line polygon filler (the Win16 build's asserts name the file).
  *
- * Polygons of up to four points are scanned into an edge table, one entry per screen row, then
- * filled with a colour, copied from another buffer of the same size, or texture-mapped (four
- * points only: each edge walks one side of the texture, affine, 16.16 fixed point). Used for the
- * board squares and the faces of the cube.
+ * Polygons of up to 4 points are scanned into an edge table (one entry per row), then filled
+ * with a colour, copied from another buffer, or texture-mapped (4 points only: affine, 16.16
+ * fixed point). Used for the board squares and the cube's faces.
  *
- * The original's inner loops are inline assembler (`__asm` blocks: they force an ebp frame and
- * `push edi` / `rep stosb`); here they are plain C that does the same.
+ * The original's inner loops are inline assembler; here they are plain C.
  */
 #include "endorfun.h"
 
@@ -52,13 +50,11 @@ void poly_set_clip(RECT_I *clip)
     poly_clip_ymax = clip->h + clip->y - 1;
 }
 
-/* 0x00402740: one point of an edge on row y. The first point of a row is kept; a second one
- * makes the span, in left-to-right order; later ones widen it. Rows outside the clip are
- * dropped (note: the last clip row, poly_clip_ymax, is dropped too).
- * Matching: the EXE indexes poly_edges[y] for each field (no pointer) and moves the left end to
- * the right as one 12-byte struct, so PolyEdge's ends were a struct of x, u, v; written so
- * (with an untagged struct) it comes to 178 differing bytes, registers and load order, and
- * moves poly_copy's registers (the declarations count, docs/MATCHING.md), so not kept yet. */
+/* 0x00402740: add a point of an edge on row y. The first point of a row is kept, a second
+ * makes the span (left to right), later ones widen it. Rows outside the clip are dropped, and
+ * so is the last clip row (poly_clip_ymax).
+ * Matching: the EXE moves each end as one 12-byte struct (x, u, v). Written that way it
+ * still differs (178 bytes) and changes poly_copy's registers, so not done yet. */
 void poly_add_point(int x, int y)
 {
     PolyEdge *e;

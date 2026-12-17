@@ -1,9 +1,8 @@
 /* gdrv.c: 8-bit bitmaps and the palette (0x0041b910-0x0041c090, one object).
  *
- * The Cinematronics graphics driver, as in 3D Pinball for Windows: a GBitmap is either a DIB
- * (type 2, made by dib.c's CreateDib, palette-relative colours) or a plain block (type 1).
- * Rows are bottom up. Pictures go to the window with StretchDIBits; the WinG path
- * (gdrv_use_wing) is never taken.
+ * The Cinematronics graphics driver, as in 3D Pinball. A GBitmap is a DIB (type 2, from
+ * CreateDib) or a plain block (type 1), rows bottom up. Drawing uses StretchDIBits; the WinG
+ * path is never taken.
  */
 #include "endorfun.h"
 

@@ -15,9 +15,9 @@ Made at build time in build/match (nothing from the game is written into the rep
 - FILE_data.obj: the initialised tables marked EXE_DATA in FILE.c, with your EXE's bytes, in a
   .data section linked after FILE.obj (the C only declares them, so they would be zero, in
   .bss). Pointers in them get relocations to the functions and globals they point at.
-
 - endorf95.res: your EXE's resources, for the linker (it runs CVTRES on it).
 """
+import bisect
 import os
 import re
 import struct
@@ -69,8 +69,8 @@ def common_sizes(objs):
 
 
 def coff_data_object(path, items, relocs):
-    """Write a COFF object with one .data section: items [(symbol, offset)] in it, bytes of the
-    section, relocs [(offset, symbol)] (DIR32)."""
+    """Write a COFF object with one .data section. items: (bytes, [(symbol, offset)]);
+    relocs: [(offset, symbol)], all DIR32."""
     data, syms = items
     names = sorted({s for s, _ in syms} | {s for _, s in relocs})
     index = {n: k + 1 for k, n in enumerate(names)}     # symbol 0 is the section
@@ -117,7 +117,6 @@ def write_exe_data(exe, files):
         if 0x401000 <= v < 0x401b59 and exe.read(v, 1) == b'\xe9':      # through the ILT
             v = (v + 5 + int.from_bytes(exe.read(v + 1, 4), 'little', signed=True)) & 0xffffffff
             return next((('_' + n, 0) for n, a in funcs.items() if a == v), None)
-        import bisect
         k = bisect.bisect_right(addrs, v) - 1
         if k >= 0 and v - addrs[k] < 0x10000:
             return '_' + allsyms[k][1], v - addrs[k]
@@ -163,8 +162,7 @@ def write_res(exe):
     def ident(x):
         if isinstance(x, int):
             return struct.pack('<HH', 0xffff, x)
-        b = x.encode('utf-16le') + b'\0\0'
-        return b
+        return x.encode('utf-16le') + b'\0\0'
     out = bytearray(struct.pack('<IIHHHHIHHII', 0, 32, 0xffff, 0, 0xffff, 0, 0, 0, 0, 0, 0))
     for typ, name, lang, data in exe.resources():
         head = ident(codes.get(typ, typ)) + ident(name)
@@ -209,6 +207,8 @@ def run(tool, args):
     for k in ('WINEPREFIX', 'DISPLAY'):
         if k in os.environ:
             env[k] = os.environ[k]
+    if os.name == 'nt':
+        env = dict(os.environ, LIB=env['LIB'])
     cmd = ([] if os.name == 'nt' else ['wine']) + [os.path.join(bin_dir, tool)] + args
     return subprocess.run(cmd, env=env, cwd=OUT, capture_output=True, text=True)
 

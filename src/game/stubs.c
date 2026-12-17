@@ -1,9 +1,7 @@
-/*
- * stubs.c: empty functions (0x0041c270 - 0x0041c3a0)
+/* stubs.c: empty functions (0x0041c270-0x0041c3a0).
  *
- * The level editor's menu commands and hooks, compiled out of the game: WindowsMAKER calls them
- * from the main window's command table (main.c) and its start-up and exit code. Each is a bare
- * `ret`.
+ * The level editor's menu commands and hooks, compiled out of the game. WindowsMAKER's code
+ * still calls them. Each is a bare `ret`.
  */
 #include "endorfun.h"
 

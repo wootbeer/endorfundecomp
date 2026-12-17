@@ -1,10 +1,8 @@
-/*
- * main.c: WinMain and the main window (0x0041cfd0 - 0x0041e480)
+/* main.c: WinMain and the main window (0x0041cfd0-0x0041e480).
  *
- * Most of this is the code WindowsMAKER generates for a program's main window (the `BLD`
- * names): the window class, the menu command table, accelerators, menus switched by name. The
- * game's own part is WinMain's set-up and message loop, which calls game_tick whenever there
- * is no message, and the window procedure's handling of focus and activation.
+ * Mostly WindowsMAKER's generated main window code (the BLD names): window class, menu
+ * command table, accelerators, menus. The game's own part is WinMain's set-up and message
+ * loop (game_tick runs whenever there is no message) and the focus handling.
  */
 #include "endorfun.h"
 
@@ -540,8 +538,7 @@ HWND bld_create_window_thunk(void)
 }
 
 #if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)
-/* port: losing the focus stops the music (game_pause); a loop with no game going on (the
- * title's, an end screen's) starts again when the window comes back */
+/* port: restart the title or end screen music when the window gets the focus back */
 extern int sound_loop_on;
 void sound_replay_loop(void);
 static int port_loop_stopped;

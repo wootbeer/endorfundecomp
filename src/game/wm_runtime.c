@@ -1,19 +1,12 @@
-/*
- * wm_runtime.c: the WindowsMAKER run-time (0x0040a2b0 - 0x0040d620)
+/* wm_runtime.c: the WindowsMAKER run-time library (0x0040a2b0-0x0040d620).
  *
- * The library WindowsMAKER links into the programs it generates. The first part holds the
- * functions that do the work (the wm_ names); the second part, from 0x0040d010, is a row of
- * thin functions that pass their arguments on to them (the bld_ names), which is what the
- * generated code calls.
+ * The wm_ functions do the work. From 0x0040d010 come the bld_ functions, thin wrappers
+ * that the generated code calls.
  *
- * What it does for Endorfun: message boxes with a string from the string table, bitmaps and
- * icons drawn into owner-drawn controls ("WMP3DBUTTON" buttons get a 3-D frame), dialogs
- * created from their templates as child windows ("client" windows and tool bars, told apart
- * by the value each one answers to the "BLDToolbarMessage"), the layout of tool bars around a
- * window's client, scrolled windows, fonts and brushes for controls kept as window properties,
- * a list of modeless dialogs for the message loop, and the F1 / Shift+F1 help.
- *
- * All of the object is decompiled.
+ * Used by Endorfun for: message boxes from the string table, bitmaps and icons in owner-drawn
+ * controls ("WMP3DBUTTON" buttons), dialogs as child windows (clients and tool bars) and
+ * their layout, scrolled windows, control fonts and brushes kept as window properties, the
+ * modeless dialog list, and F1 / Shift+F1 help.
  */
 #include "endorfun.h"
 

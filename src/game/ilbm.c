@@ -1,12 +1,11 @@
 /* ilbm.c: the IFF picture loader (0x00409290-0x00409f70, one object).
  *
- * Reads the chunky "PBM " form of IFF (Deluxe Paint II Enhanced's .BBM/.LBM): BMHD, CMAP,
- * CRNG and a ByteRun1 BODY, one byte a pixel, into a bottom-up 8-bit GBitmap. Planar ILBM
- * bodies are not decoded. The file goes through an 11000-byte buffer refilled when fewer than
- * 4000 bytes are left. A picture half the bitmap's size each way is drawn four times,
- * mirrored about both middles (the kaleidoscope backgrounds).
+ * Reads the chunky "PBM " IFF form (Deluxe Paint's .LBM/.BBM): BMHD, CMAP, CRNG and a
+ * ByteRun1 BODY, into a bottom-up 8-bit GBitmap. Planar ILBM bodies are not decoded. A
+ * picture half the bitmap's size each way is drawn mirrored four times (the kaleidoscope
+ * backgrounds).
  *
- * Chunk readers return 2 to go on, 1 on a read error and 0 when the BODY is done.
+ * Chunk readers return 2 to go on, 1 on a read error, 0 when the BODY is done.
  * See docs/FORMATS.md.
  */
 #include "endorfun.h"
@@ -77,9 +76,8 @@ int ilbm_get_word(void)
     return v;
 }
 
-/* 0x004093d0: move what is left to the front and read as much as was used. 1 on error.
- * A short read at the end of the file leaves stale bytes in the buffer; ilbm_fill is not
- * changed. */
+/* 0x004093d0: move what is left to the front and refill the rest. 1 on error. A short read
+ * at the end of the file leaves stale bytes (ilbm_fill is not changed). */
 int ilbm_refill(void)
 {
     int n;

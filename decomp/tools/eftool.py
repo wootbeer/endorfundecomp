@@ -83,8 +83,6 @@ def load_symbols():
             line = line.split('#')[0].split()
             if len(line) >= 3 and line[1] in ('func', 'data'):
                 sym[int(line[0], 16)] = line[2]
-            elif len(line) >= 2:
-                sym[int(line[0], 16)] = line[1]
     return sym
 
 
@@ -94,9 +92,6 @@ def load_symbols():
 FILLERS = [b'\x8d\xa4\x24\x00\x00\x00\x00', b'\x8d\x9b\x00\x00\x00\x00', b'\x8d\x64\x24\x00',
            b'\x8d\x49\x00', b'\x8b\xc0', b'\x8b\xff', b'\x90', b'\xcc', b'\x05\x00\x00\x00\x00',
            b'\x00']
-
-# reached only through tables the finder doesn't follow: found by hand
-EXTRA_FUNCS = []
 
 
 def ilt_target(pe, a):
@@ -163,7 +158,7 @@ def find_functions(pe):
     t = pe.sect('.text')
     t0, t1 = t.va, t.va + len(t.raw)
     md = disasm()
-    starts = {pe.entry} | set(pe.exports) | set(EXTRA_FUNCS)
+    starts = {pe.entry} | set(pe.exports)
     for a in range(ILT_START, ILT_END, 5):
         starts.add(ilt_target(pe, a))
     for r in pe.relocs:                     # function pointers in data
@@ -435,7 +430,8 @@ def cmd_strings(_):
 
 def main():
     import signal
-    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+    if hasattr(signal, 'SIGPIPE'):      # not on Windows
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     cmds = {'check': cmd_check, 'funcs': cmd_funcs, 'list': cmd_list, 'res': cmd_res,
             'strings': cmd_strings, 'xref': cmd_xref}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:

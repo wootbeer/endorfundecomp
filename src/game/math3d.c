@@ -1,8 +1,6 @@
 /* math3d.c: 4 x 4 matrices and 3-vectors (0x004087c0-0x00408e00, one object).
  *
- * Matrices are row major, m[row][col], and act on column vectors: the translation is the
- * last column. Everything is float; the x87 code keeps intermediate results in its 80-bit
- * registers.
+ * Matrices are row major, m[row][col], on column vectors (translation in the last column).
  */
 #include "endorfun.h"
 MATCH_PAD(file_math3d, 1)

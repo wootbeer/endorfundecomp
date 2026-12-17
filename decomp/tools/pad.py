@@ -99,7 +99,7 @@ def main():
             had = dict(PAD.findall(src)).get(name)
             found = None
             for n in range(0, top + 1):
-                if had is not None and n == int(had):
+                if n == int(had or 0):      # what it has now: known to differ
                     continue
                 trial = set_pad(src, name, n)
                 open(path, 'w').write(trial)

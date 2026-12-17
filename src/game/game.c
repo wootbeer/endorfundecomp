@@ -1,17 +1,13 @@
-/*
- * game.c: the game's rules (0x00418300 - 0x0041ae07)
+/* game.c: the game's rules (0x00418300-0x0041ae07).
  *
- * The board (the manual's Unified Field) is 11 x 11 squares. The cube (the Light Body) rolls
- * from square to square; the colour on its top after a roll must match a block for the cube to
- * go onto it, and landing on a block of the same colour scores it. New Simple Blocks come at
- * random, faster and faster, with Multiplier, Global and Timer Blocks (the Bonus Blocks) now and
- * then; landing on the level's last Life Force goes on to the next level, and the game is lost
- * when the time runs out or the cube can't move. The Bonus Level (Abundance) or Challenge
- * Level (Quickening) is different: the Life Force moves about the board and the walls close
- * in. The Game Experience (EXP_) is the level set's.
+ * The cube (the manual's Light Body) rolls over an 11 x 11 board (the Unified Field). It can
+ * only go onto a block whose colour matches its new top, and landing on one scores it. Simple
+ * Blocks come faster and faster, with Bonus Blocks (Multiplier, Global, Timer) now and then.
+ * Landing on the level's last Life Force ends the level; running out of time or moves ends
+ * the game. In a Bonus (Abundance) or Challenge (Quickening) Level the Life Force moves and
+ * the walls close in.
  *
- * Everything a saved game needs is in one structure, `game` (GameState), written to the file
- * as it is.
+ * A saved game is the `game` structure (GameState) written as it is.
  */
 #include "endorfun.h"
 
@@ -776,9 +772,8 @@ void game_new(void)
 void game_pause(int inactive)
 {
 #if !defined(MATCHING) && !defined(ENDORFUN_ORIGINAL)
-    /* port: with no game going on (the title, an end screen) its music goes on when the
-     * player clicks or taps past it or opens a dialog (the EXE stops it for good); switching
-     * to another program still stops it (main_wnd_proc clears app_active first) */
+    /* port: keep the title or end screen music going when the player clicks past it or opens
+     * a dialog (the EXE stops it for good). Switching programs still stops it. */
     extern int app_active;
     int keep_loop = app_active && game.state != GS_PLAYING && game.state != GS_PAUSED &&
                     game.state != GS_INACTIVE && game.state != GS_STARTING;

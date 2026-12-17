@@ -1,8 +1,8 @@
 /* memory.c: the graphics library's allocator (0x0041b850-0x0041b8e0, one object).
  *
- * From the Cinematronics library the game shares with 3D Pinball: each block has a 4-byte
- * header whose first byte says whether it was "big" (0xffdc bytes or more, which mattered for
- * the 16-bit build). Both kinds go to malloc here.
+ * From the Cinematronics library shared with 3D Pinball. Each block has a 4-byte header whose
+ * first byte marks a "big" block (0xffdc bytes or more, for the 16-bit build). Both kinds use
+ * malloc.
  */
 #include "endorfun.h"
 

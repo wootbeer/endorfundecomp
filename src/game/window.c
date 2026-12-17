@@ -1,9 +1,8 @@
 /* window.c: the game window's painting, keys and mouse (0x0041c400-0x0041cd70, one object).
  *
- * "Playing" means the mouse is captured: the cursor is hidden and kept at the window's
- * centre, and a move of more than the mouse sensitivity (in pixels) left, right, up or down
- * rolls the cube that way. Directions: 0 left, 1 right, 2 up, 3 down, -1 none.
- * Functions of other files still unnamed are left as sub_XXXXXX.
+ * While playing, the mouse is captured and kept at the window's centre; a move of more than
+ * the mouse sensitivity rolls the cube that way. Directions: 0 left, 1 right, 2 up, 3 down,
+ * -1 none.
  */
 #include "endorfun.h"
 
